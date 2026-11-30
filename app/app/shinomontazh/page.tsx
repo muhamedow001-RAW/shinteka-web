@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import JsonLd, { Crumbs } from "@/components/JsonLd";
+import { MOUNTING_PRICE, rub } from "@/lib/catalog";
+import { getActivePoints } from "@/lib/store";
+
+export const metadata: Metadata = {
+  title: "Шиномонтаж в СПб — цены и запись онлайн",
+  description: "Шиномонтаж в Санкт-Петербурге и Янино: цены за комплект R13–R22 с балансировкой и ниппелями, без доплат. Запись онлайн на свободное время.",
+  alternates: { canonical: "/shinomontazh/" },
+};
+
+const FAQ = [
+  ["Что входит в цену?", "Снятие и установка колёс, демонтаж и монтаж шин, балансировка, новые ниппели. Отдельно ничего не доплачиваете."],
+  ["Сколько времени занимает?", "Около 40–60 минут на комплект. Время записи мы держим — без живой очереди."],
+  ["Можно ли со своими шинами?", "Да, цена та же. Если шины куплены у нас — монтаж можно оплатить сразу в заказе."],
+  ["Что если опоздаю?", "Позвоните — подвинем запись на ближайшее свободное время."],
+];
+
+export default async function Shinomontazh() {
+  const points = await getActivePoints();
+  return (
+    <div className="wrap">
+      <Crumbs items={[{ name: "Шиномонтаж" }]} />
+      <section className="section-tight">
+        <h1>Шиномонтаж в Санкт-Петербурге</h1>
+        <p className="lead">Цена за комплект из 4 колёс — с балансировкой и ниппелями. Записывайтесь онлайн: время держим, без очереди.</p>
+        <div className="row" style={{ marginTop: 24 }}><Link className="btn btn-primary" href="/zapis/">Записаться онлайн</Link></div>
+      </section>
+      <div className="grid-2">
+        <div>
+          <h2>Цены</h2>
+          <table className="t num">
+            <thead><tr><th>Диаметр</th><th>Легковой, комплект</th><th>Кроссовер/SUV, комплект</th></tr></thead>
+            <tbody>{Object.entries(MOUNTING_PRICE).map(([d, p]) => <tr key={d}><td>R{d}</td><td>{rub(p)}</td><td>{rub(Math.round(p * 1.25 / 10) * 10)}</td></tr>)}</tbody>
+          </table>
+          <p className="small muted" style={{ marginTop: 8 }}>Низкий профиль и RunFlat — +20%. Цены демо, уточняются.</p>
+        </div>
+        <div>
+          <h2>Точки</h2>
+          <div className="stack">{points.map((p) => <div key={p.id} className="card"><Link href={`/shinomontazh/${p.slug}/`}><b>{p.name}</b></Link><div className="small muted">{p.address} · {p.hours}</div></div>)}</div>
+        </div>
+      </div>
+      <section className="section-tight prose">
+        <h2>Частые вопросы</h2>
+        {FAQ.map(([q, a]) => <details key={q} className="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      </section>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
+    </div>
+  );
+}

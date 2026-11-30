@@ -1,0 +1,209 @@
+import "server-only";
+import { revalidatePath } from "next/cache";
+import { CATALOG } from "../catalog";
+import type { Tire } from "../types";
+import { LIMITS } from "../tires-sync/contract";
+import { ts } from "../tires-sync/client";
+import type { TsPoint, TsTire } from "../tires-sync/types";
+import { journal } from "./events";
+import { FILES, readJson, updateJson, withLock, writeJson } from "./files";
+import { mapCatalog } from "./map";
+import { applyTsOrder } from "./orders";
+
+// Локальная копия каталога TS (app/data/ts-catalog.json + rev) и переключатель источника CATALOG_SOURCE=demo|ts.
+
+export const CATALOG_TAG = "ts-catalog";
+export const POINTS_TAG = "ts-points";
+
+export interface CatalogFile {
+  rev: number;
+  fullAt: string | null;
+  deltaAt: string | null;
+  items: Record<string, TsTire>;
+}
+interface StateFile {
+  ordersRev: number;
+  ordersAt: string | null;
+  lastError?: string;
+}
+
+const EMPTY: CatalogFile = { rev: 0, fullAt: null, deltaAt: null, items: {} };
+/** защита от бесконечной пагинации при ошибке TS */
+const MAX_PAGES = 1000;
+
+export const catalogSource = (): "demo" | "ts" => (process.env.CATALOG_SOURCE === "ts" ? "ts" : "demo");
+
+export const readCatalogFile = () => readJson<CatalogFile>(FILES.catalog, EMPTY);
+export const getTsPoints = () => readJson<TsPoint[]>(FILES.points, []);
+const readState = () => readJson<StateFile>(FILES.state, { ordersRev: 0, ordersAt: null });
+
+const mskToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+
+/** Каталог для страниц: demo → lib/catalog; ts → локальная копия TS (кэш Next, тег ts-catalog). */
+export async function getCatalog(): Promise<Tire[]> {
+  if (catalogSource() !== "ts") return CATALOG;
+  return cachedTsCatalog();
+}
+
+// Без cacheComponents: читаем локальную копию каталога (файл) на каждый рендер; страницы обновляются через revalidatePath после синка.
+async function cachedTsCatalog(): Promise<Tire[]> {
+  const [file, points] = await Promise.all([readCatalogFile(), getTsPoints()]);
+  return mapCatalog(Object.values(file.items), points, mskToday());
+}
+
+function revalidate(tag: string) {
+  void tag;
+  try {
+    revalidatePath("/", "layout");
+  } catch {
+    // вызов вне запроса Next (скрипт) — страницы обновятся при следующей сборке/запросе
+  }
+}
+
+export interface SyncResult {
+  mode: "full" | "delta";
+  rev: number;
+  changed: number;
+  removed: number;
+  total: number;
+}
+
+// Один синк за раз: вебхук и cron не запускают две загрузки параллельно.
+const syncLock = <T>(fn: () => Promise<T>) => withLock("ts-sync", fn);
+
+/** Полная загрузка каталога и точек. Заменяет локальную копию целиком. */
+export function fullSync(): Promise<SyncResult> {
+  return syncLock(async () => {
+    try {
+      const items: Record<string, TsTire> = {};
+      let cursor: string | undefined;
+      let rev = 0;
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const r = await ts.catalog({ cursor, limit: LIMITS.pageMax });
+        for (const t of r.items) items[t.id] = t;
+        rev = Math.max(rev, r.rev);
+        if (!r.nextCursor) break;
+        cursor = r.nextCursor;
+      }
+      const points = await ts.points();
+      const now = new Date().toISOString();
+      await writeJson(FILES.points, points);
+      await updateJson<CatalogFile>(FILES.catalog, EMPTY, () => ({ rev, fullAt: now, deltaAt: now, items }));
+      revalidate(CATALOG_TAG);
+      revalidate(POINTS_TAG);
+      const total = Object.keys(items).length;
+      await journal({ kind: "sync", type: "fullSync", result: "ok", detail: `rev ${rev}, позиций ${total}, точек ${points.length}` });
+      return { mode: "full" as const, rev, changed: total, removed: 0, total };
+    } catch (e) {
+      await journal({ kind: "error", type: "fullSync", result: "error", detail: errText(e) });
+      throw e;
+    }
+  });
+}
+
+/** Дельта по rev. Нет локальной копии или TS не может дать дельту (400/404/410) → полная загрузка. */
+export async function deltaSync(): Promise<SyncResult> {
+  const local = await readCatalogFile();
+  if (!local.fullAt || local.rev === 0) return fullSync();
+  let needFull = false;
+  const res = await syncLock(async () => {
+    try {
+      const cur = await readCatalogFile();
+      const changed: Record<string, TsTire> = {};
+      const removed = new Set<string>();
+      let cursor: string | undefined;
+      let rev = cur.rev;
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const r = await ts.catalogChanges({ sinceRev: cur.rev, cursor, limit: LIMITS.pageMax });
+        for (const t of r.items) {
+          changed[t.id] = t;
+          removed.delete(t.id);
+        }
+        for (const id of r.removed) {
+          removed.add(id);
+          delete changed[id];
+        }
+        rev = Math.max(rev, r.rev);
+        if (!r.nextCursor) break;
+        cursor = r.nextCursor;
+      }
+      const n = Object.keys(changed).length;
+      if (n === 0 && removed.size === 0 && rev === cur.rev) return { mode: "delta" as const, rev, changed: 0, removed: 0, total: Object.keys(cur.items).length };
+      let total = 0;
+      await updateJson<CatalogFile>(FILES.catalog, EMPTY, (f) => {
+        if (rev < f.rev) return f; // кто-то уже записал более свежее
+        for (const [id, t] of Object.entries(changed)) if (!f.items[id] || f.items[id].rev <= t.rev) f.items[id] = t;
+        for (const id of removed) delete f.items[id];
+        f.rev = rev;
+        f.deltaAt = new Date().toISOString();
+        total = Object.keys(f.items).length;
+        return f;
+      });
+      revalidate(CATALOG_TAG);
+      await journal({ kind: "sync", type: "deltaSync", result: "ok", detail: `rev ${cur.rev}→${rev}, изменено ${n}, снято ${removed.size}` });
+      return { mode: "delta" as const, rev, changed: n, removed: removed.size, total };
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      if (status === 400 || status === 404 || status === 410) {
+        needFull = true;
+        return null;
+      }
+      await journal({ kind: "error", type: "deltaSync", result: "error", detail: errText(e) });
+      throw e;
+    }
+  });
+  return needFull || !res ? fullSync() : res;
+}
+
+/** Пометить позиции недоступными сразу (offer.unavailable), не дожидаясь дельты */
+export async function markOffersUnavailable(ids: string[]): Promise<number> {
+  let n = 0;
+  await updateJson<CatalogFile>(FILES.catalog, EMPTY, (f) => {
+    for (const id of ids) {
+      const t = f.items[id];
+      if (t && t.offer.available) {
+        t.offer = { ...t.offer, available: false, reason: t.offer.reason ?? "other" };
+        n++;
+      }
+    }
+    return f;
+  });
+  if (n) revalidate(CATALOG_TAG);
+  return n;
+}
+
+/** Точка из вебхука point.updated / point.deleted */
+export async function upsertPoint(p: TsPoint | { id: number; deleted: true }): Promise<void> {
+  await updateJson<TsPoint[]>(FILES.points, [], (list) => {
+    const rest = list.filter((x) => x.id !== p.id);
+    if ("deleted" in p) return rest;
+    const prev = list.find((x) => x.id === p.id);
+    if (prev && prev.updatedAt > p.updatedAt) return list; // старое событие
+    return [...rest, p].sort((a, b) => a.id - b.id);
+  });
+  revalidate(POINTS_TAG);
+  revalidate(CATALOG_TAG); // остатки по точкам зависят от списка точек
+}
+
+/** Сверка заказов: /orders/changes с прошлого rev (на случай потерянных вебхуков) */
+export async function syncOrders(): Promise<{ rev: number; applied: number }> {
+  return withLock("ts-orders-sync", async () => {
+    const st = await readState();
+    let rev = st.ordersRev;
+    let applied = 0;
+    for (let page = 0; page < 100; page++) {
+      const r = await ts.orderChanges(rev);
+      for (const o of r.orders) if ((await applyTsOrder(o)) === "applied") applied++;
+      if (r.rev <= rev || r.orders.length < LIMITS.pageMax) {
+        rev = Math.max(rev, r.rev);
+        break;
+      }
+      rev = r.rev;
+    }
+    await updateJson<StateFile>(FILES.state, { ordersRev: 0, ordersAt: null }, (s) => ({ ...s, ordersRev: rev, ordersAt: new Date().toISOString() }));
+    if (applied) await journal({ kind: "sync", type: "syncOrders", result: "ok", detail: `rev ${st.ordersRev}→${rev}, обновлено ${applied}` });
+    return { rev, applied };
+  });
+}
+
+export const errText = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 300);

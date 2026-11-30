@@ -1,0 +1,24 @@
+{
+  "name": "shinteka-seo-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SEO-конвейер Шинтеки: тема → статья через Claude API → автопроверки → черновик/публикация в app/content",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "once": "tsx src/cli.ts once",
+    "batch": "tsx src/cli.ts batch",
+    "audit": "tsx src/cli.ts audit",
+    "selftest": "tsx src/selftest.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}

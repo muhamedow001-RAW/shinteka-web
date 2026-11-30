@@ -1,0 +1,151 @@
+// Генерация статьи через Claude API (официальный SDK) со структурированным выводом под схему блоков.
+// Ключ: ANTHROPIC_API_KEY (или ANTHROPIC_AUTH_TOKEN / профиль `ant auth login`) — в код не вписываем.
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import type { AgentDraft, Article } from "./site.ts";
+import { BRANDS, SIZES_LIST } from "./site.ts";
+import { LIMITS } from "./checks.ts";
+import type { Topic } from "./topics.ts";
+
+export const MODEL = "claude-opus-5-5";
+/** Серверный фолбэк при отказе модели (beta). Выключить: SEO_AGENT_FALLBACK=0 или флаг --no-fallback */
+export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
+const BlockOut = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("p"), text: z.string().describe("Абзац обычного текста, без разметки") }),
+  z.object({ type: z.literal("h2"), text: z.string().describe("Подзаголовок раздела") }),
+  z.object({ type: z.literal("ul"), items: z.array(z.string()).describe("Пункты списка") }),
+  z.object({ type: z.literal("faq"), items: z.array(z.object({ q: z.string(), a: z.string() })).describe("Вопросы и ответы, 3–6 штук; один блок в конце статьи") }),
+  z.object({ type: z.literal("tip"), text: z.string().describe("Короткий практический совет от совы Теки, 1–3 предложения") }),
+]);
+
+export const ArticleOut = z.object({
+  slug: z.string().describe("Латиница, дефисы"),
+  title: z.string().describe(`SEO title, не длиннее ${LIMITS.titleMax} знаков, с ключом`),
+  description: z.string().describe(`Meta description ${LIMITS.descMin}–${LIMITS.descMax} знаков`),
+  h1: z.string().describe("Заголовок H1 с ключом"),
+  keywords: z.array(z.string()).describe("3–6 поисковых запросов"),
+  blocks: z.array(BlockOut),
+  relatedLinks: z.array(z.object({ href: z.string(), label: z.string() })).describe("2–5 ссылок ТОЛЬКО из списка разрешённых путей"),
+});
+export type ArticleOutT = z.infer<typeof ArticleOut>;
+
+// Стабильный системный промпт — кэшируется (не вставлять сюда даты и изменчивые данные).
+const SYSTEM = `Ты — редактор раздела «Советы» интернет-магазина шин «Шинтека» (Санкт-Петербург и Ленобласть, свои точки шиномонтажа: Юнона, Руставели, Янино).
+Тон бренда: надёжный и экспертный, спокойный, по делу, на «вы». Без восклицаний, без канцелярита, без «воды».
+
+Жёсткие правила фактов:
+- Пиши только общеизвестные и проверяемые вещи: устройство шин, маркировку, правила эксплуатации, рекомендации производителей в общем виде.
+- Закон: ТР ТС 018/2011 — в декабре, январе и феврале обязательны зимние шины (маркировка M+S или снежинка на фоне горы) на всех колёсах; в июне, июле и августе запрещены шипованные шины; регион может продлить зимний период. Остаточный протектор: зимние — не менее 4 мм, летние легковые — не менее 1,6 мм. Номера пунктов и размеры штрафов не указывай.
+- НЕЛЬЗЯ: выдуманные проценты, цифры продаж, рейтинги, результаты тестов, награды, «по данным исследований»; «лучшие в городе», «№1», «гарантия 100%», «самые низкие цены», абсолютные обещания. Знак процента не используй вовсе.
+- НЕЛЬЗЯ упоминать конкурентов, другие магазины, маркетплейсы и сети шиномонтажа.
+- Бренды шин и размеры упоминай только из переданного списка каталога. Цены на шины не называй.
+- О магазине говори только то, что дано: дата производства (DOT) видна до оплаты; цена шиномонтажа — за комплект с балансировкой и ниппелями, без доплат на месте; онлайн-запись на точку и время.
+
+Формат:
+- Статья — массив блоков: p (абзац), h2 (подзаголовок), ul (список), tip (совет совы Теки, 1–2 раза за статью), faq (один блок в конце, 3–6 вопросов).
+- Только чистый текст: никакого HTML, markdown, звёздочек, решёток, ссылок в тексте. Ссылки — только в relatedLinks и только из списка разрешённых путей.
+- Объём основного текста ${LIMITS.minChars}–${LIMITS.maxChars} знаков, не меньше ${LIMITS.minH2} блоков h2.
+- title не длиннее ${LIMITS.titleMax} знаков, description ${LIMITS.descMin}–${LIMITS.descMax} знаков; ключ темы — в title и h1.
+- Пиши для жителя Петербурга: климат с оттепелями и гололёдом, КАД, Ленобласть, сезонные очереди на шиномонтаж.`;
+
+export interface GenContext {
+  paths: Map<string, string>;
+  existing: Article[];
+  mountingPrice: Record<number, number>;
+  fallback: boolean;
+}
+
+export function buildPrompt(topic: Topic, ctx: GenContext): string {
+  const links = Array.from(ctx.paths.entries()).map(([href, label]) => `${href} — ${label}`).join("\n");
+  const sizes = SIZES_LIST.map((s) => `${s.width}/${s.profile} R${s.diameter}`).join(", ");
+  const brands = BRANDS.map((b) => b.name).join(", ");
+  const prices = Object.entries(ctx.mountingPrice).map(([d, p]) => `R${d} — ${p} ₽`).join(", ");
+  const titles = ctx.existing.map((a) => `- ${a.h1} (/sovety/${a.slug}/)`).join("\n");
+  return `Напиши статью для раздела «Советы».
+
+Тема: ${topic.title}
+Главный ключ: ${topic.keyword}
+Угол подачи: ${topic.angle || "на твоё усмотрение, практично"}
+slug: ${topic.slug}
+Желательные ссылки: ${topic.links.join(", ") || "подбери сам из списка"}
+
+Уже есть статьи (не повторяй их, можно сослаться через relatedLinks):
+${titles || "- нет"}
+
+Бренды в каталоге: ${brands}
+Размеры в каталоге: ${sizes}
+Шиномонтаж, цена за комплект 4 колёс: ${prices}
+
+Разрешённые пути для relatedLinks (других не бывает):
+${links}`;
+}
+
+export class GenerationError extends Error {
+  constructor(public kind: "refusal" | "max_tokens" | "parse" | "api", message: string, public retryable = false) {
+    super(message);
+  }
+}
+
+export interface GenResult {
+  draft: AgentDraft;
+  model: string;
+  usage: { input: number; output: number; cacheRead: number };
+  fallbackUsed: boolean;
+}
+
+export async function generateArticle(topic: Topic, ctx: GenContext, client = new Anthropic()): Promise<GenResult> {
+  const base = {
+    model: MODEL,
+    max_tokens: 64000,
+    thinking: { type: "adaptive" as const },
+    output_config: { effort: "high" as const, format: betaZodOutputFormat(ArticleOut) },
+    system: [{ type: "text" as const, text: SYSTEM, cache_control: { type: "ephemeral" as const } }],
+    messages: [{ role: "user" as const, content: buildPrompt(topic, ctx) }],
+  };
+  // Длинный вывод — только стримингом; finalMessage() собирает итог и parsed_output
+  const stream = ctx.fallback
+    ? client.beta.messages.stream({ ...base, betas: [FALLBACK_BETA], fallbacks: "default" })
+    : client.beta.messages.stream(base);
+
+  let msg;
+  try {
+    msg = await stream.finalMessage();
+  } catch (e) {
+    throw classifyApiError(e);
+  }
+
+  // stop_reason проверяем ДО чтения контента
+  if (msg.stop_reason === "refusal") {
+    const d = msg.stop_details;
+    throw new GenerationError("refusal", `Модель отказалась${d?.category ? ` (категория ${d.category})` : ""}${d?.explanation ? `: ${d.explanation}` : ""}`);
+  }
+  if (msg.stop_reason === "max_tokens") throw new GenerationError("max_tokens", "Ответ обрезан по max_tokens — статья неполная, не сохраняем", true);
+
+  const out = msg.parsed_output;
+  if (!out) throw new GenerationError("parse", "Структурированный ответ не распознан по схеме", true);
+
+  const fallbackUsed = (msg.usage.iterations ?? []).some((it) => it.type === "fallback_message");
+  return {
+    draft: { ...out, slug: topic.slug }, // slug держим из плана — так нет дублей и предсказуемые URL
+    model: msg.model,
+    usage: { input: msg.usage.input_tokens, output: msg.usage.output_tokens, cacheRead: msg.usage.cache_read_input_tokens ?? 0 },
+    fallbackUsed,
+  };
+}
+
+/** Ошибки SDK — по типам, от частного к общему (не по тексту сообщения) */
+export function classifyApiError(e: unknown): GenerationError {
+  if (e instanceof GenerationError) return e;
+  if (e instanceof Anthropic.AuthenticationError) return new GenerationError("api", "Нет доступа к API: проверьте ANTHROPIC_API_KEY");
+  if (e instanceof Anthropic.PermissionDeniedError) return new GenerationError("api", "Ключ не имеет прав на эту модель/функцию");
+  if (e instanceof Anthropic.BadRequestError) return new GenerationError("api", `Некорректный запрос: ${e.message}`);
+  if (e instanceof Anthropic.RateLimitError) return new GenerationError("api", "Лимит запросов — повторим позже", true);
+  if (e instanceof Anthropic.OverloadedError) return new GenerationError("api", "API перегружен — повторим позже", true);
+  if (e instanceof Anthropic.InternalServerError) return new GenerationError("api", `Ошибка сервера API ${e.status}`, true);
+  if (e instanceof Anthropic.APIConnectionTimeoutError) return new GenerationError("api", "Таймаут соединения с API", true);
+  if (e instanceof Anthropic.APIConnectionError) return new GenerationError("api", "Нет соединения с API", true);
+  if (e instanceof Anthropic.APIError) return new GenerationError("api", `Ошибка API ${e.status}: ${e.message}`);
+  return new GenerationError("api", e instanceof Error ? e.message : String(e));
+}

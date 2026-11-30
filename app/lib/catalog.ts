@@ -1,0 +1,175 @@
+import type { Season, Tire } from "./types";
+
+// Демо-каталог: детерминированный, ~70 позиций. Заменится на API Tires Sync.
+const MODELS: { brand: string; model: string; season: Season; studded: boolean; country: string; base: number }[] = [
+  { brand: "Ikon", model: "Character Ice 7", season: "winter", studded: true, country: "Россия", base: 5200 },
+  { brand: "Ikon", model: "Autograph Snow 3", season: "winter", studded: false, country: "Россия", base: 5600 },
+  { brand: "Cordiant", model: "Snow Cross 2", season: "winter", studded: true, country: "Россия", base: 4100 },
+  { brand: "Viatti", model: "Brina Nordico", season: "winter", studded: true, country: "Россия", base: 3900 },
+  { brand: "Kumho", model: "WinterCraft Ice WI32", season: "winter", studded: true, country: "Корея", base: 5400 },
+  { brand: "Yokohama", model: "iceGuard IG65", season: "winter", studded: true, country: "Россия", base: 6900 },
+  { brand: "Hankook", model: "Winter i*cept IZ3", season: "winter", studded: false, country: "Корея", base: 6200 },
+  { brand: "Cordiant", model: "Comfort 2", season: "summer", studded: false, country: "Россия", base: 3600 },
+  { brand: "Ikon", model: "Nordman SX3", season: "summer", studded: false, country: "Россия", base: 3900 },
+  { brand: "Kumho", model: "Ecsta HS52", season: "summer", studded: false, country: "Корея", base: 5100 },
+  { brand: "Yokohama", model: "BluEarth-Es ES32", season: "summer", studded: false, country: "Россия", base: 5300 },
+  { brand: "Hankook", model: "Kinergy 4S2", season: "allseason", studded: false, country: "Корея", base: 5800 },
+];
+
+const SIZES: [number, number, number, string, string][] = [
+  [175, 65, 14, "82", "T"],
+  [185, 65, 15, "92", "T"],
+  [195, 65, 15, "95", "T"],
+  [205, 55, 16, "94", "T"],
+  [205, 60, 16, "96", "T"],
+  [215, 60, 16, "99", "H"],
+  [215, 65, 16, "102", "T"],
+  [225, 45, 17, "94", "V"],
+  [225, 55, 17, "101", "V"],
+  [235, 55, 18, "104", "V"],
+];
+
+const POINT_IDS = ["yunona", "rustaveli", "yanino"];
+
+function rnd(seed: number) {
+  const x = Math.sin(seed * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/\*/g, "")
+    .replace(/[^a-z0-9а-яё]+/gi, "-")
+    .replace(/^-|-$/g, "");
+
+function buildCatalog(): Tire[] {
+  const out: Tire[] = [];
+  let n = 0;
+  MODELS.forEach((m, mi) => {
+    SIZES.forEach((s) => {
+      n++;
+      if (rnd(n) < 0.42) return; // не каждая модель в каждом размере
+      const [width, profile, diameter, li, si2] = s;
+      const price = Math.round((m.base + (diameter - 14) * 900 + (width - 175) * 12 + rnd(n + 7) * 600) / 10) * 10;
+      const today = new Date();
+      const day = (d: number) => new Date(today.getTime() + d * 864e5).toISOString().slice(0, 10);
+      const stock = POINT_IDS.map((p, pi) => ({
+        pointId: p,
+        qty: rnd(n * 3 + pi) < 0.45 ? 0 : Math.floor(rnd(n * 5 + pi) * 12),
+        readyDate: day(0),
+      })).filter((x) => x.qty > 0);
+      stock.push({ pointId: "supplier", qty: Math.floor(rnd(n + 11) * 40) + 4, readyDate: day(2 + Math.floor(rnd(n + 3) * 3)) });
+      const id = `D${1000 + n}`;
+      const size = `${width}-${profile}-r${diameter}`;
+      out.push({
+        id,
+        slug: `${slugify(m.brand)}-${slugify(m.model)}-${size}-${li}${si2.toLowerCase()}-${id.toLowerCase()}`,
+        brand: m.brand,
+        brandSlug: slugify(m.brand),
+        model: m.model,
+        width,
+        profile,
+        diameter,
+        loadIndex: li,
+        speedIndex: si2,
+        season: m.season,
+        studded: m.studded,
+        runflat: false,
+        dotYear: rnd(n + 1) < 0.8 ? 2026 : 2025,
+        price,
+        euGrip: (["A", "B", "C"] as const)[Math.floor(rnd(n + 2) * 3)],
+        euNoise: 67 + Math.floor(rnd(n + 4) * 6),
+        country: m.country,
+        stock,
+      });
+      void mi;
+    });
+  });
+  return out;
+}
+
+export const CATALOG: Tire[] = buildCatalog();
+
+export const SEASON_SLUG: Record<string, Season> = { zimnie: "winter", letnie: "summer", vsesezonnye: "allseason" };
+export const SEASON_NAME: Record<Season, { one: string; many: string; slug: string }> = {
+  winter: { one: "Зима", many: "Зимние", slug: "zimnie" },
+  summer: { one: "Лето", many: "Летние", slug: "letnie" },
+  allseason: { one: "Всесезон", many: "Всесезонные", slug: "vsesezonnye" },
+};
+
+export interface Filter {
+  season?: Season;
+  width?: number;
+  profile?: number;
+  diameter?: number;
+  brand?: string;
+  studded?: boolean;
+}
+
+export const sizeLabel = (t: { width: number; profile: number; diameter: number }) => `${t.width}/${t.profile} R${t.diameter}`;
+export const sizeSlug = (w: number, p: number, d: number) => `${w}-${p}-r${d}`;
+
+export function parseSegments(segs: string[]): Filter | null {
+  const f: Filter = {};
+  for (const s of segs) {
+    const size = s.match(/^(\d{3})-(\d{2})-r(\d{2})$/);
+    const diam = s.match(/^r(\d{2})$/);
+    if (SEASON_SLUG[s] && !f.season) f.season = SEASON_SLUG[s];
+    else if (s === "shipovannye") f.studded = true;
+    else if (s === "neshipovannye") f.studded = false;
+    else if (size) Object.assign(f, { width: +size[1], profile: +size[2], diameter: +size[3] });
+    else if (diam) f.diameter = +diam[1];
+    else if (BRANDS.some((b) => b.slug === s)) f.brand = s;
+    else return null;
+  }
+  return f;
+}
+
+export function filterPath(f: Filter): string {
+  const parts: string[] = [];
+  if (f.season) parts.push(SEASON_NAME[f.season].slug);
+  if (f.brand) parts.push(f.brand);
+  if (f.studded === true) parts.push("shipovannye");
+  if (f.studded === false) parts.push("neshipovannye");
+  if (f.width && f.profile && f.diameter) parts.push(sizeSlug(f.width, f.profile, f.diameter));
+  else if (f.diameter) parts.push(`r${f.diameter}`);
+  return `/shiny/${parts.length ? parts.join("/") + "/" : ""}`;
+}
+
+export function applyFilter(f: Filter, list: Tire[] = CATALOG): Tire[] {
+  return list.filter(
+    (t) =>
+      (!f.season || t.season === f.season) &&
+      (!f.width || t.width === f.width) &&
+      (!f.profile || t.profile === f.profile) &&
+      (!f.diameter || t.diameter === f.diameter) &&
+      (!f.brand || t.brandSlug === f.brand) &&
+      (f.studded === undefined || t.studded === f.studded),
+  );
+}
+
+export function filterTitle(f: Filter): string {
+  const season = f.season ? SEASON_NAME[f.season].many + " шины" : "Шины";
+  const studs = f.studded === true ? " шипованные" : f.studded === false ? " нешипованные" : "";
+  const brand = f.brand ? " " + (BRANDS.find((b) => b.slug === f.brand)?.name ?? "") : "";
+  const size = f.width ? " " + sizeLabel(f as Required<Filter>) : f.diameter ? ` R${f.diameter}` : "";
+  return `${season}${studs}${brand}${size}`;
+}
+
+export const BRANDS = Array.from(new Map(CATALOG.map((t) => [t.brandSlug, { slug: t.brandSlug, name: t.brand }])).values());
+export const SIZES_LIST = Array.from(new Set(CATALOG.map((t) => sizeSlug(t.width, t.profile, t.diameter)))).map((s) => {
+  const m = s.match(/^(\d+)-(\d+)-r(\d+)$/)!;
+  return { slug: s, width: +m[1], profile: +m[2], diameter: +m[3] };
+});
+
+export const getTire = (slug: string) => CATALOG.find((t) => t.slug === slug);
+export const totalQty = (t: Tire) => t.stock.reduce((a, s) => a + s.qty, 0);
+export const pointQty = (t: Tire) => t.stock.filter((s) => s.pointId !== "supplier").reduce((a, s) => a + s.qty, 0);
+
+/** Посадочная индексируется, только если в ней ≥3 товаров (research.md) */
+export const MIN_LANDING = 3;
+
+export const MOUNTING_PRICE: Record<number, number> = { 13: 1800, 14: 2000, 15: 2200, 16: 2400, 17: 2800, 18: 3200, 19: 3600, 20: 4000, 21: 4400, 22: 4800 };
+
+export const rub = (n: number) => n.toLocaleString("ru-RU").replace(/,/g, " ") + " ₽";

@@ -1,0 +1,6 @@
+node_modules/
+# логи прогонов и выгрузки запросов — локальные, в git не кладём
+runs/*.json
+input/*.csv
+!input/queries.example.csv
+.env

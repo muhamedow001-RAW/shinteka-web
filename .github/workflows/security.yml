@@ -1,0 +1,56 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1" # понедельник 06:00 МСК
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: npm audit (high+)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # moderate/low не валят сборку, только high и critical
+      - run: npm audit --audit-level=high
+
+  # CodeQL для приватного репозитория требует GitHub Advanced Security (Code Security).
+  # Без неё загрузка результатов падает, поэтому job выключен, пока не задана
+  # переменная репозитория CODEQL_ENABLED=true (Settings → Secrets and variables → Actions → Variables).
+  # Для публичного репозитория CodeQL бесплатен — тогда тоже достаточно задать переменную.
+  codeql:
+    name: CodeQL (javascript-typescript)
+    if: vars.CODEQL_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

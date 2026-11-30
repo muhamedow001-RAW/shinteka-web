@@ -1,0 +1,34 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 3200;
+const URL = `http://localhost:${PORT}`;
+// E2E_DEV=1 — гонять против `next dev` (быстрее локально; в CI всегда build + start)
+const dev = process.env.E2E_DEV === "1";
+
+export default defineConfig({
+  testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
+  fullyParallel: false, // общие файлы app/data/*.json и общий лимит запросов на IP
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
+  timeout: 60_000,
+  use: {
+    baseURL: URL,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    locale: "ru-RU",
+    timezoneId: "Europe/Moscow",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: dev ? `npx next dev -p ${PORT}` : `npx next build && npx next start -p ${PORT}`,
+    url: URL,
+    timeout: 300_000,
+    reuseExistingServer: !process.env.CI,
+    env: { NEXT_PUBLIC_SITE_URL: URL },
+    stdout: "ignore",
+    stderr: "pipe",
+  },
+});

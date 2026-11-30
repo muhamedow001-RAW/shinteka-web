@@ -1,0 +1,171 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { RETRY_DELAYS_S, type CancelOrderRequest, type CreateOrderRequest } from "../tires-sync/contract";
+import type { CreateBookingRequest } from "../tires-sync/contract";
+import { TsApiError, ts } from "../tires-sync/client";
+import { getTsPoints } from "./catalog";
+import { journal } from "./events";
+import { FILES, readJson, updateJson, withLock } from "./files";
+import { orderToTsRequest, type SiteOrderLike } from "./map";
+import { applyTsBooking, applyTsOrder, getTsOrderState, setOrderLink } from "./orders";
+
+// Исходящая очередь сайт → TS (app/data/ts-outbox.json). Статусы: pending → sent → acked | failed.
+// Повторы: RETRY_DELAYS_S (1 м … 24 ч) с джиттером; Idempotency-Key живёт в записи — повтор не создаст дубль в TS.
+
+export type OutboxKind = "order.create" | "order.cancel" | "booking.create";
+export type OutboxStatus = "pending" | "sent" | "acked" | "failed";
+
+export interface OutboxItem {
+  id: string;
+  kind: OutboxKind;
+  /** id заказа/записи на сайте */
+  ref: string;
+  idempotencyKey: string;
+  body: unknown;
+  status: OutboxStatus;
+  attempts: number;
+  nextAt: number;
+  sentAt?: number;
+  lastError?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** «sent» дольше этого — процесс упал во время отправки; возвращаем в очередь (ключ тот же) */
+const STUCK_MS = 5 * 60_000;
+const KEEP_DONE_MS = 30 * 864e5;
+
+export const getOutbox = () => readJson<OutboxItem[]>(FILES.outbox, []);
+
+/** Отправлять ли настоящие заказы (иначе test:true — TS не передаёт поставщику). По умолчанию — тест. */
+export const ordersLive = () => process.env.TS_ORDERS_LIVE === "1";
+
+async function enqueue(kind: OutboxKind, ref: string, body: unknown): Promise<OutboxItem> {
+  const now = new Date().toISOString();
+  let item: OutboxItem | undefined;
+  await updateJson<OutboxItem[]>(FILES.outbox, [], (list) => {
+    // одна активная задача на (kind, ref): повторный вызов не плодит дубли
+    item = list.find((x) => x.kind === kind && x.ref === ref && x.status !== "failed");
+    if (item) return list;
+    item = { id: randomUUID(), kind, ref, idempotencyKey: randomUUID(), body, status: "pending", attempts: 0, nextAt: Date.now(), createdAt: now, updatedAt: now };
+    list.push(item);
+    return list;
+  });
+  return item!;
+}
+
+/** Поставить заказ сайта в очередь на передачу в TS. Заказ сразу получает статус связи «pending_ts». */
+export async function enqueueOrder(order: SiteOrderLike): Promise<OutboxItem> {
+  const req: CreateOrderRequest = orderToTsRequest(order, await getTsPoints(), !ordersLive());
+  await setOrderLink(order.id, "pending_ts");
+  const item = await enqueue("order.create", order.id, req);
+  await journal({ kind: "outbox", type: "order.create", ref: order.id, result: "queued" });
+  return item;
+}
+
+/** Отмена клиентом (только если TS разрешает: cancellable; иначе TS ответит 409 in_work) */
+export async function enqueueCancel(siteOrderId: string, reason = "отменил клиент, сайт"): Promise<OutboxItem> {
+  const body: CancelOrderRequest = { reason };
+  return enqueue("order.cancel", siteOrderId, body);
+}
+
+export async function enqueueBooking(req: CreateBookingRequest): Promise<OutboxItem> {
+  return enqueue("booking.create", req.id, req);
+}
+
+export interface FlushResult {
+  sent: number;
+  acked: number;
+  retry: number;
+  failed: number;
+  left: number;
+}
+
+/** Отправить всё, что пора. Один flush за раз. */
+export function flushOutbox(limit = 50): Promise<FlushResult> {
+  return withLock("ts-outbox-flush", async () => {
+    const res: FlushResult = { sent: 0, acked: 0, retry: 0, failed: 0, left: 0 };
+    const now = Date.now();
+    // взять пачку и пометить «sent»
+    const batch: OutboxItem[] = [];
+    await updateJson<OutboxItem[]>(FILES.outbox, [], (list) => {
+      for (const x of list) {
+        const stuck = x.status === "sent" && now - (x.sentAt ?? 0) > STUCK_MS;
+        if (batch.length < limit && ((x.status === "pending" && x.nextAt <= now) || stuck)) {
+          x.status = "sent";
+          x.sentAt = now;
+          x.updatedAt = new Date(now).toISOString();
+          batch.push({ ...x });
+        }
+      }
+      // чистка: выполненные/проваленные старше 30 дней
+      return list.filter((x) => !((x.status === "acked" || x.status === "failed") && now - Date.parse(x.updatedAt) > KEEP_DONE_MS));
+    });
+
+    for (const item of batch) {
+      res.sent++;
+      let status: OutboxStatus;
+      let lastError: string | undefined;
+      try {
+        await deliver(item);
+        status = "acked";
+        res.acked++;
+      } catch (e) {
+        const retryable = !(e instanceof TsApiError) || e.retryable;
+        const attempts = item.attempts + 1;
+        lastError = e instanceof TsApiError ? `${e.status} ${e.code}: ${e.message}` : String(e);
+        if (retryable && attempts <= RETRY_DELAYS_S.length) {
+          status = "pending";
+          item.nextAt = Date.now() + jitter(RETRY_DELAYS_S[attempts - 1] * 1000);
+          res.retry++;
+          if (item.kind === "order.create") await setOrderLink(item.ref, "pending_ts", lastError.slice(0, 200));
+        } else {
+          status = "failed";
+          res.failed++;
+          await onFailed(item, e instanceof TsApiError ? (retryable ? "undelivered" : e.code) : "undelivered");
+        }
+        item.attempts = attempts;
+      }
+      await updateJson<OutboxItem[]>(FILES.outbox, [], (list) => {
+        const x = list.find((y) => y.id === item.id);
+        if (x) Object.assign(x, { status, attempts: item.attempts, nextAt: item.nextAt, lastError, updatedAt: new Date().toISOString() });
+        return list;
+      });
+      await journal({ kind: "outbox", type: item.kind, ref: item.ref, result: status, detail: lastError });
+    }
+    res.left = (await getOutbox()).filter((x) => x.status === "pending" || x.status === "sent").length;
+    return res;
+  });
+}
+
+const jitter = (ms: number) => Math.round(ms * (0.85 + Math.random() * 0.3));
+
+async function deliver(item: OutboxItem): Promise<void> {
+  switch (item.kind) {
+    case "order.create": {
+      await setOrderLink(item.ref, "sent");
+      // повторы внутри вызова — 1 (короткие), дальше повторяет очередь по расписанию
+      const r = await ts.createOrder(item.body as CreateOrderRequest, item.idempotencyKey, 1);
+      await applyTsOrder(r.order);
+      return;
+    }
+    case "order.cancel": {
+      const st = await getTsOrderState(item.ref);
+      if (!st?.tsId) throw new TsApiError(0, "network", "заказ ещё не передан в TS — отмена позже"); // повторяемая
+      const r = await ts.cancelOrder(st.tsId, item.body as CancelOrderRequest, item.idempotencyKey, 1);
+      await applyTsOrder(r.order);
+      return;
+    }
+    case "booking.create": {
+      const r = await ts.createBooking(item.body as CreateBookingRequest, item.idempotencyKey, 1);
+      await applyTsBooking(r.booking);
+      return;
+    }
+  }
+}
+
+async function onFailed(item: OutboxItem, code: string) {
+  if (item.kind === "order.create") await setOrderLink(item.ref, "failed", code);
+  // задача админу: видно в журнале и в статусе связи заказа (админка показывает «не дошло в TS»)
+  await journal({ kind: "error", type: item.kind, ref: item.ref, result: "failed", detail: code });
+}

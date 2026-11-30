@@ -1,0 +1,78 @@
+"use client";
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { useCart } from "@/components/cart";
+import { createOrder, type FormState } from "@/app/actions";
+
+interface T { id: string; slug: string; name: string; size: string; price: number; diameter: number; max: number; dot: number }
+interface P { id: string; name: string; address: string }
+
+const rub = (n: number) => n.toLocaleString("ru-RU") + " ₽";
+
+export default function CartView({ tires, points, mounting }: { tires: T[]; points: P[]; mounting: Record<number, number> }) {
+  const { items, set, clear, ready } = useCart();
+  const [withMount, setWithMount] = useState(true);
+  const [pointId, setPoint] = useState(points[0]?.id ?? "");
+  const [state, setState] = useState<FormState>({ ok: false, message: "" });
+  const [pending, start] = useTransition();
+  const rows = items.map((i) => ({ ...i, t: tires.find((t) => t.id === i.tireId) })).filter((r) => r.t) as { tireId: string; qty: number; t: T }[];
+  const goods = rows.reduce((a, r) => a + r.qty * r.t.price, 0);
+  const maxD = rows.reduce((a, r) => Math.max(a, r.t.diameter), 0);
+  const mount = withMount && maxD ? mounting[maxD] ?? 0 : 0;
+  const err = state.errors ?? {};
+
+  if (!ready) return <p className="muted">Загружаем корзину…</p>;
+  if (state.ok) return <div className="ok-box" role="status"><b>Спасибо!</b> {state.message}</div>;
+  if (!rows.length) return (
+    <div className="panel row" style={{ gap: 24 }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/owl-empty.svg" alt="" width={96} height={96} />
+      <div><h3>Корзина пуста</h3><p className="muted">Подберите шины по размеру — <Link href="/shiny/">в каталог</Link>.</p></div>
+    </div>
+  );
+
+  return (
+    <div className="cart">
+      <div className="stack">
+        {rows.map((r) => (
+          <div key={r.tireId} className="card cart-row">
+            <div><Link href={`/shina/${r.t.slug}/`}><b>{r.t.name}</b></Link><div className="small muted">{r.t.size} · DOT {r.t.dot} · {rub(r.t.price)} за шт</div></div>
+            <div className="row" style={{ gap: 6 }}>
+              <button className="btn btn-quiet btn-sm" aria-label="Меньше" onClick={() => set(r.tireId, r.qty - 1)}>−</button>
+              <span className="num" style={{ minWidth: 24, textAlign: "center" }}>{r.qty}</span>
+              <button className="btn btn-quiet btn-sm" aria-label="Больше" disabled={r.qty >= r.t.max} onClick={() => set(r.tireId, r.qty + 1)}>+</button>
+            </div>
+            <b className="num">{rub(r.qty * r.t.price)}</b>
+          </div>
+        ))}
+        <button className="btn btn-quiet btn-sm" style={{ alignSelf: "flex-start" }} onClick={clear}>Очистить корзину</button>
+      </div>
+
+      <form className="panel stack" onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        start(async () => {
+          const res = await createOrder({ lines: rows.map((r) => ({ tireId: r.tireId, qty: r.qty })), pointId, withMounting: withMount, name: String(fd.get("name") ?? ""), phone: String(fd.get("phone") ?? ""), comment: String(fd.get("comment") ?? "") || undefined, consent: fd.get("consent") === "on" });
+          setState(res);
+          if (res.ok) clear();
+        });
+      }}>
+        <h3>Оформление</h3>
+        <div className="field"><label htmlFor="cp">Где забрать и поставить</label>
+          <select id="cp" value={pointId} onChange={(e) => setPoint(e.target.value)}>{points.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.address}</option>)}</select>
+        </div>
+        <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={withMount} onChange={(e) => setWithMount(e.target.checked)} /> Нужен шиномонтаж R{maxD} (+{rub(mounting[maxD] ?? 0)})</label>
+        <div className="total-line num">
+          <span>Шины {rub(goods)}</span>{withMount && <><span className="muted">+</span><span>монтаж {rub(mount)}</span></>}<span className="muted">=</span><b>{rub(goods + mount)}</b>
+        </div>
+        <p className="small" style={{ color: "var(--c-success)" }}>Балансировка и ниппели включены. Оплата при получении.</p>
+        <div className={`field${err.name ? " err" : ""}`}><label htmlFor="cn">Имя</label><input id="cn" name="name" autoComplete="name" required maxLength={60} />{err.name && <div className="msg">{err.name}</div>}</div>
+        <div className={`field${err.phone ? " err" : ""}`}><label htmlFor="ct">Телефон</label><input id="ct" name="phone" type="tel" autoComplete="tel" required maxLength={30} />{err.phone && <div className="msg">{err.phone}</div>}</div>
+        <div className="field"><label htmlFor="cc">Комментарий</label><textarea id="cc" name="comment" maxLength={500} /></div>
+        <label className="row small" style={{ gap: 8 }}><input type="checkbox" name="consent" required /> Согласен на обработку персональных данных</label>
+        {state.message && !state.ok && <p role="alert" style={{ color: "var(--c-error)" }}>{state.message}</p>}
+        <button className="btn btn-primary" disabled={pending}>{pending ? "Оформляем…" : `Оформить заказ · ${rub(goods + mount)}`}</button>
+      </form>
+    </div>
+  );
+}

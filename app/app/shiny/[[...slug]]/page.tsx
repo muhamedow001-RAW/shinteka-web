@@ -1,0 +1,156 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
+import SizePicker from "@/components/SizePicker";
+import TireCard from "@/components/TireCard";
+import JsonLd, { Crumbs } from "@/components/JsonLd";
+import { BRANDS, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, type Filter } from "@/lib/catalog";
+import type { Tire } from "@/lib/types";
+import { SITE } from "@/lib/site";
+
+type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string }> };
+
+async function resolve(props: Props) {
+  const { slug = [] } = await props.params;
+  const f = parseSegments(slug);
+  if (!f) notFound();
+  // канонический порядок сегментов: /shiny/<сезон>/<бренд>/<шипы>/<размер>/
+  const canonical = filterPath(f);
+  const path = `/shiny/${slug.join("/")}${slug.length ? "/" : ""}`;
+  // любой другой порядок сегментов → 301 на канонический (как у shinservice; research §5 п.2)
+  if (path !== canonical) permanentRedirect(canonical);
+  return { f, canonical, items: applyFilter(f) };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { f, canonical, items } = await resolve(props);
+  const sp = await props.searchParams;
+  const title = filterTitle(f);
+  const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
+  const sizeAlt = f.width ? ` (${f.width} ${f.profile} ${f.diameter})` : "";
+  return {
+    title: `${title} купить в СПб${min ? ` — от ${rub(min)}, ${items.length} ${plural(items.length, "модель", "модели", "моделей")}` : ""}`,
+    description: `${title}${sizeAlt} в Санкт-Петербурге: ${items.length} моделей${min ? ` от ${rub(min)}` : ""}. Год производства до оплаты, шиномонтаж на своих точках, итог без доплат.`,
+    alternates: { canonical },
+    // фильтры с параметрами и тонкие посадочные не индексируем
+    robots: sp.sort || items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
+  };
+}
+
+/** Текущий месяц по Москве (0–11) */
+const monthMsk = () => new Date(Date.now() + 3 * 3600e3).getUTCMonth();
+
+const plural = (n: number, one: string, few: string, many: string) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+
+/** Сезон, который сейчас актуален в СПб: окт–мар — зима первой (research §9 п.4) */
+const winterFirst = (month: number) => month >= 9 || month <= 2;
+
+function sortItems(items: Tire[], sort?: string, month = 0) {
+  const s = [...items];
+  if (!sort) {
+    const rank = (t: Tire) => (t.season === "allseason" ? 1 : (t.season === "winter") === winterFirst(month) ? 0 : 2);
+    return s.sort((a, b) => rank(a) - rank(b) || a.price - b.price);
+  }
+  if (sort === "price-desc") return s.sort((a, b) => b.price - a.price);
+  if (sort === "new") return s.sort((a, b) => b.dotYear - a.dotYear || a.price - b.price);
+  return s.sort((a, b) => a.price - b.price);
+}
+
+export default async function Listing(props: Props) {
+  const { f, canonical, items } = await resolve(props);
+  const sp = await props.searchParams;
+  const list = sortItems(items, sp.sort, f.season ? 0 : monthMsk());
+  const title = filterTitle(f);
+  const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
+  const crumbs: { name: string; href?: string }[] = [{ name: "Шины", href: "/shiny/" }];
+  if (f.season) crumbs.push({ name: SEASON_NAME[f.season].many, href: filterPath({ season: f.season }) });
+  if (canonical !== "/shiny/" && canonical !== filterPath({ season: f.season })) crumbs.push({ name: title });
+
+  const chip = (label: string, nf: Filter, on: boolean) => <Link key={label} className={`chip${on ? " on" : ""}`} href={filterPath(nf)}>{label}</Link>;
+  const base: Filter = { ...f };
+
+  // соседние размеры для перелинковки
+  const near = f.width ? SIZES_LIST.filter((s) => s.diameter === f.diameter && !(s.width === f.width && s.profile === f.profile)).slice(0, 6) : [];
+  // «чем заменить»: размеры с наружным диаметром в пределах ±3% (research §5 п.5)
+  const outer = (w: number, p: number, d: number) => d * 25.4 + (2 * w * p) / 100;
+  const swap = f.width && f.profile && f.diameter
+    ? SIZES_LIST.filter((s) => !(s.width === f.width && s.profile === f.profile && s.diameter === f.diameter))
+        .map((s) => ({ ...s, diff: (outer(s.width, s.profile, s.diameter) / outer(f.width!, f.profile!, f.diameter!) - 1) * 100 }))
+        .filter((s) => Math.abs(s.diff) <= 3).slice(0, 6)
+    : [];
+
+  return (
+    <div className="wrap">
+      <Crumbs items={crumbs} />
+      <section className="section-tight">
+        <h1>{title} в Санкт-Петербурге</h1>
+        <p className="lead">{items.length ? `${items.length} моделей от ${rub(min)} за шт. ` : "Сейчас нет в наличии — подберём под заказ. "}Год производства указан на каждой шине, монтаж — на точках в СПб и Янино.</p>
+      </section>
+      <SizePicker initial={{ width: f.width, profile: f.profile, diameter: f.diameter, season: f.season ? SEASON_NAME[f.season].slug : "" }} />
+      <div className="row" style={{ marginTop: 16 }}>
+        {chip("Все сезоны", { ...base, season: undefined, studded: undefined }, !f.season)}
+        {chip("Зимние", { ...base, season: "winter" }, f.season === "winter" && f.studded === undefined)}
+        {chip("Шипованные", { ...base, season: "winter", studded: true }, f.studded === true)}
+        {chip("Нешипованные", { ...base, season: "winter", studded: false }, f.studded === false)}
+        {chip("Летние", { ...base, season: "summer", studded: undefined }, f.season === "summer")}
+        {chip("Всесезонные", { ...base, season: "allseason", studded: undefined }, f.season === "allseason")}
+      </div>
+      <div className="row" style={{ marginTop: 12 }}>
+        <span className="small muted">Бренд:</span>
+        {BRANDS.map((b) => chip(b.name, { ...base, brand: f.brand === b.slug ? undefined : b.slug }, f.brand === b.slug))}
+      </div>
+      <div className="row" style={{ margin: "24px 0 16px", justifyContent: "space-between" }}>
+        <span className="small muted">Найдено: {items.length}</span>
+        <nav className="row small" aria-label="Сортировка">
+          <span className="muted">Сортировка:</span>
+          <Link href={canonical} aria-current={!sp.sort ? "page" : undefined}>дешевле</Link>
+          <Link href={`${canonical}?sort=price-desc`} rel="nofollow">дороже</Link>
+          <Link href={`${canonical}?sort=new`} rel="nofollow">свежее DOT</Link>
+        </nav>
+      </div>
+      {list.length ? (
+        <div className="grid-4">{list.map((t) => <TireCard key={t.id} t={t} />)}</div>
+      ) : (
+        <div className="panel row" style={{ gap: 24 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/owl-empty.svg" alt="" width={96} height={96} />
+          <div>
+            <h3>Таких шин сейчас нет</h3>
+            <p className="muted">Позвоните — найдём у поставщиков и скажем дату привоза: <a href={SITE.phoneHref}>{SITE.phone}</a>. Или посмотрите <Link href="/shiny/">весь каталог</Link>.</p>
+          </div>
+        </div>
+      )}
+
+      {near.length > 0 && (
+        <section className="section-tight">
+          <h2>Другие размеры R{f.diameter}</h2>
+          <div className="row">{near.map((s) => <Link key={s.slug} className="chip" href={filterPath({ ...f, width: s.width, profile: s.profile })}>{sizeLabel(s)}</Link>)}</div>
+        </section>
+      )}
+
+      {swap.length > 0 && (
+        <section className="section-tight">
+          <h2>Чем заменить {sizeLabel(f as Required<Filter>)}</h2>
+          <p className="small muted" style={{ marginBottom: 12 }}>Размеры с наружным диаметром в пределах ±3% — проверьте допуск по инструкции к авто или спросите нас.</p>
+          <div className="row">{swap.map((s) => <Link key={s.slug} className="chip" href={filterPath({ ...f, width: s.width, profile: s.profile, diameter: s.diameter })}>{sizeLabel(s)} <span className="muted">{s.diff > 0 ? "+" : ""}{s.diff.toFixed(1)}%</span></Link>)}</div>
+        </section>
+      )}
+
+      {f.width && (
+        <section className="section-tight prose">
+          <h2>Вопросы о шинах {sizeLabel(f as Required<Filter>)}</h2>
+          <details className="faq"><summary>Как ещё пишут этот размер?</summary><p>{f.width}/{f.profile} R{f.diameter}, {f.width} {f.profile} {f.diameter}, {f.width}/{f.profile}/{f.diameter}: ширина {f.width} мм, высота профиля {f.profile}% от ширины, посадочный диаметр {f.diameter} дюймов.</p></details>
+          <details className="faq"><summary>Сколько стоит монтаж R{f.diameter}?</summary><p>Комплект из 4 колёс с балансировкой и ниппелями — смотрите цены на странице <Link href="/shinomontazh/">шиномонтажа</Link>. Сумма показывается в корзине до заказа.</p></details>
+          <details className="faq"><summary>Какого года будут шины?</summary><p>Год производства (DOT) указан в карточке каждой шины. Если при сборке заказа год окажется другим — предупредим до оплаты.</p></details>
+        </section>
+      )}
+
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: title,
+        itemListElement: list.slice(0, 30).map((t, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE.url}/shina/${t.slug}/` })),
+      }} />
+    </div>
+  );
+}

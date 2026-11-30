@@ -1,0 +1,48 @@
+import type { NextConfig } from "next";
+
+const isDev = process.env.NODE_ENV === "development";
+
+// CSP без nonce: страницы остаются статическими, поэтому 'unsafe-inline' для скриптов (инлайн-скрипты Next и JSON-LD).
+// 'unsafe-eval' — только в dev (React восстанавливает стеки ошибок через eval; см. docs/01-app/02-guides/content-security-policy.md).
+// Яндекс Карты (API 2.1) и Метрика — домены ниже; blob: в style-src нужен режиму карт с параметром csp=true.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://yastatic.net https://*.yandex.ru https://mc.yandex.ru`,
+  "style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net",
+  `connect-src 'self' https://*.yandex.ru https://*.yandex.net https://mc.yandex.ru${isDev ? " ws: wss:" : ""}`,
+  "frame-src https://*.yandex.ru",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+  { key: "X-Frame-Options", value: "DENY" },
+  ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
+];
+
+const nextConfig: NextConfig = {
+  // с true сборка падала: страницы читают JSON-файлы/params вне Suspense (решение тимлида)
+  cacheComponents: false,
+  poweredByHeader: false,
+  trailingSlash: true, // все внутренние ссылки со слэшем: /shiny/zimnie/
+  images: {
+    // SVG из /public next/image отдаёт как есть (unoptimized автоматически для .svg); dangerouslyAllowSVG не включаем
+    qualities: [75],
+    localPatterns: [{ pathname: "/**" }],
+    remotePatterns: [],
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+};
+
+export default nextConfig;

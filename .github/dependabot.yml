@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Moscow
+    open-pull-requests-limit: 5
+    groups:
+      # мелкие обновления одним PR, чтобы не засыпать репозиторий
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # next и eslint-config-next обновляем вручную вместе (мажоры ломают API)
+      - dependency-name: next
+        update-types: [version-update:semver-major]
+      - dependency-name: eslint-config-next
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Moscow

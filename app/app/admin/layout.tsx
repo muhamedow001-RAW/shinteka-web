@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { isAdmin } from "@/lib/auth";
+import { logout } from "./actions";
+import "./admin.css";
+
+export const metadata: Metadata = { title: "Админка", robots: { index: false, follow: false } };
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const ok = await isAdmin();
+  return (
+    <div className="wrap adm">
+      {ok && (
+        <nav className="adm-nav" aria-label="Админка">
+          <Link href="/admin/">Сводка</Link>
+          <Link href="/admin/tochki/">Точки</Link>
+          <Link href="/admin/zapisi/">Записи</Link>
+          <Link href="/admin/zakazy/">Заказы</Link>
+          <Link href="/admin/stati/">Статьи</Link>
+          <form action={logout} style={{ marginLeft: "auto" }}><button className="btn btn-quiet btn-sm">Выйти</button></form>
+        </nav>
+      )}
+      {children}
+    </div>
+  );
+}

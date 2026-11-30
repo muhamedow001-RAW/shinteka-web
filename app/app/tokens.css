@@ -1,0 +1,30 @@
+/* Шинтека — дизайн-токены. Источник правды: docs/DESIGN.md */
+@import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap');
+:root {
+  --c-ink: #1F2933; --c-ink-2: #3E4C59; --c-muted: #52606D; --c-subtle: #7B8794;
+  --c-border: #D9DEE4; --c-bg: #F5F7FA; --c-surface: #FFFFFF; --c-disabled: #EEF1F4;
+  --c-accent: #F2B705; --c-accent-hover: #DDA700; --c-accent-soft: #FFF4DB;
+  --c-success: #1E7B46; --c-success-bg: #E7F4EC;
+  --c-warning: #A85B00; --c-warning-bg: #FFF4DB;
+  --c-error: #C62828;
+  --c-winter: #1D5FA8; --c-winter-bg: #E8F0FA;
+  --c-summer: #8A5A00; --c-summer-bg: #FFF4DB;
+
+  --font: 'Onest', 'Manrope', system-ui, sans-serif;
+  --t-display: 700 44px/52px var(--font); --t-h1: 700 34px/42px var(--font);
+  --t-h2: 700 26px/34px var(--font); --t-h3: 600 20px/28px var(--font);
+  --t-body: 400 16px/26px var(--font); --t-small: 400 14px/20px var(--font);
+  --t-price: 700 24px/30px var(--font); --t-caption: 500 12px/16px var(--font);
+
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+  --container: 1200px;
+
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(31,41,51,.08);
+  --shadow-2: 0 8px 24px rgba(31,41,51,.12);
+  --focus: 0 0 0 2px #fff, 0 0 0 5px var(--c-ink);
+}
+@media (max-width: 640px) {
+  :root { --t-display: 700 32px/40px var(--font); --t-h1: 700 26px/34px var(--font); --t-h2: 700 22px/30px var(--font); }
+}

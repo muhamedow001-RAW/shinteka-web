@@ -1,0 +1,97 @@
+"use server";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth";
+import { getBookings, getOrders, getPoints, saveBookings, saveOrders, savePoints } from "@/lib/store";
+import { clean, rateLimit } from "@/lib/security";
+import type { Booking, Order, Point } from "@/lib/types";
+
+export type AdminState = { ok: boolean; message: string; errors?: Record<string, string> };
+
+export async function login(_: AdminState, fd: FormData): Promise<AdminState> {
+  if (!(await rateLimit("admin-login", 5, 15 * 60_000))) return { ok: false, message: "Слишком много попыток. Подождите 15 минут." };
+  if (!checkPassword(String(fd.get("password") ?? ""))) return { ok: false, message: "Неверный пароль" };
+  const token = makeToken();
+  if (!token) return { ok: false, message: "Вход не настроен: задайте ADMIN_SECRET (≥32 символа) и ADMIN_PASSWORD" };
+  (await cookies()).set(ADMIN_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 12 * 3600 });
+  redirect("/admin/");
+}
+
+export async function logout() {
+  (await cookies()).delete(ADMIN_COOKIE);
+  redirect("/admin/vhod/");
+}
+
+const slugRe = /^[a-z0-9-]{2,40}$/;
+const PointSchema = z.object({
+  id: z.string().max(40).optional(),
+  name: z.string().min(2, "Название от 2 символов").max(60),
+  slug: z.string().regex(slugRe, "Латиница, цифры и дефис, 2–40 символов"),
+  address: z.string().min(5, "Укажите адрес").max(200),
+  lat: z.coerce.number().min(55, "Широта вне СПб/ЛО").max(62, "Широта вне СПб/ЛО"),
+  lng: z.coerce.number().min(26, "Долгота вне СПб/ЛО").max(36, "Долгота вне СПб/ЛО"),
+  phone: z.string().min(5).max(30),
+  hours: z.string().min(3).max(80),
+  posts: z.coerce.number().int().min(1).max(20),
+  active: z.boolean(),
+  note: z.string().max(200).optional(),
+});
+
+export async function savePoint(_: AdminState, fd: FormData): Promise<AdminState> {
+  await requireAdmin();
+  const raw = Object.fromEntries(["id", "name", "slug", "address", "lat", "lng", "phone", "hours", "posts", "note"].map((k) => [k, (fd.get(k) as string | null) ?? undefined]));
+  const p = PointSchema.safeParse({ ...raw, id: raw.id || undefined, note: raw.note || undefined, active: fd.get("active") === "on" });
+  if (!p.success) {
+    const errors: Record<string, string> = {};
+    for (const i of p.error.issues) errors[String(i.path[0])] ??= i.message;
+    return { ok: false, message: "Проверьте поля", errors };
+  }
+  const d = p.data;
+  const list = await getPoints();
+  if (list.some((x) => x.slug === d.slug && x.id !== d.id)) return { ok: false, message: "Такой адрес страницы уже есть", errors: { slug: "Занято другой точкой" } };
+  const point: Point = {
+    id: d.id ?? d.slug,
+    slug: d.slug,
+    name: clean(d.name, 60),
+    address: clean(d.address),
+    lat: d.lat,
+    lng: d.lng,
+    phone: clean(d.phone, 30),
+    hours: clean(d.hours, 80),
+    posts: d.posts,
+    active: d.active,
+    note: d.note ? clean(d.note) : undefined,
+  };
+  if (!d.id && list.some((x) => x.id === point.id)) return { ok: false, message: "Точка с таким id уже есть", errors: { slug: "Занято" } };
+  const next = d.id ? list.map((x) => (x.id === d.id ? point : x)) : [...list, point];
+  await savePoints(next);
+  revalidatePath("/", "layout");
+  return { ok: true, message: d.id ? "Сохранено" : "Точка добавлена — она уже на карте и в записи" };
+}
+
+export async function setPointActive(id: string, active: boolean) {
+  await requireAdmin();
+  const list = await getPoints();
+  await savePoints(list.map((x) => (x.id === id ? { ...x, active } : x)));
+  revalidatePath("/", "layout");
+}
+
+const BOOKING_STATUS = ["new", "confirmed", "done", "cancelled"] as const;
+export async function setBookingStatus(id: string, status: Booking["status"]) {
+  await requireAdmin();
+  if (!BOOKING_STATUS.includes(status)) return;
+  const list = await getBookings();
+  await saveBookings(list.map((b) => (b.id === id ? { ...b, status } : b)));
+  revalidatePath("/admin/zapisi/");
+}
+
+const ORDER_STATUS = ["new", "sent_to_ts", "confirmed", "at_point", "issued", "cancelled"] as const;
+export async function setOrderStatus(id: string, status: Order["status"]) {
+  await requireAdmin();
+  if (!ORDER_STATUS.includes(status)) return;
+  const list = await getOrders();
+  await saveOrders(list.map((o) => (o.id === id ? { ...o, status } : o)));
+  revalidatePath("/admin/zakazy/");
+}

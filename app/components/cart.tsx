@@ -1,0 +1,73 @@
+"use client";
+import { createContext, useCallback, useContext, useState, useSyncExternalStore } from "react";
+
+export interface CartItem { tireId: string; qty: number }
+interface Cart { items: CartItem[]; set: (id: string, qty: number) => void; add: (id: string, qty: number) => void; clear: () => void; count: number; ready: boolean }
+
+const Ctx = createContext<Cart | null>(null);
+const KEY = "shinteka-cart-v1";
+
+// Корзина в localStorage как внешнее хранилище (useSyncExternalStore — без setState в эффектах)
+const listeners = new Set<() => void>();
+let cache: CartItem[] | null = null;
+const EMPTY: CartItem[] = [];
+function readStore(): CartItem[] {
+  if (cache) return cache;
+  try { cache = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { cache = []; }
+  return cache!;
+}
+function writeStore(next: CartItem[]) {
+  cache = next;
+  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* приватный режим */ }
+  listeners.forEach((l) => l());
+}
+function subscribe(l: () => void) {
+  listeners.add(l);
+  const onStorage = (e: StorageEvent) => { if (e.key === KEY) { cache = null; l(); } };
+  window.addEventListener("storage", onStorage);
+  return () => { listeners.delete(l); window.removeEventListener("storage", onStorage); };
+}
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const items = useSyncExternalStore(subscribe, readStore, () => EMPTY);
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  const set = useCallback((id: string, qty: number) => {
+    const xs = readStore();
+    writeStore(qty <= 0 ? xs.filter((x) => x.tireId !== id) : xs.some((x) => x.tireId === id) ? xs.map((x) => (x.tireId === id ? { ...x, qty } : x)) : [...xs, { tireId: id, qty }]);
+  }, []);
+  const add = useCallback((id: string, qty: number) => {
+    const xs = readStore();
+    writeStore(xs.some((x) => x.tireId === id) ? xs.map((x) => (x.tireId === id ? { ...x, qty: x.qty + qty } : x)) : [...xs, { tireId: id, qty }]);
+  }, []);
+  const clear = useCallback(() => writeStore([]), []);
+  return <Ctx.Provider value={{ items, set, add, clear, count: items.reduce((a, x) => a + x.qty, 0), ready }}>{children}</Ctx.Provider>;
+}
+
+export function useCart() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useCart вне CartProvider");
+  return c;
+}
+
+export function CartLink() {
+  const { count } = useCart();
+  return (
+    <a href="/korzina/" className="hdr-cart" aria-label={`Корзина, ${count} шт.`}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>
+      <span>Корзина</span>
+      {count > 0 && <b className="hdr-count">{count}</b>}
+    </a>
+  );
+}
+
+export function AddToCart({ tireId, max, defaultQty = 4 }: { tireId: string; max: number; defaultQty?: number }) {
+  const { add } = useCart();
+  const [done, setDone] = useState(false);
+  const qty = Math.min(defaultQty, max);
+  if (max <= 0) return <button className="btn btn-primary" disabled>Нет в наличии</button>;
+  return (
+    <button className="btn btn-primary" onClick={() => { add(tireId, qty); setDone(true); setTimeout(() => setDone(false), 1800); }}>
+      {done ? "Добавлено ✓" : `В корзину · ${qty} шт`}
+    </button>
+  );
+}

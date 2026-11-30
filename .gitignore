@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+app/data/
+*.tmp
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+npm-debug.log*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+.claude/worktrees/

@@ -1,0 +1,114 @@
+import "server-only";
+import { promises as fs } from "fs";
+import { randomBytes } from "crypto";
+import path from "path";
+import type { Booking, Order, Point } from "./types";
+
+// Прототип: хранение в JSON-файлах app/data/*.json. На запуске — база (Postgres) + синхронизация с Tires Sync.
+const DIR = path.join(process.cwd(), "data");
+
+const SEED_POINTS: Point[] = [
+  {
+    id: "yunona",
+    slug: "yunona",
+    name: "Юнона",
+    address: "Санкт-Петербург, район ТРК «Юнона» (точный адрес уточняется)",
+    lat: 59.8517,
+    lng: 30.219,
+    phone: "+7 (812) 000-00-01",
+    hours: "Ежедневно 9:00–21:00",
+    posts: 2,
+    active: true,
+    note: "Координаты примерные — поправить в админке",
+  },
+  {
+    id: "rustaveli",
+    slug: "rustaveli",
+    name: "Руставели",
+    address: "Санкт-Петербург, ул. Руставели (точный адрес уточняется)",
+    lat: 60.009,
+    lng: 30.44,
+    phone: "+7 (812) 000-00-02",
+    hours: "Ежедневно 9:00–21:00",
+    posts: 2,
+    active: true,
+    note: "Координаты примерные — поправить в админке",
+  },
+  {
+    id: "yanino",
+    slug: "yanino",
+    name: "Янино",
+    address: "Ленинградская обл., Янино-1 (точный адрес уточняется)",
+    lat: 59.9467,
+    lng: 30.565,
+    phone: "+7 (812) 000-00-03",
+    hours: "Ежедневно 9:00–21:00",
+    posts: 1,
+    active: true,
+    note: "Координаты примерные — поправить в админке",
+  },
+];
+
+async function read<T>(name: string, seed: T): Promise<T> {
+  try {
+    return JSON.parse(await fs.readFile(path.join(DIR, name), "utf8")) as T;
+  } catch (e) {
+    // сидом заполняем только отсутствующий файл; битый JSON не затираем — пусть ошибка будет видна
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    await write(name, seed);
+    return seed;
+  }
+}
+
+let chain: Promise<unknown> = Promise.resolve();
+async function write<T>(name: string, data: T) {
+  // последовательная запись, чтобы два запроса не затёрли друг друга
+  chain = chain.catch(() => {}).then(async () => {
+    await fs.mkdir(DIR, { recursive: true });
+    const file = path.join(DIR, name);
+    await fs.writeFile(file + ".tmp", JSON.stringify(data, null, 2), "utf8");
+    await fs.rename(file + ".tmp", file);
+  });
+  await chain;
+}
+
+export const getPoints = () => read<Point[]>("points.json", SEED_POINTS);
+export const getActivePoints = async () => (await getPoints()).filter((p) => p.active);
+export const getPoint = async (slug: string) => (await getPoints()).find((p) => p.slug === slug);
+export const savePoints = (p: Point[]) => write("points.json", p);
+
+export const getBookings = () => read<Booking[]>("bookings.json", []);
+export const saveBookings = (b: Booking[]) => write("bookings.json", b);
+
+export const getOrders = () => read<Order[]>("orders.json", []);
+export const saveOrders = (o: Order[]) => write("orders.json", o);
+
+/** Номер заказа/записи: префикс + 10 символов из криптослучайных байт (без 0/O/1/I для диктовки по телефону) */
+const ALPH = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+export const newId = (prefix: string) => prefix + Array.from(randomBytes(10), (b) => ALPH[b % 32]).join("");
+
+/** Транзакция «прочитал → проверил → записал»: все такие операции идут строго по очереди (в одном процессе).
+ *  На запуске с базой — заменить на транзакцию БД. */
+let tx: Promise<unknown> = Promise.resolve();
+export function transaction<T>(fn: () => Promise<T>): Promise<T> {
+  const run = tx.then(fn, fn);
+  tx = run.catch(() => {});
+  return run;
+}
+
+/** Слоты записи: каждый час 9:00–20:00, занятость = число записей на слот ≥ постов точки */
+export const SLOT_TIMES = Array.from({ length: 12 }, (_, i) => `${String(9 + i).padStart(2, "0")}:00`);
+
+export async function busySlots(pointId: string, date: string): Promise<string[]> {
+  const point = (await getPoints()).find((p) => p.id === pointId);
+  const posts = point?.posts ?? 1;
+  const list = (await getBookings()).filter((b) => b.pointId === pointId && b.date === date && b.status !== "cancelled");
+  return SLOT_TIMES.filter((t) => list.filter((b) => b.time === t).length >= posts);
+}
+
+/** Дни записи и текущий час — по московскому времени (точки в СПб), считаем на сервере */
+export function bookingDays(n = 14): { days: string[]; nowHour: number } {
+  const msk = new Date(Date.now() + 3 * 3600e3);
+  const days = Array.from({ length: n }, (_, i) => new Date(msk.getTime() + i * 864e5).toISOString().slice(0, 10));
+  return { days, nowHour: msk.getUTCHours() };
+}

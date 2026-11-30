@@ -1,0 +1,68 @@
+import type { MetadataRoute } from "next";
+import { BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { getActivePoints } from "@/lib/store";
+import { SITE } from "@/lib/site";
+import { listPublished } from "@/lib/content";
+import type { Season } from "@/lib/types";
+
+// Несколько файлов: /sitemap/pages.xml, /sitemap/landings.xml, /sitemap/tires.xml (их перечисляет robots.txt)
+export const SITEMAP_IDS = ["pages", "landings", "tires"] as const;
+type Id = (typeof SITEMAP_IDS)[number];
+
+// точки и каталог меняются — пересобираем раз в час
+export const revalidate = 3600;
+
+export function generateSitemaps() {
+  return SITEMAP_IDS.map((id) => ({ id }));
+}
+
+const abs = (path: string) => `${SITE.url}${path}`;
+
+/** Инфо-страницы: точка расширения для раздела «Советы» */
+async function articles(): Promise<MetadataRoute.Sitemap> {
+  const list = await listPublished();
+  return [
+    ...list.map((a) => ({ url: abs(`/sovety/${a.slug}/`), lastModified: a.publishedAt ?? a.createdAt, changeFrequency: "monthly" as const, priority: 0.6 })),
+  ];
+}
+
+async function pages(): Promise<MetadataRoute.Sitemap> {
+  const points = await getActivePoints();
+  const info = ["/dostavka/", "/garantiya/", "/kontakty/", "/o-nas/"];
+  return [
+    { url: abs("/"), changeFrequency: "daily", priority: 1 },
+    { url: abs("/shinomontazh/"), changeFrequency: "weekly", priority: 0.8 },
+    ...points.map((p) => ({ url: abs(`/shinomontazh/${p.slug}/`), changeFrequency: "weekly" as const, priority: 0.7 })),
+    { url: abs("/tochki/"), changeFrequency: "weekly", priority: 0.6 },
+    { url: abs("/sovety/"), changeFrequency: "weekly", priority: 0.5 },
+    ...(await articles()),
+    ...info.map((p) => ({ url: abs(p), changeFrequency: "monthly" as const, priority: 0.3 })),
+  ];
+}
+
+/** Все посадочные /shiny/…, в которых не меньше MIN_LANDING товаров — те же, что индексирует листинг */
+export function landingPaths(): string[] {
+  const seasons = Object.keys(SEASON_NAME) as Season[];
+  const diameters = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b);
+  const filters: Filter[] = [
+    ...seasons.map((season) => ({ season })),
+    ...seasons.flatMap((season) => SIZES_LIST.map((s) => ({ season, width: s.width, profile: s.profile, diameter: s.diameter }))),
+    ...SIZES_LIST.map((s) => ({ width: s.width, profile: s.profile, diameter: s.diameter })),
+    ...BRANDS.map((b) => ({ brand: b.slug })),
+    ...BRANDS.flatMap((b) => SIZES_LIST.map((s) => ({ brand: b.slug, width: s.width, profile: s.profile, diameter: s.diameter }))),
+    { season: "winter", studded: true },
+    { season: "winter", studded: false },
+    ...diameters.map((diameter) => ({ diameter })),
+  ];
+  const out = new Set<string>(["/shiny/"]);
+  for (const f of filters) if (applyFilter(f).length >= MIN_LANDING) out.add(filterPath(f));
+  return [...out];
+}
+
+export default async function sitemap(props: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
+  const id = (await props.id) as Id;
+  if (id === "pages") return pages();
+  if (id === "landings") return landingPaths().map((p) => ({ url: abs(p), changeFrequency: "daily", priority: p === "/shiny/" ? 0.9 : 0.8 }));
+  if (id === "tires") return CATALOG.map((t) => ({ url: abs(`/shina/${t.slug}/`), changeFrequency: "daily", priority: 0.6 }));
+  return [];
+}

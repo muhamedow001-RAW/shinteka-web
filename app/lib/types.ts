@@ -1,0 +1,81 @@
+// Модель данных сайта. Поля повторяют фид Tires Sync (см. docs/integration-tires-sync.md);
+// при подключении API типы сверить с lib/tires-sync/types.ts.
+
+export type Season = "winter" | "summer" | "allseason";
+
+export interface Tire {
+  id: string;
+  slug: string;
+  brand: string;
+  brandSlug: string;
+  model: string;
+  width: number;
+  profile: number;
+  diameter: number;
+  loadIndex: string;
+  speedIndex: string;
+  season: Season;
+  studded: boolean;
+  runflat: boolean;
+  dotYear: number; // год производства — показываем всегда
+  price: number; // ₽ за 1 шт
+  euGrip: "A" | "B" | "C" | "D" | "E";
+  euNoise: number; // дБ
+  country: string;
+  stock: StockLine[];
+}
+
+export interface StockLine {
+  pointId: string | "supplier";
+  qty: number;
+  /** когда будет на точке, ISO-дата; для склада поставщика — дата привоза */
+  readyDate: string;
+}
+
+export interface Point {
+  id: string;
+  slug: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  phone: string;
+  hours: string;
+  posts: number; // постов монтажа — сколько записей в один слот
+  active: boolean;
+  note?: string;
+}
+
+export interface Booking {
+  id: string;
+  pointId: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  name: string;
+  phone: string;
+  car?: string;
+  diameter?: number;
+  createdAt: string;
+  status: "new" | "confirmed" | "done" | "cancelled";
+}
+
+export interface OrderLine {
+  tireId: string;
+  qty: number;
+  price: number;
+}
+
+export interface Order {
+  id: string;
+  lines: OrderLine[];
+  pointId: string;
+  withMounting: boolean;
+  mountingPrice: number;
+  total: number;
+  name: string;
+  phone: string;
+  comment?: string;
+  createdAt: string;
+  /** статус как в Tires Sync; синхронизация — docs/integration-tires-sync.md */
+  status: "new" | "sent_to_ts" | "confirmed" | "at_point" | "issued" | "cancelled";
+}

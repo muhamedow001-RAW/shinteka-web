@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Сова Тека — вариант C: сова-колесо</title>
+  <defs>
+    <path id="tekaC-side" d="M38,104 A62,62 0 1,1 162,104 A62,62 0 1,1 38,104"/>
+  </defs>
+  <g stroke="#1F2933" stroke-linejoin="round" stroke-linecap="round">
+    <!-- ушки, крылья, лапки за колесом -->
+    <polygon points="58,46 52,6 86,32" fill="#F2B705" stroke-width="3"/>
+    <polygon points="142,46 148,6 114,32" fill="#F2B705" stroke-width="3"/>
+    <ellipse cx="22" cy="124" rx="10" ry="20" fill="#F2B705" stroke-width="3" transform="rotate(15 22 124)"/>
+    <ellipse cx="180" cy="74" rx="10" ry="20" fill="#F2B705" stroke-width="3" transform="rotate(35 180 74)"/>
+    <ellipse cx="82" cy="188" rx="11" ry="6.5" fill="#F2B705" stroke-width="3"/>
+    <ellipse cx="118" cy="188" rx="11" ry="6.5" fill="#F2B705" stroke-width="3"/>
+    <!-- протектор (зубцы) -->
+    <circle cx="100" cy="104" r="78" fill="none" stroke-width="5" stroke-dasharray="5.6 6.65" stroke-linecap="butt"/>
+    <!-- белая боковина -->
+    <circle cx="100" cy="104" r="74" fill="#FFFFFF" stroke-width="2.5"/>
+    <text font-family="Onest, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#F2B705" stroke="none" letter-spacing="1">
+      <textPath href="#tekaC-side" textLength="384" lengthAdjust="spacing">ШИНТЕКА · 205/55 R16 · ШИНТЕКА · 205/55 R16 ·</textPath>
+    </text>
+    <!-- диск = лицо совы -->
+    <circle cx="100" cy="104" r="50" fill="#F2B705" stroke-width="2.5"/>
+    <g fill="#1F2933" stroke="none">
+      <circle cx="100" cy="60" r="2.3"/>
+      <circle cx="131.1" cy="72.9" r="2.3"/>
+      <circle cx="144" cy="104" r="2.3"/>
+      <circle cx="131.1" cy="135.1" r="2.3"/>
+      <circle cx="100" cy="148" r="2.3"/>
+      <circle cx="68.9" cy="135.1" r="2.3"/>
+      <circle cx="56" cy="104" r="2.3"/>
+      <circle cx="68.9" cy="72.9" r="2.3"/>
+    </g>
+    <!-- глаза -->
+    <circle cx="82" cy="98" r="16" fill="#FFFFFF" stroke-width="2.5"/>
+    <circle cx="118" cy="98" r="16" fill="#FFFFFF" stroke-width="2.5"/>
+    <circle cx="84" cy="100" r="6.5" fill="#1F2933" stroke="none"/>
+    <circle cx="116" cy="100" r="6.5" fill="#1F2933" stroke="none"/>
+    <circle cx="86.2" cy="97.5" r="2.2" fill="#FFFFFF" stroke="none"/>
+    <circle cx="118.2" cy="97.5" r="2.2" fill="#FFFFFF" stroke="none"/>
+    <!-- клюв -->
+    <path d="M94,116 L106,116 L100,126 Z" fill="#1F2933" stroke-width="2"/>
+  </g>
+  <g><rect x="150" y="2" width="44" height="34" rx="10" fill="#F2B705" stroke="#1F2933" stroke-width="2.5"/><polygon points="160,34 170,34 158,46" fill="#F2B705" stroke="#1F2933" stroke-width="2.5" stroke-linejoin="round"/><text x="172" y="28" text-anchor="middle" font-family="Onest, Arial, sans-serif" font-weight="800" font-size="24" fill="#1F2933">!</text></g>
+</svg>
