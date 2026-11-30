@@ -8,6 +8,7 @@
 // Статья — это массив блоков, а не HTML/markdown: рендер только через React,
 // без dangerouslySetInnerHTML, поэтому текст от агента не может внедрить разметку/скрипты (XSS).
 import { promises as fs } from "fs";
+import { randomBytes } from "crypto";
 import path from "path";
 import { BRANDS, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, type Filter } from "./catalog";
 
@@ -91,8 +92,9 @@ async function write<T>(name: string, data: T) {
   const job = chain.then(async () => {
     const file = fileOf(name);
     await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(file + ".tmp", JSON.stringify(data, null, 2) + "\n", "utf8");
-    await fs.rename(file + ".tmp", file);
+    const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`; // уникально для параллельных процессов
+    await fs.writeFile(tmp, JSON.stringify(data, null, 2) + "\n", "utf8");
+    await fs.rename(tmp, file);
   });
   chain = job.catch(() => undefined);
   await job;

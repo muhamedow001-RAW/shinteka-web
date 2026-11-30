@@ -88,6 +88,15 @@ describe("store: запись файлов", () => {
     expect(readdirSync(ctx.dataDir).sort()).toEqual(["bookings.json", "orders.json", "points.json"]);
   });
 
+  it("два процесса (как воркеры next build) одновременно сидят пустую папку — без ENOENT/EPERM", async () => {
+    // второй экземпляр модуля = своя очередь записи, как в отдельном процессе сборки
+    vi.resetModules();
+    const other = await import("@/lib/store");
+    await Promise.all([...Array.from({ length: 8 }, () => ctx.store.getPoints()), ...Array.from({ length: 8 }, () => other.getPoints())]);
+    expect(readdirSync(ctx.dataDir)).toEqual(["points.json"]);
+    expect(JSON.parse(readFileSync(path.join(ctx.dataDir, "points.json"), "utf8")).length).toBeGreaterThan(0);
+  });
+
   it("последовательные read→push→save не теряют записи", async () => {
     for (let i = 0; i < 10; i++) {
       const l = await ctx.store.getBookings();

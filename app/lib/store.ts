@@ -55,8 +55,27 @@ async function read<T>(name: string, seed: T): Promise<T> {
   } catch (e) {
     // сидом заполняем только отсутствующий файл; битый JSON не затираем — пусть ошибка будет видна
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-    await write(name, seed);
+    await seedFile(name, seed);
     return seed;
+  }
+}
+
+/**
+ * Первичное создание файла сидом. При сборке воркеры next build делают это одновременно,
+ * а rename поверх файла, который в этот же момент заменяет другой процесс, на Windows даёт EPERM.
+ * link атомарно создаёт файл целиком и только если его ещё нет; EEXIST = соседний процесс успел — оставляем его.
+ */
+async function seedFile<T>(name: string, data: T) {
+  await fs.mkdir(DIR, { recursive: true });
+  const file = path.join(DIR, name);
+  const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
+  try {
+    await fs.link(tmp, file);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+  } finally {
+    await fs.unlink(tmp).catch(() => {});
   }
 }
 
@@ -66,8 +85,10 @@ async function write<T>(name: string, data: T) {
   chain = chain.catch(() => {}).then(async () => {
     await fs.mkdir(DIR, { recursive: true });
     const file = path.join(DIR, name);
-    await fs.writeFile(file + ".tmp", JSON.stringify(data, null, 2), "utf8");
-    await fs.rename(file + ".tmp", file);
+    // имя tmp уникально: при сборке несколько процессов одновременно сидят один и тот же файл
+    const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
+    await fs.rename(tmp, file);
   });
   await chain;
 }
