@@ -70,3 +70,12 @@
   .pdp-img .tire-img { width: 200px; height: 200px; }
   .advice { flex-direction: column; align-items: flex-start; }
 }
+
+/* корзина: выбор услуги монтажа */
+.mount-opts { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); margin: 0; display: grid; gap: var(--s-2); }
+.mount-opts legend { font-weight: 600; padding: 0 6px; }
+.mount-opt { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; line-height: 1.4; }
+.mount-opt input { margin-top: 4px; accent-color: var(--c-ink); }
+
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll .t { min-width: 640px; }

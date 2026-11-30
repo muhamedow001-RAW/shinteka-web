@@ -1,7 +1,8 @@
 "use server";
 import { after } from "next/server";
 import { z } from "zod";
-import { CATALOG, MOUNTING_PRICE } from "@/lib/catalog";
+import { CATALOG } from "@/lib/catalog";
+import { mountPrice } from "@/lib/mounting";
 import { SLOT_TIMES, bookingDays, busySlots, getBookings, getOrders, getPoints, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
 import { clean, normPhone, rateLimit } from "@/lib/security";
 import type { Order } from "@/lib/types";
@@ -56,6 +57,7 @@ const OrderSchema = z.object({
   lines: z.array(z.object({ tireId: z.string().max(20), qty: z.number().int().min(1).max(20) })).min(1).max(20),
   pointId: z.string().max(40),
   withMounting: z.boolean(),
+  mountingService: z.enum(["replace", "assemble"]).optional(),
   name: z.string().min(2, "Укажите имя").max(60),
   phone: z.string().max(30),
   comment: z.string().max(500).optional(),
@@ -88,10 +90,11 @@ export async function createOrder(input: unknown): Promise<FormState> {
     lines.push({ tireId: t.id, qty: l.qty, price: t.price });
     maxDiam = Math.max(maxDiam, t.diameter);
   }
-  const mountingPrice = o.withMounting ? MOUNTING_PRICE[maxDiam] ?? 0 : 0;
+  const service = o.mountingService ?? "replace";
+  const mountingPrice = o.withMounting ? mountPrice(service, maxDiam) : 0;
   const total = lines.reduce((a, l) => a + l.qty * l.price, 0) + mountingPrice;
   const order: Order = {
-    id: newId("W"), lines, pointId: point.id, withMounting: o.withMounting, mountingPrice, total,
+    id: newId("W"), lines, pointId: point.id, withMounting: o.withMounting, ...(o.withMounting ? { mountingService: service } : {}), mountingPrice, total,
     name: clean(o.name, 60), phone, comment: o.comment ? clean(o.comment, 500) : undefined,
     createdAt: new Date().toISOString(), status: "new",
   };

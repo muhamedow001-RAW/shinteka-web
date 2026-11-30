@@ -26,6 +26,12 @@ export default async function SovetyPage() {
         </div>
         <Image src="/brand/owl.svg" alt="" width={96} height={96} />
       </div>
+      <div className={s.list} style={{ paddingBottom: 0 }}>
+        <article className={s.card}>
+          <Link href="/sovety/kalkulyator-shin/">Шинный калькулятор</Link>
+          <p>Сравните два размера: диаметр, клиренс, погрешность спидометра и допуск до 3%.</p>
+        </article>
+      </div>
       {list.length === 0 ? (
         <p className={s.empty}>Статьи скоро появятся.</p>
       ) : (

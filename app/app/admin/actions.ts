@@ -25,10 +25,12 @@ export async function logout() {
 }
 
 const slugRe = /^[a-z0-9-]{2,40}$/;
+const RESERVED_POINT_SLUGS = ["ceny"];
 const PointSchema = z.object({
   id: z.string().max(40).optional(),
   name: z.string().min(2, "Название от 2 символов").max(60),
-  slug: z.string().regex(slugRe, "Латиница, цифры и дефис, 2–40 символов"),
+  // ceny — страница прайса /shinomontazh/ceny/, точка с таким адресом была бы недоступна
+  slug: z.string().regex(slugRe, "Латиница, цифры и дефис, 2–40 символов").refine((x) => !RESERVED_POINT_SLUGS.includes(x), "Этот адрес занят страницей сайта"),
   address: z.string().min(5, "Укажите адрес").max(200),
   lat: z.coerce.number().min(55, "Широта вне СПб/ЛО").max(62, "Широта вне СПб/ЛО"),
   lng: z.coerce.number().min(26, "Долгота вне СПб/ЛО").max(36, "Долгота вне СПб/ЛО"),

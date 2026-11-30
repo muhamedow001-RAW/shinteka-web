@@ -35,6 +35,7 @@ export default async function Shinomontazh() {
             <tbody>{Object.entries(MOUNTING_PRICE).map(([d, p]) => <tr key={d}><td>R{d}</td><td>{rub(p)}</td><td>{rub(Math.round(p * 1.25 / 10) * 10)}</td></tr>)}</tbody>
           </table>
           <p className="small muted" style={{ marginTop: 8 }}>Низкий профиль и RunFlat — +20%. Цены демо, уточняются.</p>
+          <p style={{ marginTop: 8 }}><Link href="/shinomontazh/ceny/">Полный прайс: сборка колёс, переустановка, балансировка →</Link></p>
         </div>
         <div>
           <h2>Точки</h2>

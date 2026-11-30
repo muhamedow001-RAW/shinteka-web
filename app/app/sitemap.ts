@@ -32,9 +32,11 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: abs("/"), changeFrequency: "daily", priority: 1 },
     { url: abs("/shinomontazh/"), changeFrequency: "weekly", priority: 0.8 },
+    { url: abs("/shinomontazh/ceny/"), changeFrequency: "monthly", priority: 0.7 },
     ...points.map((p) => ({ url: abs(`/shinomontazh/${p.slug}/`), changeFrequency: "weekly" as const, priority: 0.7 })),
     { url: abs("/tochki/"), changeFrequency: "weekly", priority: 0.6 },
     { url: abs("/sovety/"), changeFrequency: "weekly", priority: 0.5 },
+    { url: abs("/sovety/kalkulyator-shin/"), changeFrequency: "monthly", priority: 0.5 },
     ...(await articles()),
     ...info.map((p) => ({ url: abs(p), changeFrequency: "monthly" as const, priority: 0.3 })),
   ];

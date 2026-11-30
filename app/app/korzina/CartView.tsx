@@ -9,16 +9,19 @@ interface P { id: string; name: string; address: string }
 
 const rub = (n: number) => n.toLocaleString("ru-RU") + " ₽";
 
-export default function CartView({ tires, points, mounting }: { tires: T[]; points: P[]; mounting: Record<number, number> }) {
+type Svc = "replace" | "assemble" | "none";
+
+export default function CartView({ tires, points, mounting }: { tires: T[]; points: P[]; mounting: { replace: Record<number, number>; assemble: Record<number, number> } }) {
   const { items, set, clear, ready } = useCart();
-  const [withMount, setWithMount] = useState(true);
+  const [svc, setSvc] = useState<Svc>("replace");
+  const withMount = svc !== "none";
   const [pointId, setPoint] = useState(points[0]?.id ?? "");
   const [state, setState] = useState<FormState>({ ok: false, message: "" });
   const [pending, start] = useTransition();
   const rows = items.map((i) => ({ ...i, t: tires.find((t) => t.id === i.tireId) })).filter((r) => r.t) as { tireId: string; qty: number; t: T }[];
   const goods = rows.reduce((a, r) => a + r.qty * r.t.price, 0);
   const maxD = rows.reduce((a, r) => Math.max(a, r.t.diameter), 0);
-  const mount = withMount && maxD ? mounting[maxD] ?? 0 : 0;
+  const mount = svc !== "none" && maxD ? mounting[svc][maxD] ?? 0 : 0;
   const err = state.errors ?? {};
 
   if (!ready) return <p className="muted">Загружаем корзину…</p>;
@@ -52,7 +55,7 @@ export default function CartView({ tires, points, mounting }: { tires: T[]; poin
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         start(async () => {
-          const res = await createOrder({ lines: rows.map((r) => ({ tireId: r.tireId, qty: r.qty })), pointId, withMounting: withMount, name: String(fd.get("name") ?? ""), phone: String(fd.get("phone") ?? ""), comment: String(fd.get("comment") ?? "") || undefined, consent: fd.get("consent") === "on" });
+          const res = await createOrder({ lines: rows.map((r) => ({ tireId: r.tireId, qty: r.qty })), pointId, withMounting: withMount, ...(svc !== "none" ? { mountingService: svc } : {}), name: String(fd.get("name") ?? ""), phone: String(fd.get("phone") ?? ""), comment: String(fd.get("comment") ?? "") || undefined, consent: fd.get("consent") === "on" });
           setState(res);
           if (res.ok) clear();
         });
@@ -61,7 +64,19 @@ export default function CartView({ tires, points, mounting }: { tires: T[]; poin
         <div className="field"><label htmlFor="cp">Где забрать и поставить</label>
           <select id="cp" value={pointId} onChange={(e) => setPoint(e.target.value)}>{points.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.address}</option>)}</select>
         </div>
-        <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={withMount} onChange={(e) => setWithMount(e.target.checked)} /> Нужен шиномонтаж R{maxD} (+{rub(mounting[maxD] ?? 0)})</label>
+        <fieldset className="mount-opts">
+          <legend>Шиномонтаж R{maxD}</legend>
+          {([
+            ["replace", "Замена шин на машине", "снимем колёса, поставим новые шины, балансировка", mounting.replace[maxD]],
+            ["assemble", "Сборка колёс", "шины на ваши диски, колёса заберёте готовыми", mounting.assemble[maxD]],
+            ["none", "Не нужен", "только шины", undefined],
+          ] as const).map(([v, name, note, price]) => (
+            <label key={v} className="mount-opt">
+              <input type="radio" name="svc" value={v} checked={svc === v} onChange={() => setSvc(v)} />
+              <span><b>{name}</b>{price !== undefined && <span className="num"> · {rub(price ?? 0)}</span>}<span className="small muted"> — {note}</span></span>
+            </label>
+          ))}
+        </fieldset>
         <div className="total-line num">
           <span>Шины {rub(goods)}</span>{withMount && <><span className="muted">+</span><span>монтаж {rub(mount)}</span></>}<span className="muted">=</span><b>{rub(goods + mount)}</b>
         </div>

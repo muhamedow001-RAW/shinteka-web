@@ -133,6 +133,7 @@ export default async function Listing(props: Props) {
           <h2>Чем заменить {sizeLabel(f as Required<Filter>)}</h2>
           <p className="small muted" style={{ marginBottom: 12 }}>Размеры с наружным диаметром в пределах ±3% — проверьте допуск по инструкции к авто или спросите нас.</p>
           <div className="row">{swap.map((s) => <Link key={s.slug} className="chip" href={filterPath({ ...f, width: s.width, profile: s.profile, diameter: s.diameter })}>{sizeLabel(s)} <span className="muted">{s.diff > 0 ? "+" : ""}{s.diff.toFixed(1)}%</span></Link>)}</div>
+          <p style={{ marginTop: 12 }}><Link href={`/sovety/kalkulyator-shin/?a=${f.width}-${f.profile}-${f.diameter}&b=${swap[0].width}-${swap[0].profile}-${swap[0].diameter}`}>Сравнить размеры в шинном калькуляторе →</Link></p>
         </section>
       )}
 

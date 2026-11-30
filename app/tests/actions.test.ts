@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CATALOG, MOUNTING_PRICE, totalQty } from "@/lib/catalog";
+import { mountPrice } from "@/lib/mounting";
 import { form, freshStore } from "./helpers";
 
 const hdrs = vi.hoisted(() => ({ ip: "1.1.1.1" }));
@@ -160,6 +161,19 @@ describe("createOrder", () => {
     expect(a.mountingPrice).toBe(0);
     expect(a.total).toBe(tire.price * 4);
     expect(b.mountingPrice).toBe(MOUNTING_PRICE[Math.max(tire.diameter, big.diameter)]);
+  });
+
+  it("сборка колёс — своя цена по прайсу; неизвестная услуга отклоняется", async () => {
+    expect((await actions.createOrder(okOrder({ mountingService: "assemble", mountingPrice: 1 }))).ok).toBe(true);
+    const [o] = await ctx.store.getOrders();
+    expect(o.mountingService).toBe("assemble");
+    expect(o.mountingPrice).toBe(mountPrice("assemble", tire.diameter));
+    expect(o.mountingPrice).toBeLessThan(MOUNTING_PRICE[tire.diameter]);
+    expect(o.total).toBe(tire.price * 4 + o.mountingPrice);
+    expect((await actions.createOrder(okOrder({ mountingService: "free" }))).ok).toBe(false);
+    // без монтажа услуга не сохраняется
+    expect((await actions.createOrder(okOrder({ withMounting: false, mountingService: "assemble" }))).ok).toBe(true);
+    expect((await ctx.store.getOrders())[1].mountingService).toBeUndefined();
   });
 
   it("пустой ввод и мусор", async () => {

@@ -109,6 +109,7 @@ export interface SiteOrderLike {
   lines: { tireId: string; qty: number; price: number }[];
   pointId: string;
   withMounting: boolean;
+  mountingService?: "replace" | "assemble";
   name: string;
   phone: string;
   comment?: string;
@@ -129,7 +130,7 @@ export function orderToTsRequest(o: SiteOrderLike, points: TsPoint[], test: bool
     client: { name: o.name, phone: o.phone },
     way: "point",
     pointId,
-    comment: [o.comment ?? "", note, o.withMounting ? "Нужен шиномонтаж" : ""].filter(Boolean).join(" · ").slice(0, 1000),
+    comment: [o.comment ?? "", note, o.withMounting ? (o.mountingService === "assemble" ? "Нужна сборка колёс" : "Нужен шиномонтаж") : ""].filter(Boolean).join(" · ").slice(0, 1000),
     withMounting: o.withMounting,
     test,
   };

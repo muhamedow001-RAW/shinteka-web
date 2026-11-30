@@ -70,6 +70,8 @@ export interface Order {
   lines: OrderLine[];
   pointId: string;
   withMounting: boolean;
+  /** какая услуга монтажа выбрана в корзине; нет — старый заказ = замена шин */
+  mountingService?: "replace" | "assemble";
   mountingPrice: number;
   total: number;
   name: string;
