@@ -8,6 +8,7 @@ import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { CATALOG, MOUNTING_PRICE, SEASON_NAME, filterPath, getTire, rub, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
 import { getPoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
+import { loadKg, loadText, speedKmh, speedText } from "@/lib/indexes";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = `${t.brand} ${t.model} ${sizeLabel(t)} ${t.loadIndex}${t.speedIndex}`;
   return {
     title: `${name} — цена ${rub(t.price)}, ${SEASON_NAME[t.season].many.toLowerCase()}`,
-    description: `Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт, ${rub(t.price * 4)} за комплект. Год производства ${t.dotYear}. Шиномонтаж на своих точках.`,
+    description: `Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт, ${rub(t.price * 4)} за комплект. Год производства ${t.dotYear}.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`,
     alternates: { canonical: `/shina/${t.slug}/` },
   };
 }
@@ -83,7 +84,8 @@ export default async function TirePage({ params }: Props) {
           <table className="t">
             <tbody>
               <tr><th>Размер</th><td>{sizeLabel(t)} ({t.width} {t.profile} {t.diameter})</td></tr>
-              <tr><th>Индекс нагрузки / скорости</th><td>{t.loadIndex} / {t.speedIndex}</td></tr>
+              <tr><th>Индекс нагрузки</th><td>{loadText(t.loadIndex)}</td></tr>
+              <tr><th>Индекс скорости</th><td>{speedText(t.speedIndex)}</td></tr>
               <tr><th>Сезон</th><td>{SEASON_NAME[t.season].many}{t.season === "winter" ? (t.studded ? ", шипованные" : ", нешипованные") : ""}</td></tr>
               <tr><th>Год производства (DOT)</th><td>{t.dotYear}</td></tr>
               <tr><th>Евроэтикетка</th><td>Сцепление на мокрой дороге {t.euGrip}, шум {t.euNoise} дБ</td></tr>
@@ -93,6 +95,14 @@ export default async function TirePage({ params }: Props) {
           </table>
         </div>
         <div>
+          <h2>В этом размере</h2>
+          <div className="row" style={{ marginBottom: 24 }}>
+            <Link className="chip" href={filterPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter })}>{SEASON_NAME[t.season].many} {sizeLabel(t)}</Link>
+            {t.season === "winter" && <Link className="chip" href={filterPath({ season: "winter", studded: t.studded, width: t.width, profile: t.profile, diameter: t.diameter })}>{t.studded ? "Шипованные" : "Нешипованные"} {sizeLabel(t)}</Link>}
+            <Link className="chip" href={filterPath({ width: t.width, profile: t.profile, diameter: t.diameter })}>Все шины {sizeLabel(t)}</Link>
+            <Link className="chip" href={filterPath({ brand: t.brandSlug, width: t.width, profile: t.profile, diameter: t.diameter })}>{t.brand} {sizeLabel(t)}</Link>
+            <Link className="chip" href={filterPath({ season: t.season, diameter: t.diameter })}>{SEASON_NAME[t.season].many} R{t.diameter}</Link>
+          </div>
           {sizes.length > 0 && (<>
             <h2>Другие размеры {name}</h2>
             <div className="row">{sizes.map((x) => <Link key={x.id} className="chip" href={`/shina/${x.slug}/`}>{sizeLabel(x)}</Link>)}</div>

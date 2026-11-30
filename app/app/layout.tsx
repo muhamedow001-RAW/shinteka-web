@@ -4,6 +4,7 @@ import "./layout.css";
 import "./components.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import TabBar from "@/components/TabBar";
 import { CartProvider } from "@/components/cart";
 import { SITE } from "@/lib/site";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header />
           <main id="main">{children}</main>
           <Footer />
+          <TabBar phoneHref={SITE.phoneHref} />
         </CartProvider>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
       </body>

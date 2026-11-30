@@ -3,10 +3,17 @@ import Link from "next/link";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import YandexMap from "@/components/YandexMap";
-import { CATALOG, MOUNTING_PRICE, SIZES_LIST, pointQty, rub, sizeLabel } from "@/lib/catalog";
+import { CATALOG, MIN_LANDING, MOUNTING_PRICE, SIZES_LIST, applyFilter, filterPath, pointQty, rub, sizeLabel, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
+const CATEGORIES: { f: Filter; label: string }[] = [
+  { f: { season: "winter", studded: true }, label: "Зимние шипованные" },
+  { f: { season: "winter", studded: false }, label: "Зимние нешипованные" },
+  { f: { season: "summer" }, label: "Летние" },
+  { f: { season: "allseason" }, label: "Всесезонные" },
+];
+const DIAMETERS = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b);
 
 export default async function Home() {
   const points = await getActivePoints();
@@ -22,6 +29,14 @@ export default async function Home() {
           <Image src="/brand/owl.svg" alt="Сова Тека — помощник Шинтеки" width={180} height={180} className="hero-owl" />
         </div>
         <div className="wrap"><SizePicker /></div>
+      </section>
+
+      <section className="wrap section-tight">
+        <div className="cat-tiles">
+          {CATEGORIES.map(({ f, label }) => (
+            <Link key={label} href={filterPath(f)} className="cat-tile"><b>{label}</b><span className="muted">{applyFilter(f).length} моделей</span></Link>
+          ))}
+        </div>
       </section>
 
       <section className="wrap section-tight">
@@ -42,8 +57,10 @@ export default async function Home() {
       </section>
 
       <section className="wrap section">
-        <h2>Популярные размеры</h2>
-        <div className="row">{SIZES_LIST.map((s) => <Link key={s.slug} className="chip" href={`/shiny/zimnie/${s.slug}/`}>{sizeLabel(s)}</Link>)}</div>
+        <h2>Популярные размеры зимних шин</h2>
+        <div className="row">{SIZES_LIST.filter((s) => applyFilter({ season: "winter", width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).map((s) => <Link key={s.slug} className="chip" href={`/shiny/zimnie/${s.slug}/`}>{sizeLabel(s)}</Link>)}</div>
+        <h3 style={{ marginTop: 24 }}>Зимние шины по диаметру</h3>
+        <div className="row" style={{ marginTop: 12 }}>{DIAMETERS.filter((d) => applyFilter({ season: "winter", diameter: d }).length >= MIN_LANDING).map((d) => <Link key={d} className="chip" href={filterPath({ season: "winter", diameter: d })}>Зимние R{d}</Link>)}</div>
       </section>
 
       <section className="wrap section">
@@ -57,7 +74,8 @@ export default async function Home() {
             </table>
             <div className="row" style={{ marginTop: 24 }}>
               <Link className="btn btn-primary" href="/zapis/">Записаться на монтаж</Link>
-              <Link className="btn btn-quiet" href="/shinomontazh/">Все цены</Link>
+              <Link className="btn btn-quiet" href="/shinomontazh/ceny/">Все цены</Link>
+              <Link href="/shiny-s-ustanovkoy/">Как купить шины с установкой →</Link>
             </div>
           </div>
           <div>

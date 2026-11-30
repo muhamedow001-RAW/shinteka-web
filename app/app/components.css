@@ -79,3 +79,16 @@
 
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll .t { min-width: 640px; }
+
+/* главная: плитки категорий */
+.cat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
+.cat-tile { display: flex; flex-direction: column; gap: 4px; padding: var(--s-4) var(--s-5); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); text-decoration: none; color: var(--c-ink); transition: border-color .15s, box-shadow .15s; }
+.cat-tile:hover { border-color: var(--c-ink); box-shadow: var(--shadow-1); }
+.cat-tile b { font-size: 17px; }
+@media (max-width: 760px) { .cat-tiles { grid-template-columns: 1fr 1fr; gap: var(--s-3); } .cat-tile { padding: var(--s-3) var(--s-4); } }
+
+/* шаги «как это работает» */
+.steps { list-style: none; counter-reset: st; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); }
+.steps li { counter-increment: st; display: flex; flex-direction: column; gap: 4px; padding: var(--s-4); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+.steps li::before { content: counter(st); width: 28px; height: 28px; border-radius: 50%; background: var(--c-accent); font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+@media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }

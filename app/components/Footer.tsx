@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getActivePoints } from "@/lib/store";
-import { SIZES_LIST, sizeLabel } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
 
 export default async function Footer() {
@@ -10,39 +9,50 @@ export default async function Footer() {
     <footer className="ftr">
       <div className="wrap ftr-grid">
         <div>
-          <Image src="/brand/logo-dark.svg" alt="Шинтека" width={128} height={44} />
-          <p className="small" style={{ marginTop: 16 }}>Шины и шиномонтаж в {SITE.region}. Монтаж в день покупки, оплата при получении.</p>
-          <p style={{ marginTop: 12 }}><a href={SITE.phoneHref}>{SITE.phone}</a></p>
-        </div>
-        <div>
-          <h4>Точки</h4>
-          <ul>{points.map((p) => <li key={p.id}><Link href={`/shinomontazh/${p.slug}/`}>{p.name}</Link> <span className="ftr-dim">· {p.hours}</span></li>)}</ul>
-        </div>
-        <div>
           <h4>Шины</h4>
           <ul>
             <li><Link href="/shiny/zimnie/">Зимние</Link></li>
-            <li><Link href="/shiny/zimnie/shipovannye/">Шипованные</Link></li>
+            <li><Link href="/shiny/zimnie/shipovannye/">Зимние шипованные</Link></li>
+            <li><Link href="/shiny/zimnie/neshipovannye/">Зимние нешипованные</Link></li>
             <li><Link href="/shiny/letnie/">Летние</Link></li>
             <li><Link href="/shiny/vsesezonnye/">Всесезонные</Link></li>
+            <li><Link href="/shiny-s-ustanovkoy/">Шины с установкой</Link></li>
+            <li><Link href="/sovety/kalkulyator-shin/">Шинный калькулятор</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Шиномонтаж</h4>
+          <ul>
+            <li><Link href="/shinomontazh/ceny/">Цены</Link></li>
+            <li><Link href="/zapis/">Онлайн-запись</Link></li>
+            {points.map((p) => <li key={p.id}><Link href={`/shinomontazh/${p.slug}/`}>{p.name}</Link></li>)}
+            <li><Link href="/tochki/">Точки на карте</Link></li>
           </ul>
         </div>
         <div>
           <h4>Покупателям</h4>
           <ul>
-            <li><Link href="/shinomontazh/">Шиномонтаж и цены</Link></li>
             <li><Link href="/dostavka/">Доставка и оплата</Link></li>
             <li><Link href="/garantiya/">Гарантия и возврат</Link></li>
             <li><Link href="/sovety/">Советы</Link></li>
+            <li><Link href="/o-nas/">О нас</Link></li>
             <li><Link href="/kontakty/">Контакты</Link></li>
           </ul>
         </div>
+        <div>
+          <h4>Контакты</h4>
+          <p><a href={SITE.phoneHref} className="ftr-tel">{SITE.phone}</a></p>
+          {/* адреса текстом — для локального поиска; данные из админки */}
+          <ul className="ftr-addr">
+            {points.map((p) => <li key={p.id}><b>{p.name}</b><span className="ftr-dim">{p.address}{p.hours ? ` · ${p.hours}` : ""}</span></li>)}
+          </ul>
+        </div>
       </div>
-      <div className="wrap ftr-sizes">
-        <span className="ftr-dim">Популярные размеры:</span>{" "}
-        {SIZES_LIST.map((s) => <Link key={s.slug} href={`/shiny/${s.slug}/`}>{sizeLabel(s)}</Link>)}
+      <div className="wrap ftr-bottom ftr-dim">
+        <Image src="/brand/logo-dark.svg" alt="Шинтека" width={96} height={33} />
+        <span>© {new Date().getFullYear()} Шинтека. Шины и шиномонтаж в {SITE.region}.</span>
+        <span>Информация на сайте не является публичной офертой, цены и наличие подтверждаем при заказе.</span>
       </div>
-      <div className="wrap ftr-bottom ftr-dim">© {new Date().getFullYear()} Шинтека. Цены и наличие на сайте — не публичная оферта, подтверждаем при заказе.</div>
     </footer>
   );
 }

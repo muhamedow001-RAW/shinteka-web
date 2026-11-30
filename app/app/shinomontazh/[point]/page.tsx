@@ -10,11 +10,14 @@ import { SITE } from "@/lib/site";
 
 type Props = { params: Promise<{ point: string }> };
 
+/** «Санкт-Петербург, ул. Руставели, 1 (пометка)» → «ул. Руставели, 1»: адрес в title работает на локальные запросы (seo-semantics.md) */
+const street = (a: string) => a.replace(/\(.*?\)/g, "").replace(/^(г\.\s*)?(Санкт-Петербург|СПб|Ленинградская обл\.?|Ленобласть)\s*,\s*/i, "").trim();
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPoint((await params).point);
   if (!p || !p.active) return {};
   return {
-    title: `Шиномонтаж ${p.name} — запись онлайн, цены`,
+    title: `Шиномонтаж ${p.name}${street(p.address) ? ` — ${street(p.address)}` : ""}: запись онлайн, цены`,
     description: `Шиномонтаж «Шинтека» ${p.name}: ${p.address}. ${p.hours}. Комплект R16 — ${rub(MOUNTING_PRICE[16])} за 4 колеса. Запись онлайн.`,
     alternates: { canonical: `/shinomontazh/${p.slug}/` },
   };

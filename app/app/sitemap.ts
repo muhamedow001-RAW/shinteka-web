@@ -33,6 +33,7 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
     { url: abs("/"), changeFrequency: "daily", priority: 1 },
     { url: abs("/shinomontazh/"), changeFrequency: "weekly", priority: 0.8 },
     { url: abs("/shinomontazh/ceny/"), changeFrequency: "monthly", priority: 0.7 },
+    { url: abs("/shiny-s-ustanovkoy/"), changeFrequency: "weekly", priority: 0.8 },
     ...points.map((p) => ({ url: abs(`/shinomontazh/${p.slug}/`), changeFrequency: "weekly" as const, priority: 0.7 })),
     { url: abs("/tochki/"), changeFrequency: "weekly", priority: 0.6 },
     { url: abs("/sovety/"), changeFrequency: "weekly", priority: 0.5 },
@@ -55,6 +56,10 @@ export function landingPaths(): string[] {
     { season: "winter", studded: true },
     { season: "winter", studded: false },
     ...diameters.map((diameter) => ({ diameter })),
+    // хвост запросов (docs/research/seo-semantics.md P0): сезон + диаметр, шипы/нешипы + размер, бренд + сезон
+    ...seasons.flatMap((season) => diameters.map((diameter) => ({ season, diameter }))),
+    ...[true, false].flatMap((studded) => SIZES_LIST.map((s) => ({ season: "winter" as Season, studded, width: s.width, profile: s.profile, diameter: s.diameter }))),
+    ...seasons.flatMap((season) => BRANDS.map((b) => ({ season, brand: b.slug }))),
   ];
   const out = new Set<string>(["/shiny/"]);
   for (const f of filters) if (applyFilter(f).length >= MIN_LANDING) out.add(filterPath(f));

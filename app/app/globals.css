@@ -65,6 +65,8 @@ h3 { font: var(--t-h3); }
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-5); }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-5); }
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-5); }
+/* ячейки сетки не шире колонки: иначе карта/таблица с пиксельной шириной растягивает страницу на телефоне */
+.grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
 @media (max-width: 960px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
 
