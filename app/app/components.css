@@ -92,3 +92,6 @@
 .steps li { counter-increment: st; display: flex; flex-direction: column; gap: 4px; padding: var(--s-4); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
 .steps li::before { content: counter(st); width: 28px; height: 28px; border-radius: 50%; background: var(--c-accent); font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
 @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+
+.tc-points { color: var(--c-muted); line-height: 1.4; }
+.tc-points b { color: var(--c-ink); }

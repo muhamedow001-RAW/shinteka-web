@@ -53,7 +53,7 @@ export default async function Home() {
           <h2 style={{ margin: 0 }}>Зимние шины в наличии</h2>
           <Link href="/shiny/zimnie/">Все зимние шины →</Link>
         </div>
-        <div className="grid-4">{hits.map((t) => <TireCard key={t.id} t={t} />)}</div>
+        <div className="grid-4">{hits.map((t) => <TireCard key={t.id} t={t} names={Object.fromEntries(points.map((p) => [p.id, p.name]))} />)}</div>
       </section>
 
       <section className="wrap section">

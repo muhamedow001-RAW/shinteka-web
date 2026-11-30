@@ -118,7 +118,7 @@ export default async function TirePage({ params }: Props) {
       {others.length > 0 && (
         <section className="section-tight">
           <h2>Похожие шины {sizeLabel(t)}</h2>
-          <div className="grid-4">{others.map((x) => <TireCard key={x.id} t={x} />)}</div>
+          <div className="grid-4">{others.map((x) => <TireCard key={x.id} t={x} names={Object.fromEntries(points.map((p) => [p.id, p.name]))} />)}</div>
           <p style={{ marginTop: 16 }}><Link href={filterPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter })}>Все {SEASON_NAME[t.season].many.toLowerCase()} шины {sizeLabel(t)} →</Link></p>
         </section>
       )}

@@ -49,11 +49,10 @@ export default async function PointPage({ params }: Props) {
         "@context": "https://schema.org",
         "@type": "AutoRepair",
         name: `Шинтека — ${p.name}`,
-        address: { "@type": "PostalAddress", streetAddress: p.address, addressLocality: "Санкт-Петербург", addressCountry: "RU" },
+        address: { "@type": "PostalAddress", streetAddress: p.address, ...(/Санкт-Петербург|СПб/i.test(p.address) ? { addressLocality: "Санкт-Петербург" } : /Ленинградская|Ленобл/i.test(p.address) ? { addressRegion: "Ленинградская область" } : {}), addressCountry: "RU" },
         geo: { "@type": "GeoCoordinates", latitude: p.lat, longitude: p.lng },
         telephone: p.phone,
         url: `${SITE.url}/shinomontazh/${p.slug}/`,
-        openingHours: "Mo-Su 09:00-21:00",
         priceRange: `${rub(MOUNTING_PRICE[13])}–${rub(MOUNTING_PRICE[22])}`,
       }} />
     </div>

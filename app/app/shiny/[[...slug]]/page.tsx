@@ -4,11 +4,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { BRANDS, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, type Filter } from "@/lib/catalog";
+import { BRANDS, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
+import { getActivePoints } from "@/lib/store";
 
-type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string }> };
+type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string }> };
 
 async function resolve(props: Props) {
   const { slug = [] } = await props.params;
@@ -33,7 +34,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     description: `${title}${sizeAlt} в Санкт-Петербурге: ${items.length} моделей${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
     alternates: { canonical },
     // фильтры с параметрами и тонкие посадочные не индексируем
-    robots: sp.sort || items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
+    robots: sp.sort || sp.tochka || sp.komplekt || items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
   };
 }
 
@@ -59,7 +60,22 @@ function sortItems(items: Tire[], sort?: string, month = 0) {
 export default async function Listing(props: Props) {
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
-  const list = sortItems(items, sp.sort, f.season ? 0 : monthMsk());
+  const points = await getActivePoints();
+  const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
+  // «забрать сегодня на точке» и «есть комплект 4 шт» — параметры (noindex), не посадочные
+  const tochka = points.some((p) => p.id === sp.tochka) ? sp.tochka : undefined;
+  const komplekt = sp.komplekt === "1";
+  const need = komplekt ? 4 : 1;
+  const filtered = items.filter((t) => (tochka ? (t.stock.find((s) => s.pointId === tochka)?.qty ?? 0) >= need : komplekt ? totalQty(t) >= 4 : true));
+  const list = sortItems(filtered, sp.sort, f.season ? 0 : monthMsk());
+  const qs = (o: { sort?: string; tochka?: string; komplekt?: boolean }) => {
+    const q = new URLSearchParams();
+    if (o.sort) q.set("sort", o.sort);
+    if (o.tochka) q.set("tochka", o.tochka);
+    if (o.komplekt) q.set("komplekt", "1");
+    const s = q.toString();
+    return s ? `${canonical}?${s}` : canonical;
+  };
   const title = filterTitle(f);
   const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
   const crumbs: { name: string; href?: string }[] = [{ name: "Шины", href: "/shiny/" }];
@@ -84,7 +100,7 @@ export default async function Listing(props: Props) {
       <Crumbs items={crumbs} />
       <section className="section-tight">
         <h1>{title} в Санкт-Петербурге</h1>
-        <p className="lead">{items.length ? `${items.length} моделей от ${rub(min)} за шт. ` : "Сейчас нет в наличии — подберём под заказ. "}Год производства указан на каждой шине, монтаж — на точках в СПб и Янино.</p>
+        <p className="lead">{items.length ? `${items.length} моделей от ${rub(min)} за шт. ` : "Сейчас нет в наличии. "}Год производства указан на каждой шине, монтаж — на точках в СПб и Янино.</p>
       </section>
       <SizePicker initial={{ width: f.width, profile: f.profile, diameter: f.diameter, season: f.season ? SEASON_NAME[f.season].slug : "" }} />
       <div className="row" style={{ marginTop: 16 }}>
@@ -99,23 +115,29 @@ export default async function Listing(props: Props) {
         <span className="small muted">Бренд:</span>
         {BRANDS.map((b) => chip(b.name, { ...base, brand: f.brand === b.slug ? undefined : b.slug }, f.brand === b.slug))}
       </div>
+      <div className="row" style={{ marginTop: 12 }}>
+        <span className="small muted">Забрать сегодня:</span>
+        <Link className={`chip${!tochka ? " on" : ""}`} href={qs({ sort: sp.sort, komplekt })} rel="nofollow">Любая точка</Link>
+        {points.map((p) => <Link key={p.id} className={`chip${tochka === p.id ? " on" : ""}`} href={qs({ sort: sp.sort, tochka: p.id, komplekt })} rel="nofollow">{p.name}</Link>)}
+        <Link className={`chip${komplekt ? " on" : ""}`} href={qs({ sort: sp.sort, tochka, komplekt: !komplekt })} rel="nofollow">Есть комплект 4 шт</Link>
+      </div>
       <div className="row" style={{ margin: "24px 0 16px", justifyContent: "space-between" }}>
-        <span className="small muted">Найдено: {items.length}</span>
+        <span className="small muted">Найдено: {list.length}{list.length !== items.length ? ` из ${items.length}` : ""}</span>
         <nav className="row small" aria-label="Сортировка">
           <span className="muted">Сортировка:</span>
-          <Link href={canonical} aria-current={!sp.sort ? "page" : undefined}>дешевле</Link>
-          <Link href={`${canonical}?sort=price-desc`} rel="nofollow">дороже</Link>
-          <Link href={`${canonical}?sort=new`} rel="nofollow">свежее DOT</Link>
+          <Link href={qs({ tochka, komplekt })} aria-current={!sp.sort ? "page" : undefined}>дешевле</Link>
+          <Link href={qs({ sort: "price-desc", tochka, komplekt })} rel="nofollow">дороже</Link>
+          <Link href={qs({ sort: "new", tochka, komplekt })} rel="nofollow">свежее DOT</Link>
         </nav>
       </div>
       {list.length ? (
-        <div className="grid-4">{list.map((t) => <TireCard key={t.id} t={t} />)}</div>
+        <div className="grid-4">{list.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
       ) : (
         <div className="panel row" style={{ gap: 24 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/owl-empty.svg" alt="" width={96} height={96} />
           <div>
-            <h3>Таких шин сейчас нет</h3>
+            <h3>{items.length ? "С такими условиями шин нет" : "Таких шин сейчас нет"}</h3>
             <p className="muted">Позвоните — подскажем по наличию: <a href={SITE.phoneHref}>{SITE.phone}</a>. Или посмотрите <Link href="/shiny/">весь каталог</Link>.</p>
           </div>
         </div>

@@ -19,7 +19,14 @@ export function StockBadge({ t }: { t: Tire }) {
   return <span className="badge b-all">Мало: {totalQty(t)} шт</span>;
 }
 
-export default function TireCard({ t }: { t: Tire }) {
+/** Остаток по своим точкам: «Юнона 4 · Руставели >20»; names — id точки → название (только активные) */
+export function PointStock({ t, names }: { t: Tire; names: Record<string, string> }) {
+  const rows = t.stock.filter((s) => s.pointId !== "supplier" && s.qty > 0 && names[s.pointId]);
+  if (!rows.length) return null;
+  return <div className="small tc-points">Сегодня на точках: {rows.map((s, i) => <span key={s.pointId}>{i > 0 && " · "}{names[s.pointId]} <b className="num">{s.qty > 20 ? ">20" : s.qty}</b></span>)}</div>;
+}
+
+export default function TireCard({ t, names }: { t: Tire; names?: Record<string, string> }) {
   const max = totalQty(t);
   return (
     <article className="tc">
@@ -41,6 +48,7 @@ export default function TireCard({ t }: { t: Tire }) {
         <div className="small muted num">за 4 шт: {rub(t.price * 4)}</div>
       </div>
       <StockBadge t={t} />
+      {names && <PointStock t={t} names={names} />}
       <AddToCart tireId={t.id} max={max} />
     </article>
   );
