@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p || !p.active) return {};
   return {
     title: `Шиномонтаж ${p.name} — запись онлайн, цены`,
-    description: `Шиномонтаж «Шинтека» ${p.name}: ${p.address}. ${p.hours}. Комплект R16 — ${rub(MOUNTING_PRICE[16])} с балансировкой. Запись онлайн.`,
+    description: `Шиномонтаж «Шинтека» ${p.name}: ${p.address}. ${p.hours}. Комплект R16 — ${rub(MOUNTING_PRICE[16])} за 4 колеса. Запись онлайн.`,
     alternates: { canonical: `/shinomontazh/${p.slug}/` },
   };
 }

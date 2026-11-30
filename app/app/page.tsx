@@ -17,7 +17,7 @@ export default async function Home() {
         <div className="wrap hero-in">
           <div>
             <h1 className="display">Зимние шины в Санкт-Петербурге — с монтажом в день покупки</h1>
-            <p className="lead">Год производства видно до оплаты. Цена с монтажом — одной строкой, без доплат на месте. {points.length} точки в СПб и Ленобласти.</p>
+            <p className="lead">Шины и монтаж в одном месте: ставим в день покупки на своих точках, оплата при получении. {points.length} точки в СПб и Ленобласти.</p>
           </div>
           <Image src="/brand/owl.svg" alt="Сова Тека — помощник Шинтеки" width={180} height={180} className="hero-owl" />
         </div>
@@ -26,10 +26,10 @@ export default async function Home() {
 
       <section className="wrap section-tight">
         <div className="usp">
-          <div><b>DOT до оплаты</b><span>Год производства на каждой шине в каталоге</span></div>
-          <div><b>Итог без сюрпризов</b><span>Шины + монтаж + ниппели одной суммой</span></div>
-          <div><b>Монтаж сегодня</b><span>Запись онлайн на свободное время</span></div>
-          <div><b>Привезём за 2–4 дня</b><span>Если нет на точке — точная дата до заказа</span></div>
+          <div><b>Монтаж в день покупки</b><span>Запись онлайн на свободное время</span></div>
+          <div><b>Выдача и монтаж на каждой точке</b><span>Своими шинами — та же цена</span></div>
+          <div><b>Оплата при получении</b><span>На точке или курьеру</span></div>
+          <div><b>Доставка по СПб и Ленобласти</b><span>Стоимость и срок — при подтверждении заказа</span></div>
         </div>
       </section>
 
@@ -50,7 +50,7 @@ export default async function Home() {
         <div className="grid-2 mount">
           <div>
             <h2>Шиномонтаж на наших точках</h2>
-            <p className="muted">Снятие, монтаж, балансировка и ниппели — в одной цене за комплект из 4 колёс.</p>
+            <p className="muted">Цена за комплект из 4 колёс. Со своими шинами — та же цена.</p>
             <table className="t num" style={{ marginTop: 16 }}>
               <thead><tr><th>Диаметр</th><th>Комплект 4 колеса</th></tr></thead>
               <tbody>{[14, 15, 16, 17, 18, 19].map((d) => <tr key={d}><td>R{d}</td><td>{rub(MOUNTING_PRICE[d])}</td></tr>)}</tbody>

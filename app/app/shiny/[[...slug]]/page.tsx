@@ -30,7 +30,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const sizeAlt = f.width ? ` (${f.width} ${f.profile} ${f.diameter})` : "";
   return {
     title: `${title} купить в СПб${min ? ` — от ${rub(min)}, ${items.length} ${plural(items.length, "модель", "модели", "моделей")}` : ""}`,
-    description: `${title}${sizeAlt} в Санкт-Петербурге: ${items.length} моделей${min ? ` от ${rub(min)}` : ""}. Год производства до оплаты, шиномонтаж на своих точках, итог без доплат.`,
+    description: `${title}${sizeAlt} в Санкт-Петербурге: ${items.length} моделей${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
     alternates: { canonical },
     // фильтры с параметрами и тонкие посадочные не индексируем
     robots: sp.sort || items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
@@ -116,7 +116,7 @@ export default async function Listing(props: Props) {
           <img src="/brand/owl-empty.svg" alt="" width={96} height={96} />
           <div>
             <h3>Таких шин сейчас нет</h3>
-            <p className="muted">Позвоните — найдём у поставщиков и скажем дату привоза: <a href={SITE.phoneHref}>{SITE.phone}</a>. Или посмотрите <Link href="/shiny/">весь каталог</Link>.</p>
+            <p className="muted">Позвоните — подскажем по наличию: <a href={SITE.phoneHref}>{SITE.phone}</a>. Или посмотрите <Link href="/shiny/">весь каталог</Link>.</p>
           </div>
         </div>
       )}
@@ -141,8 +141,8 @@ export default async function Listing(props: Props) {
         <section className="section-tight prose">
           <h2>Вопросы о шинах {sizeLabel(f as Required<Filter>)}</h2>
           <details className="faq"><summary>Как ещё пишут этот размер?</summary><p>{f.width}/{f.profile} R{f.diameter}, {f.width} {f.profile} {f.diameter}, {f.width}/{f.profile}/{f.diameter}: ширина {f.width} мм, высота профиля {f.profile}% от ширины, посадочный диаметр {f.diameter} дюймов.</p></details>
-          <details className="faq"><summary>Сколько стоит монтаж R{f.diameter}?</summary><p>Комплект из 4 колёс с балансировкой и ниппелями — смотрите цены на странице <Link href="/shinomontazh/">шиномонтажа</Link>. Сумма показывается в корзине до заказа.</p></details>
-          <details className="faq"><summary>Какого года будут шины?</summary><p>Год производства (DOT) указан в карточке каждой шины. Если при сборке заказа год окажется другим — предупредим до оплаты.</p></details>
+          <details className="faq"><summary>Сколько стоит монтаж R{f.diameter}?</summary><p>Цены за комплект из 4 колёс — на странице <Link href="/shinomontazh/ceny/">цен на шиномонтаж</Link>. Сумма «шины + монтаж» видна в корзине до заказа.</p></details>
+          <details className="faq"><summary>Какого года будут шины?</summary><p>Год производства (DOT) указан в карточке каждой шины.</p></details>
         </section>
       )}
 

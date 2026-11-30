@@ -11,7 +11,7 @@ export default async function Footer() {
       <div className="wrap ftr-grid">
         <div>
           <Image src="/brand/logo-dark.svg" alt="Шинтека" width={128} height={44} />
-          <p className="small" style={{ marginTop: 16 }}>Шины и шиномонтаж в {SITE.region}. Год производства — до оплаты, итог с монтажом — без доплат.</p>
+          <p className="small" style={{ marginTop: 16 }}>Шины и шиномонтаж в {SITE.region}. Монтаж в день покупки, оплата при получении.</p>
           <p style={{ marginTop: 12 }}><a href={SITE.phoneHref}>{SITE.phone}</a></p>
         </div>
         <div>

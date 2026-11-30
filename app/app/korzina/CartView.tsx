@@ -67,7 +67,7 @@ export default function CartView({ tires, points, mounting }: { tires: T[]; poin
         <fieldset className="mount-opts">
           <legend>Шиномонтаж R{maxD}</legend>
           {([
-            ["replace", "Замена шин на машине", "снимем колёса, поставим новые шины, балансировка", mounting.replace[maxD]],
+            ["replace", "Замена шин на машине", "снимем колёса и поставим новые шины", mounting.replace[maxD]],
             ["assemble", "Сборка колёс", "шины на ваши диски, колёса заберёте готовыми", mounting.assemble[maxD]],
             ["none", "Не нужен", "только шины", undefined],
           ] as const).map(([v, name, note, price]) => (
@@ -80,7 +80,7 @@ export default function CartView({ tires, points, mounting }: { tires: T[]; poin
         <div className="total-line num">
           <span>Шины {rub(goods)}</span>{withMount && <><span className="muted">+</span><span>монтаж {rub(mount)}</span></>}<span className="muted">=</span><b>{rub(goods + mount)}</b>
         </div>
-        <p className="small" style={{ color: "var(--c-success)" }}>Балансировка и ниппели включены. Оплата при получении.</p>
+        <p className="small" style={{ color: "var(--c-success)" }}>Оплата при получении.</p>
         <div className={`field${err.name ? " err" : ""}`}><label htmlFor="cn">Имя</label><input id="cn" name="name" autoComplete="name" required maxLength={60} />{err.name && <div className="msg">{err.name}</div>}</div>
         <div className={`field${err.phone ? " err" : ""}`}><label htmlFor="ct">Телефон</label><input id="ct" name="phone" type="tel" autoComplete="tel" required maxLength={30} />{err.phone && <div className="msg">{err.phone}</div>}</div>
         <div className="field"><label htmlFor="cc">Комментарий</label><textarea id="cc" name="comment" maxLength={500} /></div>

@@ -50,7 +50,7 @@ export async function createBooking(_: FormState, fd: FormData): Promise<FormSta
     return false;
   });
   if (taken) return { ok: false, message: "Это время уже заняли — выберите другое", errors: { time: "Занято" } };
-  return { ok: true, id, message: `Записали: ${point.name}, ${new Date(b.date).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })} в ${b.time}. Номер записи ${id}. Перезвоним для подтверждения.` };
+  return { ok: true, id, message: `Записали: ${point.name}, ${new Date(b.date).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })} в ${b.time}. Номер записи ${id}. Мы свяжемся с вами по указанному телефону.` };
 }
 
 const OrderSchema = z.object({
@@ -109,7 +109,7 @@ export async function createOrder(input: unknown): Promise<FormState> {
     await enqueueOrder(order);
     after(() => flushOutbox());
   }
-  return { ok: true, id: order.id, message: `Заказ ${order.id} принят. Сумма ${total.toLocaleString("ru-RU")} ₽. Перезвоним в течение 15 минут в рабочее время.` };
+  return { ok: true, id: order.id, message: `Заказ ${order.id} принят. Сумма ${total.toLocaleString("ru-RU")} ₽. Мы свяжемся с вами по указанному телефону.` };
 }
 
 export async function getBusy(pointId: string, date: string): Promise<string[]> {

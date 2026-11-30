@@ -5,10 +5,10 @@ export type MountService = "replace" | "assemble" | "swap" | "balance";
 export type CarClass = "car" | "suv";
 
 export const MOUNT_SERVICES: { id: MountService; name: string; note: string; k: number }[] = [
-  { id: "replace", name: "Сезонная замена шин", note: "снять колёса, перебортовать шины на дисках, балансировка, новые ниппели, поставить", k: 1 },
-  { id: "assemble", name: "Сборка колёс", note: "новые шины на ваши диски с балансировкой — колёса забираете готовыми", k: 0.8 },
-  { id: "swap", name: "Переустановка колёс в сборе", note: "снять и поставить готовые колёса, подтянуть с моментом", k: 0.35 },
-  { id: "balance", name: "Балансировка", note: "4 колеса, грузики включены", k: 0.4 },
+  { id: "replace", name: "Сезонная замена шин", note: "снять колёса, перебортовать шины на дисках, поставить", k: 1 },
+  { id: "assemble", name: "Сборка колёс", note: "новые шины на ваши диски — колёса забираете готовыми", k: 0.8 },
+  { id: "swap", name: "Переустановка колёс в сборе", note: "снять и поставить готовые колёса", k: 0.35 },
+  { id: "balance", name: "Балансировка", note: "4 колеса", k: 0.4 },
 ];
 
 export const CAR_CLASSES: { id: CarClass; name: string; k: number }[] = [

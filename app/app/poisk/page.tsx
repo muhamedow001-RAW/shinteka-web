@@ -62,7 +62,7 @@ export default async function Poisk(props: Props) {
             <p className="muted">
               Проще всего искать по размеру — он написан на боковине шины, например <b>205/55 R16</b>. Подойдут и записи «205 55 16», «205-55-16». Можно добавить сезон: «зимние 205/55 R16».
             </p>
-            <p className="muted">Не нашли нужное — позвоните, подберём у поставщиков: <a href={SITE.phoneHref}>{SITE.phone}</a>.</p>
+            <p className="muted">Не нашли нужное — позвоните: <a href={SITE.phoneHref}>{SITE.phone}</a>.</p>
           </div>
         </div>
       )}

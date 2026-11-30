@@ -7,7 +7,7 @@ import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: `Цены на шиномонтаж в СПб — R${MOUNT_DIAMS[0]}–R${MOUNT_DIAMS.at(-1)}, за 4 колеса`,
-  description: `Прайс шиномонтажа Шинтеки: сезонная замена шин от ${rub(mountPrice("replace", MOUNT_DIAMS[0]))} за 4 колеса, сборка колёс, переустановка, балансировка. Легковые и кроссоверы, без доплат за ниппели.`,
+  description: `Прайс шиномонтажа Шинтеки: сезонная замена шин от ${rub(mountPrice("replace", MOUNT_DIAMS[0]))} за 4 колеса, сборка колёс, переустановка, балансировка. Легковые и кроссоверы.`,
   alternates: { canonical: "/shinomontazh/ceny/" },
 };
 
@@ -17,7 +17,7 @@ export default function MountPrices() {
       <Crumbs items={[{ name: "Шиномонтаж", href: "/shinomontazh/" }, { name: "Цены" }]} />
       <section className="section-tight">
         <h1>Цены на шиномонтаж</h1>
-        <p className="lead">Цена за 4 колеса. Балансировка, ниппели и грузики уже включены — на месте ничего не доплачиваете.</p>
+        <p className="lead">Цена за 4 колеса. Ставим в день покупки, со своими шинами — по той же цене.</p>
         <div className="row" style={{ marginTop: 24 }}><Link className="btn btn-primary" href="/zapis/">Записаться онлайн</Link></div>
       </section>
 
@@ -43,7 +43,7 @@ export default function MountPrices() {
         <div>
           <h2>Надбавки</h2>
           <table className="t"><tbody>{MOUNT_SURCHARGES.map((x) => <tr key={x.name}><td>{x.name}</td><td className="num">+{x.pct}%</td></tr>)}</tbody></table>
-          <p className="small muted" style={{ marginTop: 8 }}>Шины купили у нас — замену можно оплатить сразу в заказе. Цены демо, уточняются.</p>
+          <p className="small muted" style={{ marginTop: 8 }}>Шины купили у нас — монтаж можно добавить сразу в заказ. Цены демо, уточняются.</p>
         </div>
       </section>
 

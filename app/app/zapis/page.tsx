@@ -13,7 +13,7 @@ export default async function Zapis({ searchParams }: { searchParams: Promise<{ 
       <Crumbs items={[{ name: "Шиномонтаж", href: "/shinomontazh/" }, { name: "Запись" }]} />
       <section className="section-tight">
         <h1>Запись на шиномонтаж</h1>
-        <p className="lead">Выберите точку и свободное время. Подтвердим звонком; если планы поменяются — перенесём.</p>
+        <p className="lead">Выберите точку и свободное время. Мы свяжемся с вами по указанному телефону.</p>
       </section>
       <BookingForm points={points.map(({ id, name, address, hours }) => ({ id, name, address, hours }))} initialPoint={points.find((p) => p.slug === point)?.id} {...bookingDays()} />
     </div>

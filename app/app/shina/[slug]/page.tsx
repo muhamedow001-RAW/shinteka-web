@@ -61,7 +61,6 @@ export default async function TirePage({ params }: Props) {
             <div className="num">Комплект 4 шт: <b>{rub(set)}</b></div>
             <div className="pdp-total num">
               Шины {rub(set)} <span className="muted">+</span> монтаж R{t.diameter} {rub(mount)} <span className="muted">=</span> <b>{rub(set + mount)}</b>
-              <div className="small" style={{ color: "var(--c-success)", marginTop: 4 }}>Балансировка и ниппели включены — без доплат на месте.</div>
             </div>
             <div className="row">
               <AddToCart tireId={t.id} max={totalQty(t)} />
@@ -101,7 +100,7 @@ export default async function TirePage({ params }: Props) {
           <div className="advice" style={{ marginTop: 24 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/owl-advice.svg" alt="" width={72} height={72} />
-            <p className="small">Год производства {t.dotYear} — шины хранились правильно и не потеряют свойств. Покупать «свежее» 1–2 года не обязательно: важнее хранение.</p>
+            <p className="small">Год производства — последние четыре цифры кода DOT на боковине: неделя и год. Например, 2524 — 25-я неделя 2024 года.</p>
           </div>
         </div>
       </section>
