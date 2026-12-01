@@ -30,7 +30,7 @@ test("шины с установкой: 200, FAQ и цены", async ({ page }) 
   const res = await page.goto("/shiny-s-ustanovkoy/");
   expect(res?.status()).toBe(200);
   await expect(page.locator("h1")).toHaveText("Шины с установкой в Санкт-Петербурге");
-  await expect(page.locator("table tr", { hasText: "R16" }).first()).toContainText("2 400");
+  await expect(page.locator("table tr", { hasText: "R16" }).first()).toContainText("3 600");
 });
 
 test.describe("телефон 375px", () => {

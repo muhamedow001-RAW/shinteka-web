@@ -5,12 +5,16 @@ const isDev = process.env.NODE_ENV === "development";
 // CSP без nonce: страницы остаются статическими, поэтому 'unsafe-inline' для скриптов (инлайн-скрипты Next и JSON-LD).
 // 'unsafe-eval' — только в dev (React восстанавливает стеки ошибок через eval; см. docs/01-app/02-guides/content-security-policy.md).
 // Яндекс Карты (API 2.1) и Метрика — домены ниже; blob: в style-src нужен режиму карт с параметром csp=true.
+// Фото шин приходят из фида Tires Sync: разрешаем только хост TS (TS_API_URL) или явно заданный IMAGE_HOSTS.
+const tsOrigin = (() => { try { return process.env.TS_API_URL ? new URL(process.env.TS_API_URL).origin : ""; } catch { return ""; } })();
+const imgHosts = [tsOrigin, ...(process.env.IMAGE_HOSTS ?? "").split(/[\s,]+/)].filter((h) => /^https:\/\/[\w.*-]+$/.test(h)).join(" ");
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://yastatic.net https://*.yandex.ru https://mc.yandex.ru`,
   "style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net",
+  `img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net${imgHosts ? " " + imgHosts : ""}`,
   `connect-src 'self' https://*.yandex.ru https://*.yandex.net https://mc.yandex.ru${isDev ? " ws: wss:" : ""}`,
   "frame-src https://*.yandex.ru",
   "frame-ancestors 'none'",

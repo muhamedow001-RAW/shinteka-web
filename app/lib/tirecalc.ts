@@ -60,10 +60,10 @@ export interface Comparison {
   speeds: { shown: number; real: number }[];
 }
 
-/** Порог допусков: до 2% — подходит, до 3% — допустимо, больше — не рекомендуется */
+/** Пороги (решено 01.12): до 1,5% — оптимально, до 3% — допустимо, больше — не рекомендуется */
 export function verdictFor(diffPct: number): Verdict {
   const d = Math.abs(diffPct);
-  return d <= 2 ? "ok" : d <= 3 ? "acceptable" : "bad";
+  return d <= 1.5 ? "ok" : d <= 3 ? "acceptable" : "bad";
 }
 
 export function compare(sa: Size, sb: Size): Comparison {

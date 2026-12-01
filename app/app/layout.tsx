@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { Golos_Text } from "next/font/google";
 import "./globals.css";
 import "./layout.css";
 import "./components.css";
 import Header from "@/components/Header";
+import SectionsBar from "@/components/SectionsBar";
 import Footer from "@/components/Footer";
 import TabBar from "@/components/TabBar";
 import { CartProvider } from "@/components/cart";
 import { SITE } from "@/lib/site";
+
+const golos = Golos_Text({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600", "700"], variable: "--font-golos", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -27,11 +31,12 @@ const orgLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" className={golos.variable}>
       <body>
         <CartProvider>
           <a href="#main" className="sr-only">К содержимому</a>
           <Header />
+          <SectionsBar />
           <main id="main">{children}</main>
           <Footer />
           <TabBar phoneHref={SITE.phoneHref} />

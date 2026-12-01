@@ -129,3 +129,42 @@
 .zones-list span { flex: 1; }
 @media (max-width: 760px) { .zones { grid-template-columns: 1fr; } }
 .home-text { display: grid; gap: 8px; justify-items: start; }
+.tire-photo { object-fit: contain; background: #fff; }
+
+/* ── Редизайн v1 (01.12): первый экран и глубина ── */
+.hero { background: radial-gradient(1100px 380px at 85% -10%, #FFF1BF, transparent 60%), linear-gradient(180deg, #EEF1F4, var(--c-bg)); border-bottom: 0; padding: var(--s-6) 0 var(--s-6); }
+.hero-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: var(--s-5); align-items: stretch; }
+.hero-card { background: #fff; border-radius: 18px; padding: var(--s-6); box-shadow: var(--shadow-3); display: grid; gap: var(--s-4); align-content: start; }
+.hero-card .lead { margin-top: 0; }
+.hero-card .picker { box-shadow: none; background: var(--c-bg); border-color: transparent; }
+.hero-pop { color: var(--c-muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.hero-pop a { color: var(--c-ink); text-decoration: none; border-bottom: 1px dashed #9AA5B1; }
+.hero-side { border-radius: 18px; padding: var(--s-6); color: #fff; display: grid; gap: var(--s-3); align-content: start;
+  background: radial-gradient(420px 240px at 15% 0%, #3A4754, transparent 70%), linear-gradient(160deg, #243039, #121920); box-shadow: 0 20px 50px rgba(31,41,51,.28); }
+.hero-side p { color: #CBD2D9; }
+.hero-side-head { display: flex; align-items: center; gap: 12px; font-size: 20px; }
+.hero-side .btn { justify-self: start; }
+.hero-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: var(--s-2); }
+.hero-facts a { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.06); border-radius: var(--r-md); padding: 10px 12px; font: var(--t-small); color: #CBD2D9; text-decoration: none; display: grid; gap: 2px; transition: background .15s; }
+.hero-facts a:hover { background: rgba(255,255,255,.12); }
+.hero-facts b { color: var(--c-accent); font: 700 18px/1.2 var(--font); }
+@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .hero-card, .hero-side { padding: var(--s-4); border-radius: 14px; } .hero-facts b { font-size: 16px; } }
+
+.advice-ic { flex: none; width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(145deg, #2B3743, #141B22); box-shadow: 0 8px 18px rgba(31,41,51,.25); }
+
+/* карточки и плитки — объём и подъём при наведении */
+.tc, .cat-tile, .usp div, .pt-list li { box-shadow: var(--shadow-1); }
+.tc { border-color: #E6E9ED; transition: transform .15s, box-shadow .15s; }
+.tc:hover, .cat-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+.tc-link .tire-img:not(.tire-photo) { filter: drop-shadow(0 10px 12px rgba(31,41,51,.25)); }
+.tc-link { position: relative; }
+.cat-tile { transition: transform .15s, box-shadow .15s, border-color .15s; background: linear-gradient(135deg, #fff, #F1F4F7); }
+.cat-tile:nth-child(1), .cat-tile:nth-child(2) { background: linear-gradient(135deg, #EEF5FC, #D6E6F6); }
+.cat-tile:nth-child(3) { background: linear-gradient(135deg, #FFF8E1, #FFE6A0); }
+.usp div { border-radius: 0 var(--r-md) var(--r-md) 0; }
+.btn-primary { background: linear-gradient(180deg, #FFC81F, #F2B705); box-shadow: 0 2px 0 #C99600, 0 6px 14px rgba(242,183,5,.3); }
+.btn-primary:hover { filter: brightness(1.04); }
+.panel { box-shadow: var(--shadow-1); }
+.hero-card .picker { grid-template-columns: repeat(4, minmax(0, 1fr)); } .hero-card .picker .btn { grid-column: 1 / -1; }
+@media (max-width: 900px) { .hero-card .picker { grid-template-columns: 1fr 1fr; } }

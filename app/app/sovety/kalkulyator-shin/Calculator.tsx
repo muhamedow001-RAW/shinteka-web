@@ -10,8 +10,8 @@ const n0d = (x: number) => x.toLocaleString("ru-RU", { maximumFractionDigits: 1 
 const signed = (x: number, f = n1) => (x > 0 ? "+" : x < 0 ? "−" : "") + f(Math.abs(x));
 
 const VERDICT: Record<Verdict, { cls: string; text: string }> = {
-  ok: { cls: s.ok, text: "Подходит: разница в пределах 2%" },
-  acceptable: { cls: s.warn, text: "Допустимо: 2–3%, проверьте зазоры в арках" },
+  ok: { cls: s.ok, text: "Оптимально: разница в пределах 1,5%" },
+  acceptable: { cls: s.warn, text: "Допустимо: 1,5–3%, проверьте зазоры в арках" },
   bad: { cls: s.bad, text: "Не рекомендуется: больше 3%" },
 };
 

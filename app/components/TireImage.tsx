@@ -1,5 +1,7 @@
 // Заглушка фото шины (фото придут из Tires Sync). Рисунок протектора меняется от seed.
-export default function TireImage({ seed, season, size = 160 }: { seed: string; season: string; size?: number }) {
+export default function TireImage({ seed, season, size = 160, src, alt = "Фото шины" }: { seed: string; season: string; size?: number; src?: string; alt?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- внешние фото из фида, размеры заранее неизвестны
+  if (src) return <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className="tire-img tire-photo" referrerPolicy="no-referrer" />;
   const n = [...seed].reduce((a, c) => a + c.charCodeAt(0), 0);
   const dash = season === "winter" ? `${4 + (n % 4)} ${2 + (n % 3)}` : `${8 + (n % 5)} 3`;
   return (

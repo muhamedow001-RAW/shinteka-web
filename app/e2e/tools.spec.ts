@@ -6,6 +6,7 @@ test("калькулятор: смена размера пересчитывае
   expect(await robots(page)).not.toContain("noindex");
   await expect(page.locator("h1")).toHaveText("Шинный калькулятор");
   await expect(page.getByText("+1,7% по диаметру")).toBeVisible();
+  await expect(page.getByText("Допустимо: 1,5–3%")).toBeVisible();
   await page.locator("#bd").selectOption("18");
   await expect(page.getByText("Не рекомендуется")).toBeVisible();
   await expect(page).toHaveURL(/\?a=205-55-16&b=215-55-18$/);

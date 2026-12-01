@@ -11,11 +11,12 @@ describe("шинный калькулятор", () => {
     expect(g.rimWidth).toEqual([5.5, 7]);
   });
 
-  it("граничные проценты: 2% — подходит, 3% — допустимо, больше — нет", () => {
+  it("граничные проценты: 1,5% — оптимально, 3% — допустимо, больше — нет", () => {
     expect(verdictFor(0)).toBe("ok");
-    expect(verdictFor(2)).toBe("ok");
-    expect(verdictFor(-2)).toBe("ok");
-    expect(verdictFor(2.01)).toBe("acceptable");
+    expect(verdictFor(1.5)).toBe("ok");
+    expect(verdictFor(-1.5)).toBe("ok");
+    expect(verdictFor(1.51)).toBe("acceptable");
+    expect(verdictFor(2)).toBe("acceptable");
     expect(verdictFor(-3)).toBe("acceptable");
     expect(verdictFor(3.01)).toBe("bad");
     expect(verdictFor(-3.5)).toBe("bad");
@@ -24,7 +25,7 @@ describe("шинный калькулятор", () => {
   it("205/55 R16 → 215/55 R16: +1,7%, клиренс +5,5 мм, при 60 по спидометру реально ≈61", () => {
     const c = compare({ width: 205, profile: 55, diameter: 16 }, { width: 215, profile: 55, diameter: 16 });
     expect(c.diffPct).toBeCloseTo(1.74, 1);
-    expect(c.verdict).toBe("ok");
+    expect(c.verdict).toBe("acceptable");
     expect(c.clearance).toBeCloseTo(5.5, 1);
     expect(c.speeds[0].real).toBeCloseTo(61.04, 1);
   });

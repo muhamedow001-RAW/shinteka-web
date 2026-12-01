@@ -71,9 +71,13 @@ export function mapOffer(t: TsTire, points: Record<number, string>, today: strin
     euGrip: undefined as unknown as Tire["euGrip"],
     euNoise: undefined as unknown as Tire["euNoise"],
     country: t.country,
+    ...(firstImage(t.images) ? { image: firstImage(t.images) } : {}),
     stock,
   };
 }
+
+/** Первое фото по https — остальное не показываем (смешанный контент, javascript: и т.п.) */
+export const firstImage = (imgs: string[] | undefined) => (imgs ?? []).find((u) => /^https:\/\/[^\s"'<>]+$/i.test(u));
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

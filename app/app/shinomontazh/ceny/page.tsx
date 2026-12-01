@@ -80,7 +80,7 @@ export default async function MountPrices() {
           <div className="pr-tiles"><div className="pr-tile"><span className="small muted">Любой диаметр</span><b className="num">от {rub(p.rimsSteelFrom)}</b></div></div>
         </div>
         <div>
-          <h2>Хранение шин</h2>
+          <h2 id="hranenie">Хранение шин</h2>
           <p className="muted">{p.storage.note}{storagePoint && <> Адрес: <Link href={`/shinomontazh/${storagePoint.slug}/`}>{storagePoint.address}</Link>.</>}</p>
           <table className="t num" style={{ marginTop: 12 }}>
             <thead><tr><th></th>{p.storage.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>

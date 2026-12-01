@@ -22,6 +22,8 @@ export interface Tire {
   euGrip: "A" | "B" | "C" | "D" | "E";
   euNoise: number; // дБ
   country: string;
+  /** фото из фида Tires Sync (первое https); нет — рисуем заглушку */
+  image?: string;
   stock: StockLine[];
 }
 

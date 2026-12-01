@@ -31,7 +31,7 @@ export default function TireCard({ t, names }: { t: Tire; names?: Record<string,
   return (
     <article className="tc">
       <Link href={`/shina/${t.slug}/`} className="tc-link">
-        <TireImage seed={t.id} season={t.season} />
+        <TireImage seed={t.id} season={t.season} src={t.image} alt={`${t.brand} ${t.model}`} />
         <span className="small muted">{t.brand}</span>
         <h3 className="tc-title">{t.model}</h3>
         <span className="tc-size num">{sizeLabel(t)} {t.loadIndex}{t.speedIndex}</span>

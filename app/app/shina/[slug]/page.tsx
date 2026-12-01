@@ -48,7 +48,7 @@ export default async function TirePage({ params }: Props) {
         { name },
       ]} />
       <div className="pdp">
-        <div className="pdp-img"><TireImage seed={t.id} season={t.season} size={340} /></div>
+        <div className="pdp-img"><TireImage seed={t.id} season={t.season} size={340} src={t.image} alt={`Шина ${t.brand} ${t.model}`} /></div>
         <div className="stack">
           <span className="muted">{t.brand}</span>
           <h1>{name} {sizeLabel(t)} {t.loadIndex}{t.speedIndex}</h1>

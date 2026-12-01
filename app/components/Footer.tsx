@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Logo from "./Logo";
 import Link from "next/link";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
@@ -48,7 +48,7 @@ export default async function Footer() {
         </div>
       </div>
       <div className="wrap ftr-bottom ftr-dim">
-        <Image src="/brand/logo-dark.svg" alt="Шинтека" width={96} height={33} />
+        <span role="img" aria-label="Шинтека"><Logo /></span>
         <span>© {new Date().getFullYear()} Шинтека. Шины и шиномонтаж в {SITE.region}.</span>
         <span>Информация на сайте не является публичной офертой, цены и наличие подтверждаем при заказе.</span>
       </div>

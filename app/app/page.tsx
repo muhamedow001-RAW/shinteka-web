@@ -1,11 +1,12 @@
 import { Fragment } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import YandexMap from "@/components/YandexMap";
 import { CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, pointQty, sizeLabel, type Filter } from "@/lib/catalog";
-import { getActivePoints, getHome, getPrices } from "@/lib/store";
+import { getActivePoints, getDelivery, getHome, getPrices } from "@/lib/store";
+import { setFull } from "@/lib/prices";
+import { ShMark } from "@/components/Logo";
 import PriceSetTable from "@/components/PriceSetTable";
 import type { HomeBlock } from "@/lib/home";
 import { SITE } from "@/lib/site";
@@ -24,7 +25,11 @@ const Go = ({ l, className }: { l: NonNullable<HomeBlock["link"]>; className?: s
 
 /** Главная собирается из блоков: порядок, видимость и тексты — в админке «Главная» */
 export default async function Home() {
-  const [points, prices, blocks] = await Promise.all([getActivePoints(), getPrices(), getHome()]);
+  const [points, prices, blocks, delivery] = await Promise.all([getActivePoints(), getPrices(), getHome(), getDelivery()]);
+  const shipFrom = Math.min(...delivery.zones.map((z) => z.price));
+  const mountR16 = setFull(prices, "car", 16);
+  const popular = SIZES_LIST.filter((s) => applyFilter({ season: "winter", width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).slice(0, 5);
+  const rubs = (n: number) => n.toLocaleString("ru-RU") + " ₽";
   const hits = CATALOG.filter((t) => t.season === "winter" && pointQty(t) >= 4).sort((a, b) => a.price - b.price).slice(0, 8);
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
 
@@ -33,14 +38,25 @@ export default async function Home() {
       case "hero":
         return (
           <section className="hero">
-            <div className="wrap hero-in">
-              <div>
+            <div className="wrap hero-grid">
+              <div className="hero-card">
                 <h1 className="display">{b.title}</h1>
-                <p className="lead">{b.text} {points.length} точки в СПб и Ленобласти.</p>
+                <p className="lead">{b.text}</p>
+                <SizePicker />
+                {popular.length > 0 && <p className="hero-pop small">Часто ищут: {popular.map((s) => <Link key={s.slug} href={`/shiny/zimnie/${s.slug}/`}>{sizeLabel(s)}</Link>)}</p>}
               </div>
-              <Image src="/brand/owl.svg" alt="Помощник Шинтеки" width={180} height={180} className="hero-owl" />
+              <aside className="hero-side" aria-label="Коротко о Шинтеке">
+                <div className="hero-side-head"><span className="logo-sh"><ShMark size={22} /></span><b>Не знаете размер?</b></div>
+                <p>Он написан на боковине шины — например, 205/55 R16. Позвоните — подскажем.</p>
+                <a className="btn btn-primary" href={SITE.phoneHref}>{SITE.phone}</a>
+                <div className="hero-facts">
+                  {mountR16 > 0 && <Link href="/shinomontazh/ceny/"><b className="num">{rubs(mountR16)}</b>шиномонтаж R16, 4 колеса</Link>}
+                  <Link href="/dostavka/"><b className="num">от {rubs(shipFrom)}</b>доставка по СПб</Link>
+                  <Link href="/tochki/"><b>{points.length} точки</b>{points.map((p) => p.name).join(", ")}</Link>
+                  <Link href="/tochki/"><b>9:00–20:00</b>ежедневно, живая очередь</Link>
+                </div>
+              </aside>
             </div>
-            <div className="wrap"><SizePicker /></div>
           </section>
         );
       case "categories":
@@ -105,7 +121,7 @@ export default async function Home() {
         return (
           <section className="wrap section">
             <div className="advice">
-              <Image src="/brand/owl-advice.svg" alt="" width={96} height={96} />
+              <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
               <div>
                 <h3>{b.title}</h3>
                 <p className="muted">{b.text}</p>
