@@ -27,7 +27,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const safeHref = (h?: string) => (h && /^\/[a-z0-9\-/]*$/i.test(h) ? h : "");
 
 let loader: Promise<void> | null = null;
-function loadYmaps(key: string) {
+export function loadYmaps(key: string) {
   if (window.ymaps) return Promise.resolve();
   loader ??= new Promise((res, rej) => {
     const s = document.createElement("script");

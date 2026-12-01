@@ -173,6 +173,17 @@ describe("createOrder", () => {
     expect(b.mountingPrice).toBe(full(tire) + full(big));
   });
 
+  it("доставка: цена зоны с сервера, без монтажа, адрес обязателен", async () => {
+    const r = await actions.createOrder(okOrder({ withMounting: false, delivery: { zoneId: "z2", address: "ул. Типанова, 21" } }));
+    expect(r.ok).toBe(true);
+    const [o] = await ctx.store.getOrders();
+    expect(o.delivery).toMatchObject({ zoneId: "z2", price: 1290 });
+    expect(o.total).toBe(tire.price * 4 + 1290);
+    expect((await actions.createOrder(okOrder({ withMounting: false, delivery: { zoneId: "nope", address: "ул. Типанова, 21" } }))).ok).toBe(false);
+    expect((await actions.createOrder(okOrder({ withMounting: false, delivery: { zoneId: "z1", address: "" } }))).errors?.address).toBeDefined();
+    expect((await actions.createOrder(okOrder({ withMounting: true, delivery: { zoneId: "z1", address: "ул. Типанова, 21" } }))).ok).toBe(false);
+  });
+
   it("сборка колёс — своя цена по прайсу; неизвестная услуга отклоняется", async () => {
     expect((await actions.createOrder(okOrder({ mountingService: "assemble", mountingPrice: 1 }))).ok).toBe(true);
     const [o] = await ctx.store.getOrders();

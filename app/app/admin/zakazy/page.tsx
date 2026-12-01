@@ -18,7 +18,7 @@ export default async function AdminOrders() {
           <tr key={o.id}>
             <td><b>{o.id}</b><div className="small muted">{new Date(o.createdAt).toLocaleString("ru-RU")}</div></td>
             <td>{o.name}<div><a href={`tel:${o.phone}`}>{o.phone}</a></div>{o.comment && <div className="small muted">«{o.comment}»</div>}</td>
-            <td>{o.lines.map((l) => { const t = CATALOG.find((x) => x.id === l.tireId); return <div key={l.tireId}>{t ? `${t.brand} ${t.model} ${sizeLabel(t)}` : l.tireId} × {l.qty} · {rub(l.price)}</div>; })}{o.withMounting && <div className="small">+ {o.mountingService === "assemble" ? "сборка колёс" : "замена шин"} {rub(o.mountingPrice)}</div>}</td>
+            <td>{o.lines.map((l) => { const t = CATALOG.find((x) => x.id === l.tireId); return <div key={l.tireId}>{t ? `${t.brand} ${t.model} ${sizeLabel(t)}` : l.tireId} × {l.qty} · {rub(l.price)}</div>; })}{o.withMounting && <div className="small">+ {o.mountingService === "assemble" ? "сборка колёс" : "шиномонтаж"} {rub(o.mountingPrice)}</div>}{o.delivery && <div className="small">+ доставка, {o.delivery.zoneName} {rub(o.delivery.price)}: {o.delivery.address}</div>}</td>
             <td>{points.find((p) => p.id === o.pointId)?.name ?? o.pointId}</td>
             <td><b>{rub(o.total)}</b></td>
             <td><StatusSelect kind="order" id={o.id} value={o.status} />{ts && (() => { const st = ts.get(o.id); return <div className="small muted" style={{ marginTop: 4 }}>TS: {st ? `${st.link}${st.tsId ? ` #${st.tsId}` : ""}${st.stageName ? ` · ${st.stageName}` : ""}` : "не передан"}</div>; })()}</td>

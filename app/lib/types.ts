@@ -73,6 +73,8 @@ export interface Order {
   /** какая услуга монтажа выбрана в корзине; нет — старый заказ = замена шин */
   mountingService?: "replace" | "assemble";
   mountingPrice: number;
+  /** доставка вместо самовывоза: зона, цена (с сервера), адрес */
+  delivery?: { zoneId: string; zoneName: string; price: number; address: string };
   total: number;
   name: string;
   phone: string;

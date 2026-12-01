@@ -116,3 +116,15 @@
   .mc { grid-template-columns: 1fr; }
   .mc-out { position: static; }
 }
+
+/* ── Зоны доставки ── */
+.zones { display: grid; grid-template-columns: 1fr 300px; gap: var(--s-5); align-items: start; }
+.zones-side { display: grid; gap: var(--s-4); }
+.zones-hit { background: var(--c-ink); color: #fff; border-radius: var(--r-md); padding: var(--s-4) var(--s-5); display: grid; gap: 4px; min-height: 88px; align-content: center; }
+.zones-hit .muted { color: #CBD2D9; }
+.zones-hit b { font: 700 30px/1.1 var(--font); color: var(--c-accent); }
+.zones-list { list-style: none; display: grid; gap: 8px; }
+.zones-list li { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--c-border); padding-bottom: 8px; }
+.zones-list i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.zones-list span { flex: 1; }
+@media (max-width: 760px) { .zones { grid-template-columns: 1fr; } }

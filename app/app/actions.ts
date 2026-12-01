@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { CATALOG } from "@/lib/catalog";
 import { mountForWheel, tireKind } from "@/lib/prices";
-import { SLOT_TIMES, bookingDays, busySlots, getBookings, getOrders, getPoints, getPrices, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
+import { SLOT_TIMES, bookingDays, busySlots, getBookings, getDelivery, getOrders, getPoints, getPrices, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
 import { clean, normPhone, rateLimit } from "@/lib/security";
 import { bookingOnline } from "@/lib/site";
 import type { Order } from "@/lib/types";
@@ -60,6 +60,7 @@ const OrderSchema = z.object({
   pointId: z.string().max(40),
   withMounting: z.boolean(),
   mountingService: z.enum(["replace", "assemble"]).optional(),
+  delivery: z.object({ zoneId: z.string().max(20), address: z.string().max(200) }).optional(),
   name: z.string().min(2, "Укажите имя").max(60),
   phone: z.string().max(30),
   comment: z.string().max(500).optional(),
@@ -94,9 +95,18 @@ export async function createOrder(input: unknown): Promise<FormState> {
     lines.push({ tireId: t.id, qty: l.qty, price: t.price });
     if (o.withMounting) mountingPrice += l.qty * mountForWheel(prices, service, tireKind(t), t.diameter);
   }
-  const total = lines.reduce((a, l) => a + l.qty * l.price, 0) + mountingPrice;
+  let delivery: Order["delivery"];
+  if (o.delivery) {
+    if (o.withMounting) return { ok: false, message: "Шиномонтаж — только при самовывозе с точки" };
+    const zone = (await getDelivery()).zones.find((x) => x.id === o.delivery!.zoneId);
+    if (!zone) return { ok: false, message: "Выберите зону доставки", errors: { delivery: "Выберите зону" } };
+    const address = clean(o.delivery.address, 200);
+    if (address.length < 5) return { ok: false, message: "Укажите адрес доставки", errors: { address: "Укажите адрес" } };
+    delivery = { zoneId: zone.id, zoneName: zone.name, price: zone.price, address };
+  }
+  const total = lines.reduce((a, l) => a + l.qty * l.price, 0) + mountingPrice + (delivery?.price ?? 0);
   const order: Order = {
-    id: newId("W"), lines, pointId: point.id, withMounting: o.withMounting, ...(o.withMounting ? { mountingService: service } : {}), mountingPrice, total,
+    id: newId("W"), lines, pointId: point.id, withMounting: o.withMounting, ...(o.withMounting ? { mountingService: service } : {}), mountingPrice, ...(delivery ? { delivery } : {}), total,
     name: clean(o.name, 60), phone, comment: o.comment ? clean(o.comment, 500) : undefined,
     createdAt: new Date().toISOString(), status: "new",
   };

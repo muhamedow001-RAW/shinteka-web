@@ -48,3 +48,21 @@ test("онлайн-записи нет: /zapis/ ведёт на адреса т�
   expect(ld.openingHoursSpecification[0].dayOfWeek).toHaveLength(7);
   await expect(page.locator("form button", { hasText: /Записаться/ })).toHaveCount(0);
 });
+
+test("доставка: цены зон на странице, в корзине доставка вместо монтажа", async ({ page }) => {
+  await page.goto("/dostavka/");
+  const list = page.locator(".zones-list");
+  await expect(list).toContainText("990");
+  await expect(list).toContainText("1 290");
+  await expect(list).toContainText("1 490");
+
+  await openWinterCard(page);
+  await page.locator(".pdp-buy").getByRole("button", { name: /В корзину · 4 шт/ }).click();
+  await page.goto("/korzina/");
+  await page.getByRole("radio", { name: "Доставка" }).click();
+  await expect(page.locator(".mount-opts")).toHaveCount(0);
+  await page.locator("#cz").selectOption("z1");
+  const total = page.locator(".total-line");
+  await expect(total).toContainText("доставка 990");
+  await expect(total).not.toContainText("монтаж");
+});

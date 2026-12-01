@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Crumbs } from "@/components/JsonLd";
-import { getActivePoints } from "@/lib/store";
+import ZonesMap from "@/components/ZonesMap";
+import { getActivePoints, getDelivery } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
 // точки меняются в админке — пересобираем страницу не реже раза в 5 минут
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Доставка и оплата шин — самовывоз с точек в СПб и Янино",
-  description: "Как получить и оплатить шины в Шинтеке: самовывоз с точек Юнона, Руставели и Янино, доставка по Санкт-Петербургу и Ленобласти, оплата при получении.",
+  title: "Доставка шин по СПб и Ленобласти — цена по зонам, самовывоз",
+  description: "Доставка шин по Санкт-Петербургу и ближайшим районам Ленобласти по фиксированной цене зоны — посмотрите цену на карте. Самовывоз с точек Юнона, Руставели и Янино, оплата при получении.",
   alternates: { canonical: "/dostavka/" },
 };
 
 export default async function Dostavka() {
-  const points = await getActivePoints();
+  const [points, delivery] = await Promise.all([getActivePoints(), getDelivery()]);
+  const prices = delivery.zones.map((z) => z.price);
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Доставка и оплата" }]} />
@@ -39,9 +41,10 @@ export default async function Dostavka() {
       </section>
 
       <section className="section-tight prose">
-        <h2>Доставка по СПб и Ленобласти</h2>
-        <p>Привезём заказ по Санкт-Петербургу и Ленинградской области. Стоимость и сроки зависят от адреса и объёма заказа — их уточняет менеджер при подтверждении, до оплаты. Если условия не подойдут, заказ можно забрать с любой точки.</p>
+        <h2>Доставка по СПб и Ленобласти — от {Math.min(...prices).toLocaleString("ru-RU")} ₽</h2>
+        <p>Цена фиксированная и зависит только от зоны. Нажмите на карте место доставки — покажем цену. Срок доставки согласует менеджер при подтверждении заказа.</p>
       </section>
+      <ZonesMap data={delivery} apiKey={SITE.ymapsKey} />
 
       <section className="section-tight prose">
         <h2>Оплата</h2>

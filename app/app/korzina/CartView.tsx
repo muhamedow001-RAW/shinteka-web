@@ -6,12 +6,15 @@ import { createOrder, type FormState } from "@/app/actions";
 
 interface T { id: string; slug: string; name: string; size: string; price: number; diameter: number; max: number; dot: number; /** цена монтажа за 1 колесо (с сервера, из прайса) */ mount: { replace: number; assemble: number } }
 interface P { id: string; name: string; address: string }
+interface Z { id: string; name: string; price: number }
 
 const rub = (n: number) => n.toLocaleString("ru-RU") + " ₽";
 
 type Svc = "replace" | "assemble" | "none";
 
-export default function CartView({ tires, points }: { tires: T[]; points: P[] }) {
+export default function CartView({ tires, points, zones }: { tires: T[]; points: P[]; zones: Z[] }) {
+  const [how, setHow] = useState<"pickup" | "delivery">("pickup");
+  const [zoneId, setZone] = useState(zones[0]?.id ?? "");
   const { items, set, clear, ready } = useCart();
   const [svc, setSvc] = useState<Svc>("replace");
   const withMount = svc !== "none";
@@ -22,7 +25,8 @@ export default function CartView({ tires, points }: { tires: T[]; points: P[] })
   const goods = rows.reduce((a, r) => a + r.qty * r.t.price, 0);
   const wheels = rows.reduce((a, r) => a + r.qty, 0);
   const mountOf = (s: "replace" | "assemble") => rows.reduce((a, r) => a + r.qty * r.t.mount[s], 0);
-  const mount = svc !== "none" ? mountOf(svc) : 0;
+  const mount = svc !== "none" && how === "pickup" ? mountOf(svc) : 0;
+  const ship = how === "delivery" ? zones.find((z) => z.id === zoneId)?.price ?? 0 : 0;
   const err = state.errors ?? {};
 
   if (!ready) return <p className="muted">Загружаем корзину…</p>;
@@ -56,16 +60,27 @@ export default function CartView({ tires, points }: { tires: T[]; points: P[] })
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         start(async () => {
-          const res = await createOrder({ lines: rows.map((r) => ({ tireId: r.tireId, qty: r.qty })), pointId, withMounting: withMount, ...(svc !== "none" ? { mountingService: svc } : {}), name: String(fd.get("name") ?? ""), phone: String(fd.get("phone") ?? ""), comment: String(fd.get("comment") ?? "") || undefined, consent: fd.get("consent") === "on" });
+          const res = await createOrder({ lines: rows.map((r) => ({ tireId: r.tireId, qty: r.qty })), pointId, withMounting: withMount && how === "pickup", ...(svc !== "none" && how === "pickup" ? { mountingService: svc } : {}), ...(how === "delivery" ? { delivery: { zoneId, address: String(fd.get("address") ?? "") } } : {}), name: String(fd.get("name") ?? ""), phone: String(fd.get("phone") ?? ""), comment: String(fd.get("comment") ?? "") || undefined, consent: fd.get("consent") === "on" });
           setState(res);
           if (res.ok) clear();
         });
       }}>
         <h3>Оформление</h3>
-        <div className="field"><label htmlFor="cp">Где забрать и поставить</label>
-          <select id="cp" value={pointId} onChange={(e) => setPoint(e.target.value)}>{points.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.address}</option>)}</select>
+        <div className="mc-group" role="radiogroup" aria-label="Как получить">
+          <button type="button" role="radio" aria-checked={how === "pickup"} className={`chip${how === "pickup" ? " on" : ""}`} onClick={() => setHow("pickup")}>Забрать на точке</button>
+          <button type="button" role="radio" aria-checked={how === "delivery"} className={`chip${how === "delivery" ? " on" : ""}`} onClick={() => setHow("delivery")}>Доставка</button>
         </div>
-        <fieldset className="mount-opts">
+        {how === "delivery" && <>
+          <div className={`field${err.delivery ? " err" : ""}`}><label htmlFor="cz">Зона доставки</label>
+            <select id="cz" value={zoneId} onChange={(e) => setZone(e.target.value)}>{zones.map((z) => <option key={z.id} value={z.id}>{z.name} — {rub(z.price)}</option>)}</select>
+            <span className="small muted"><Link href="/dostavka/">Карта зон</Link> — посмотрите, в какую попадает ваш адрес.</span>
+          </div>
+          <div className={`field${err.address ? " err" : ""}`}><label htmlFor="ca">Адрес доставки</label><input id="ca" name="address" required maxLength={200} autoComplete="street-address" />{err.address && <span className="small err-text">{err.address}</span>}</div>
+        </>}
+        {how === "pickup" && <div className="field"><label htmlFor="cp">Где забрать и поставить</label>
+          <select id="cp" value={pointId} onChange={(e) => setPoint(e.target.value)}>{points.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.address}</option>)}</select>
+        </div>}
+        {how === "pickup" && <fieldset className="mount-opts">
           <legend>Шиномонтаж · {wheels} {wheels === 1 ? "колесо" : wheels < 5 ? "колеса" : "колёс"}</legend>
           {([
             ["replace", "Полный шиномонтаж", "снимем колёса, поставим новые шины, отбалансируем", mountOf("replace")],
@@ -77,9 +92,9 @@ export default function CartView({ tires, points }: { tires: T[]; points: P[] })
               <span><b>{name}</b>{price !== undefined && <span className="num"> · {rub(price ?? 0)}</span>}<span className="small muted"> — {note}</span></span>
             </label>
           ))}
-        </fieldset>
+        </fieldset>}
         <div className="total-line num">
-          <span>Шины {rub(goods)}</span>{withMount && <><span className="muted">+</span><span>монтаж {rub(mount)}</span></>}<span className="muted">=</span><b>{rub(goods + mount)}</b>
+          <span>Шины {rub(goods)}</span>{mount > 0 && <><span className="muted">+</span><span>монтаж {rub(mount)}</span></>}{ship > 0 && <><span className="muted">+</span><span>доставка {rub(ship)}</span></>}<span className="muted">=</span><b>{rub(goods + mount + ship)}</b>
         </div>
         <p className="small" style={{ color: "var(--c-success)" }}>Оплата при получении.</p>
         <div className={`field${err.name ? " err" : ""}`}><label htmlFor="cn">Имя</label><input id="cn" name="name" autoComplete="name" required maxLength={60} />{err.name && <div className="msg">{err.name}</div>}</div>
@@ -87,7 +102,7 @@ export default function CartView({ tires, points }: { tires: T[]; points: P[] })
         <div className="field"><label htmlFor="cc">Комментарий</label><textarea id="cc" name="comment" maxLength={500} /></div>
         <label className="row small" style={{ gap: 8 }}><input type="checkbox" name="consent" required /> Согласен на обработку персональных данных</label>
         {state.message && !state.ok && <p role="alert" style={{ color: "var(--c-error)" }}>{state.message}</p>}
-        <button className="btn btn-primary" disabled={pending}>{pending ? "Оформляем…" : `Оформить заказ · ${rub(goods + mount)}`}</button>
+        <button className="btn btn-primary" disabled={pending}>{pending ? "Оформляем…" : `Оформить заказ · ${rub(goods + mount + ship)}`}</button>
       </form>
     </div>
   );
