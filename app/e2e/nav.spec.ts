@@ -68,3 +68,12 @@ test("страница бренда: описание из каталога, м�
   await page.locator(".brand-index a", { hasText: "Cordiant" }).click();
   await expect(page).toHaveURL(/\/shiny\/cordiant\/$/);
 });
+
+test("без настроек в админке счётчиков на сайте нет; админку нельзя открыть во фрейме", async ({ page }) => {
+  const res = await page.goto("/");
+  await expect(page.locator("h1")).toBeVisible();
+  expect(await page.locator("#metrika-init, #gtag-init, #vk-pixel-init, #calltracking").count()).toBe(0);
+  expect(res?.headers()["content-security-policy"]).toContain("frame-ancestors 'self' https://metrika.yandex.ru");
+  const adm = await page.request.get("/admin/vhod/");
+  expect(adm.headers()["x-frame-options"]).toBe("DENY");
+});

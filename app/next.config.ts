@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { INTEGRATION_HOSTS as IH } from "./lib/integrations";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -11,13 +12,14 @@ const imgHosts = [tsOrigin, ...(process.env.IMAGE_HOSTS ?? "").split(/[\s,]+/)].
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://yastatic.net https://*.yandex.ru https://mc.yandex.ru`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://yastatic.net https://*.yandex.ru ${IH.script.join(" ")}`,
   "style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  `img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net${imgHosts ? " " + imgHosts : ""}`,
-  `connect-src 'self' https://*.yandex.ru https://*.yandex.net https://mc.yandex.ru${isDev ? " ws: wss:" : ""}`,
-  "frame-src https://*.yandex.ru",
-  "frame-ancestors 'none'",
+  `img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net ${IH.img.join(" ")}${imgHosts ? " " + imgHosts : ""}`,
+  `connect-src 'self' https://*.yandex.ru https://*.yandex.net ${IH.connect.join(" ")}${isDev ? " ws: wss:" : ""}`,
+  `frame-src https://*.yandex.ru ${IH.frame.join(" ")}`,
+  // Вебвизор Метрики показывает сайт во фрейме своих доменов; админка — запрещена отдельно ниже
+  "frame-ancestors 'self' https://metrika.yandex.ru https://metrika.yandex.by https://metrica.yandex.com https://webvisor.com https://*.webvisor.com",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
@@ -29,7 +31,6 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
-  { key: "X-Frame-Options", value: "DENY" },
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
 ];
 
@@ -45,7 +46,11 @@ const nextConfig: NextConfig = {
     remotePatterns: [],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // админку во фрейм нельзя никому (второй CSP-заголовок сужает первый)
+      { source: "/admin/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] },
+    ];
   },
 };
 
