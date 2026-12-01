@@ -100,7 +100,7 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
         <div className={`field${err.name ? " err" : ""}`}><label htmlFor="cn">Имя</label><input id="cn" name="name" autoComplete="name" required maxLength={60} />{err.name && <div className="msg">{err.name}</div>}</div>
         <div className={`field${err.phone ? " err" : ""}`}><label htmlFor="ct">Телефон</label><input id="ct" name="phone" type="tel" autoComplete="tel" required maxLength={30} />{err.phone && <div className="msg">{err.phone}</div>}</div>
         <div className="field"><label htmlFor="cc">Комментарий</label><textarea id="cc" name="comment" maxLength={500} /></div>
-        <label className="row small" style={{ gap: 8 }}><input type="checkbox" name="consent" required /> Согласен на обработку персональных данных</label>
+        <label className="row small" style={{ gap: 8 }}><input type="checkbox" name="consent" required /> <span>Согласен на <Link href="/soglasie/" target="_blank">обработку персональных данных</Link> по <Link href="/politika/" target="_blank">политике</Link></span></label>
         {state.message && !state.ok && <p role="alert" style={{ color: "var(--c-error)" }}>{state.message}</p>}
         <button className="btn btn-primary" disabled={pending}>{pending ? "Оформляем…" : `Оформить заказ · ${rub(goods + mount + ship)}`}</button>
       </form>

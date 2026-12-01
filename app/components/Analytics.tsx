@@ -3,10 +3,12 @@ import Script from "next/script";
 import type { Integrations } from "@/lib/integrations";
 import { callScriptOk } from "@/lib/integrations";
 import RouteHits from "./RouteHits";
+import CookieBanner, { ConsentGate } from "./CookieConsent";
 
 /**
  * Счётчики и колтрекинг из админки «Интеграции». Значения проверены при сохранении (только цифры / G-XXXX / https-ссылка
  * с домена сервиса), здесь проверяем ещё раз — в инлайн-скрипт попадают только безопасные строки.
+ * Грузятся только после согласия посетителя в баннере cookie (152-ФЗ); без счётчиков баннера нет.
  */
 export default function Analytics({ cfg }: { cfg: Integrations }) {
   const ym = /^\d{5,12}$/.test(cfg.metrikaId) ? cfg.metrikaId : "";
@@ -16,6 +18,8 @@ export default function Analytics({ cfg }: { cfg: Integrations }) {
   if (!ym && !ga && !vk && !call) return null;
   return (
     <>
+    <CookieBanner />
+    <ConsentGate>
       {ym && (
         <Script id="metrika-init" strategy="afterInteractive">{`(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(${ym},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:${cfg.webvisor ? "true" : "false"},defer:true});`}</Script>
       )}
@@ -30,6 +34,7 @@ export default function Analytics({ cfg }: { cfg: Integrations }) {
       )}
       {call && <Script id="calltracking" src={call} strategy="lazyOnload" />}
       <Suspense fallback={null}><RouteHits ym={ym} vk={vk} /></Suspense>
+    </ConsentGate>
     </>
   );
 }

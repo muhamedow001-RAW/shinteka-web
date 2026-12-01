@@ -20,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin/dostavka/">Доставка</Link>
           <Link href="/admin/zakazy/">Заказы</Link>
           <Link href="/admin/integracii/">Интеграции</Link>
+          <Link href="/admin/rekvizity/">Реквизиты</Link>
           <Link href="/admin/stati/">Статьи</Link>
           <form action={logout} style={{ marginLeft: "auto" }}><button className="btn btn-quiet btn-sm">Выйти</button></form>
         </nav>

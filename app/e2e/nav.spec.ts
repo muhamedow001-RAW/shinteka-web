@@ -98,3 +98,15 @@ test("вопросы и ответы: короткий ответ, размет�
   await page.goto("/redakciya/");
   await expect(page.locator("h1")).toHaveText("Как мы готовим и проверяем материалы");
 });
+
+test("152-ФЗ: политика и согласие открываются из подвала и корзины; без счётчиков баннера cookie нет", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".cookie-bar")).toHaveCount(0);
+  await page.locator("footer").getByRole("link", { name: "Политика обработки данных" }).click();
+  await expect(page).toHaveURL(/\/politika\/$/);
+  await expect(page.locator("h1")).toHaveText("Политика обработки персональных данных");
+  await expect(page.locator("main")).toContainText("Сервисы статистики не подключены");
+  await page.getByRole("link", { name: "согласие на обработку персональных данных" }).first().click();
+  await expect(page).toHaveURL(/\/soglasie\/$/);
+  await expect(page.locator("main")).toContainText("Срок и отзыв");
+});
