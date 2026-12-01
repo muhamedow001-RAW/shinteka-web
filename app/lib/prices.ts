@@ -106,7 +106,7 @@ export const SEED_PRICES: Prices = {
   ],
   rimsCast: { cols: ["R13–R14", "R15–R16", "R17–R18", "R19–R20", "R21–R22"], from: [1500, 2000, 2500, 3000, 3500] },
   rimsSteelFrom: 1000,
-  storage: { pointId: "rustaveli", cols: ["R13–R16", "R17–R22"], noRims: [3000, 4000], withRims: [4000, 5000], note: "Хранение — только на точке Руставели." },
+  storage: { pointId: "rustaveli", cols: ["R13–R16", "R17–R22"], noRims: [3000, 4000], withRims: [4000, 5000], note: "Хранение — только на точке Руставели. Условия (за что цена и на какой срок) уточняются." },
   footnote: "Иные виды работ — по согласованию с мастером.",
 };
 
