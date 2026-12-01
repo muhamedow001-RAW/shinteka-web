@@ -4,3 +4,4 @@ runs/*.json
 input/*.csv
 !input/queries.example.csv
 .env
+work/

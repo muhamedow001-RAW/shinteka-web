@@ -12,7 +12,7 @@ export const ANSWER = { min: 60, max: 400 };
 /** Источники: только https и только сайты первоисточников (законы, нормы, производители) — не форумы и не конкуренты */
 export const SOURCE_HOSTS = [
   "consultant.ru", "garant.ru", "pravo.gov.ru", "publication.pravo.gov.ru", "eec.eaeunion.org", "docs.eaeunion.org", "docs.cntd.ru", "gost.ru", "rst.gov.ru",
-  "gibdd.ru", "мвд.рф", "rospotrebnadzor.ru", "fas.gov.ru", "ecfr.gov", "unece.org", "iso.org",
+  "gibdd.ru", "мвд.рф", "rospotrebnadzor.ru", "fas.gov.ru", "ecfr.gov", "nhtsa.gov", "unece.org", "iso.org",
   "ikon-tyres.ru", "cordiant.ru", "viatti.ru", "kumhotire.com", "kumho-tire.ru", "yokohama.ru", "y-yokohama.com", "hankooktire.com",
 ];
 /** Признаки норм и цифр в тексте — тогда источник обязателен */

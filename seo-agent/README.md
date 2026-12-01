@@ -54,3 +54,7 @@ CRON_TZ=Europe/Moscow
 ## GitHub Actions
 
 Workflow здесь не создаём (это зона дорожки тестов/CI). Предлагаемый job: на push в `seo-agent/**` и `app/lib/content.ts` — `npm ci && npx tsc --noEmit && npm run selftest && npm run once -- --dry-run` в `seo-agent/` (без ключа API).
+
+## Без платного API
+
+Статьи может писать Claude Code по подписке: `npm run brief` → статьи по `work/<дата>/BRIEF.md` → `npm run ingest`. Порядок — `WEEKLY.md`.

@@ -19,7 +19,7 @@ export const FactReport = z.object({
 });
 export type FactReportT = z.infer<typeof FactReport>;
 
-const SYSTEM = `Ты — фактчекер интернет-магазина шин в России. Проверяешь материал перед публикацией.
+export const FACT_SYSTEM = `Ты — фактчекер интернет-магазина шин в России. Проверяешь материал перед публикацией.
 Найди в тексте все проверяемые утверждения: нормы и законы РФ и ЕАЭС (ТР ТС 018/2011, ПДД, КоАП, ЗоЗПП, закон о рекламе), сроки, цифры, технические параметры, история и страна брендов.
 Каждое сверь с первоисточником через веб-поиск (официальные тексты законов, ГОСТ, сайты производителей, consultant.ru, garant.ru, pravo.gov.ru, eec.eaeunion.org).
 Также проверь, что указанные в материале источники существуют и подтверждают сказанное.
@@ -70,7 +70,7 @@ export async function factCheck(d: AgentDraft, client = new Anthropic()): Promis
       model: MODEL,
       max_tokens: 16000,
       thinking: { type: "adaptive" },
-      system: SYSTEM,
+      system: FACT_SYSTEM,
       tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 8 }],
       messages: [{ role: "user", content: factPrompt(d) }],
       max_iterations: 6,
