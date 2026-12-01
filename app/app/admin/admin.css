@@ -14,3 +14,5 @@
 .pill.new { background: var(--c-accent-soft); color: var(--c-summer); }
 .pill.ok { background: var(--c-success-bg); color: var(--c-success); }
 .pill.off { background: #FDE8E8; color: var(--c-error); }
+.adm-num { width: 72px; height: 34px; padding: 0 6px; border: 1px solid var(--c-border); border-radius: var(--r-sm, 6px); font: 500 14px var(--font); }
+.err-text { color: var(--c-error); }

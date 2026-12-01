@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CATALOG, MOUNTING_PRICE, totalQty } from "@/lib/catalog";
-import { mountPrice } from "@/lib/mounting";
+import { CATALOG, totalQty } from "@/lib/catalog";
+import { SEED_PRICES, mountForWheel, tireKind } from "@/lib/prices";
+
+const full = (t: (typeof CATALOG)[number]) => mountForWheel(SEED_PRICES, "replace", tireKind(t), t.diameter);
 import { form, freshStore } from "./helpers";
 
 const hdrs = vi.hoisted(() => ({ ip: "1.1.1.1" }));
@@ -153,7 +155,7 @@ describe("createOrder", () => {
     const r = await actions.createOrder(okOrder({ lines: [{ tireId: tire.id, qty: 4, price: 1 }], total: 1, mountingPrice: 0 }));
     expect(r.ok).toBe(true);
     const [o] = await ctx.store.getOrders();
-    const mount = MOUNTING_PRICE[tire.diameter];
+    const mount = full(tire) * 4;
     expect(o.lines).toEqual([{ tireId: tire.id, qty: 4, price: tire.price }]);
     expect(o.mountingPrice).toBe(mount);
     expect(o.total).toBe(tire.price * 4 + mount);
@@ -161,22 +163,22 @@ describe("createOrder", () => {
     expect(o.status).toBe("new");
   });
 
-  it("без монтажа — монтаж 0; монтаж по максимальному диаметру", async () => {
+  it("без монтажа — монтаж 0; монтаж считается по каждому колесу своего диаметра", async () => {
     expect((await actions.createOrder(okOrder({ withMounting: false }))).ok).toBe(true);
     const big = CATALOG.filter((t) => totalQty(t) >= 1).sort((a, b) => b.diameter - a.diameter)[0];
     expect((await actions.createOrder(okOrder({ lines: [{ tireId: tire.id, qty: 1 }, { tireId: big.id, qty: 1 }] }))).ok).toBe(true);
     const [a, b] = await ctx.store.getOrders();
     expect(a.mountingPrice).toBe(0);
     expect(a.total).toBe(tire.price * 4);
-    expect(b.mountingPrice).toBe(MOUNTING_PRICE[Math.max(tire.diameter, big.diameter)]);
+    expect(b.mountingPrice).toBe(full(tire) + full(big));
   });
 
   it("сборка колёс — своя цена по прайсу; неизвестная услуга отклоняется", async () => {
     expect((await actions.createOrder(okOrder({ mountingService: "assemble", mountingPrice: 1 }))).ok).toBe(true);
     const [o] = await ctx.store.getOrders();
     expect(o.mountingService).toBe("assemble");
-    expect(o.mountingPrice).toBe(mountPrice("assemble", tire.diameter));
-    expect(o.mountingPrice).toBeLessThan(MOUNTING_PRICE[tire.diameter]);
+    expect(o.mountingPrice).toBe(4 * mountForWheel(SEED_PRICES, "assemble", tireKind(tire), tire.diameter));
+    expect(o.mountingPrice).toBeLessThan(full(tire) * 4);
     expect(o.total).toBe(tire.price * 4 + o.mountingPrice);
     expect((await actions.createOrder(okOrder({ mountingService: "free" }))).ok).toBe(false);
     // без монтажа услуга не сохраняется

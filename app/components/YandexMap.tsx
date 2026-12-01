@@ -1,4 +1,5 @@
 "use client";
+import { ymapsUrl } from "@/lib/site";
 import { useEffect, useRef, useState } from "react";
 
 export interface MapPoint { id: string; name: string; address: string; lat: number; lng: number; href?: string; hours?: string }
@@ -57,7 +58,7 @@ export default function YandexMap({ points, apiKey, height = 420, onPick }: { po
             hintContent: esc(p.name),
             balloonContentHeader: esc(p.name),
             balloonContentBody: `${esc(p.address)}${p.hours ? `<br>${esc(p.hours)}` : ""}`,
-            balloonContentFooter: safeHref(p.href) ? `<a href="${safeHref(p.href)}">Записаться на шиномонтаж</a>` : "",
+            balloonContentFooter: `${safeHref(p.href) ? `<a href="${safeHref(p.href)}">О точке и цены</a> · ` : ""}<a href="${esc(ymapsUrl(p.address))}" target="_blank" rel="noopener">Открыть в Яндекс Картах</a>`,
           }, { preset: "islands#yellowAutoIcon", iconColor: "#F2B705" }));
         }
         // границы считаем сами и пересчитываем, когда блок получил реальный размер (иначе зум уходит на весь мир)

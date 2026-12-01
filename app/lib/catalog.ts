@@ -170,6 +170,4 @@ export const pointQty = (t: Tire) => t.stock.filter((s) => s.pointId !== "suppli
 /** Посадочная индексируется, только если в ней ≥3 товаров (research.md) */
 export const MIN_LANDING = 3;
 
-export const MOUNTING_PRICE: Record<number, number> = { 13: 1800, 14: 2000, 15: 2200, 16: 2400, 17: 2800, 18: 3200, 19: 3600, 20: 4000, 21: 4400, 22: 4800 };
-
 export const rub = (n: number) => n.toLocaleString("ru-RU").replace(/,/g, " ") + " ₽";

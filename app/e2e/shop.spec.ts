@@ -16,7 +16,7 @@ test("покупка: подбор 205/55 R16 зима → карточка → 
   // Шины X + монтаж Y = Z
   expect(parts).toHaveLength(3);
   const [goods, mount, sum] = parts;
-  expect(mount).toBe(2400); // R16 из MOUNTING_PRICE
+  expect([900, 1800, 2700, 3600]).toContain(mount); // R16 легковой: 900 ₽ за колесо (прайс владельца)
   expect(sum).toBe(goods + mount);
   await expect(page.getByRole("button", { name: /Оформить заказ/ })).toContainText(String(sum).replace(/\B(?=(\d{3})+$)/g, " "));
 

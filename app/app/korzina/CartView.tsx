@@ -4,14 +4,14 @@ import { useState, useTransition } from "react";
 import { useCart } from "@/components/cart";
 import { createOrder, type FormState } from "@/app/actions";
 
-interface T { id: string; slug: string; name: string; size: string; price: number; diameter: number; max: number; dot: number }
+interface T { id: string; slug: string; name: string; size: string; price: number; diameter: number; max: number; dot: number; /** цена монтажа за 1 колесо (с сервера, из прайса) */ mount: { replace: number; assemble: number } }
 interface P { id: string; name: string; address: string }
 
 const rub = (n: number) => n.toLocaleString("ru-RU") + " ₽";
 
 type Svc = "replace" | "assemble" | "none";
 
-export default function CartView({ tires, points, mounting }: { tires: T[]; points: P[]; mounting: { replace: Record<number, number>; assemble: Record<number, number> } }) {
+export default function CartView({ tires, points }: { tires: T[]; points: P[] }) {
   const { items, set, clear, ready } = useCart();
   const [svc, setSvc] = useState<Svc>("replace");
   const withMount = svc !== "none";
@@ -20,8 +20,9 @@ export default function CartView({ tires, points, mounting }: { tires: T[]; poin
   const [pending, start] = useTransition();
   const rows = items.map((i) => ({ ...i, t: tires.find((t) => t.id === i.tireId) })).filter((r) => r.t) as { tireId: string; qty: number; t: T }[];
   const goods = rows.reduce((a, r) => a + r.qty * r.t.price, 0);
-  const maxD = rows.reduce((a, r) => Math.max(a, r.t.diameter), 0);
-  const mount = svc !== "none" && maxD ? mounting[svc][maxD] ?? 0 : 0;
+  const wheels = rows.reduce((a, r) => a + r.qty, 0);
+  const mountOf = (s: "replace" | "assemble") => rows.reduce((a, r) => a + r.qty * r.t.mount[s], 0);
+  const mount = svc !== "none" ? mountOf(svc) : 0;
   const err = state.errors ?? {};
 
   if (!ready) return <p className="muted">Загружаем корзину…</p>;
@@ -65,11 +66,11 @@ export default function CartView({ tires, points, mounting }: { tires: T[]; poin
           <select id="cp" value={pointId} onChange={(e) => setPoint(e.target.value)}>{points.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.address}</option>)}</select>
         </div>
         <fieldset className="mount-opts">
-          <legend>Шиномонтаж R{maxD}</legend>
+          <legend>Шиномонтаж · {wheels} {wheels === 1 ? "колесо" : wheels < 5 ? "колеса" : "колёс"}</legend>
           {([
-            ["replace", "Замена шин на машине", "снимем колёса и поставим новые шины", mounting.replace[maxD]],
-            ["assemble", "Сборка колёс", "шины на ваши диски, колёса заберёте готовыми", mounting.assemble[maxD]],
-            ["none", "Не нужен", "только шины", undefined],
+            ["replace", "Полный шиномонтаж", "снимем колёса, поставим новые шины, отбалансируем", mountOf("replace")],
+            ["assemble", "Сборка колёс", "шины на ваши диски с балансировкой, колёса заберёте готовыми", mountOf("assemble")],
+            ["none", "Без шиномонтажа", "только шины", undefined],
           ] as const).map(([v, name, note, price]) => (
             <label key={v} className="mount-opt">
               <input type="radio" name="svc" value={v} checked={svc === v} onChange={() => setSvc(v)} />

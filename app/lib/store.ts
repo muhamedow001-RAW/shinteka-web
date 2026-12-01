@@ -3,6 +3,7 @@ import { promises as fs } from "fs";
 import { randomBytes } from "crypto";
 import path from "path";
 import type { Booking, Order, Point } from "./types";
+import { SEED_PRICES, type Prices } from "./prices";
 
 // Прототип: хранение в JSON-файлах app/data/*.json. На запуске — база (Postgres) + синхронизация с Tires Sync.
 const DIR = path.join(process.cwd(), "data");
@@ -12,40 +13,40 @@ const SEED_POINTS: Point[] = [
     id: "yunona",
     slug: "yunona",
     name: "Юнона",
-    address: "Санкт-Петербург, район ТРК «Юнона» (точный адрес уточняется)",
-    lat: 59.8517,
-    lng: 30.219,
-    phone: "+7 (812) 000-00-01",
+    address: "Санкт-Петербург, ул. Маршала Казакова, 35А",
+    lat: 59.8634,
+    lng: 30.2075,
+    phone: "+7 (981) 925-22-15",
     hours: "Ежедневно 9:00–20:00",
     posts: 2,
     active: true,
-    note: "Координаты примерные — поправить в админке",
+    note: "",
   },
   {
     id: "rustaveli",
     slug: "rustaveli",
     name: "Руставели",
-    address: "Санкт-Петербург, ул. Руставели (точный адрес уточняется)",
-    lat: 60.009,
-    lng: 30.44,
-    phone: "+7 (812) 000-00-02",
+    address: "Санкт-Петербург, ул. Руставели, 5 к9",
+    lat: 60.0049,
+    lng: 30.4357,
+    phone: "+7 (911) 128-10-22",
     hours: "Ежедневно 9:00–20:00",
     posts: 2,
     active: true,
-    note: "Координаты примерные — поправить в админке",
+    note: "Координаты по улице (примерно) — уточнить кликом по карте",
   },
   {
     id: "yanino",
     slug: "yanino",
     name: "Янино",
-    address: "Ленинградская обл., Янино-1 (точный адрес уточняется)",
-    lat: 59.9467,
-    lng: 30.565,
-    phone: "+7 (812) 000-00-03",
+    address: "Ленинградская обл., Янино-1, ул. Шоссейная, 60",
+    lat: 59.9464,
+    lng: 30.5697,
+    phone: "+7 (921) 364-25-41",
     hours: "Ежедневно 9:00–20:00",
     posts: 1,
     active: true,
-    note: "Координаты примерные — поправить в админке",
+    note: "Координаты по улице (примерно) — уточнить кликом по карте",
   },
 ];
 
@@ -97,6 +98,9 @@ export const getPoints = () => read<Point[]>("points.json", SEED_POINTS);
 export const getActivePoints = async () => (await getPoints()).filter((p) => p.active);
 export const getPoint = async (slug: string) => (await getPoints()).find((p) => p.slug === slug);
 export const savePoints = (p: Point[]) => write("points.json", p);
+
+export const getPrices = () => read<Prices>("prices.json", SEED_PRICES);
+export const savePrices = (p: Prices) => write("prices.json", p);
 
 export const getBookings = () => read<Booking[]>("bookings.json", []);
 export const saveBookings = (b: Booking[]) => write("bookings.json", b);

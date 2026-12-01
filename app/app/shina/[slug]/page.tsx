@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { setFull, tireKind } from "@/lib/prices";
 import { notFound } from "next/navigation";
 import TireImage from "@/components/TireImage";
 import TireCard, { SeasonBadge, StockBadge } from "@/components/TireCard";
 import { AddToCart } from "@/components/cart";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { CATALOG, MOUNTING_PRICE, SEASON_NAME, filterPath, getTire, rub, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
-import { getPoints } from "@/lib/store";
+import { CATALOG, SEASON_NAME, filterPath, getTire, rub, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
+import { getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { loadKg, loadText, speedKmh, speedText } from "@/lib/indexes";
 
@@ -30,9 +31,9 @@ export function generateStaticParams() {
 export default async function TirePage({ params }: Props) {
   const t = getTire((await params).slug);
   if (!t) notFound();
-  const points = await getPoints();
+  const [points, prices] = await Promise.all([getPoints(), getPrices()]);
   const name = `${t.brand} ${t.model}`;
-  const mount = MOUNTING_PRICE[t.diameter] ?? 0;
+  const mount = setFull(prices, tireKind(t), t.diameter);
   const set = t.price * 4;
   const others = CATALOG.filter((x) => x.id !== t.id && x.width === t.width && x.profile === t.profile && x.diameter === t.diameter && x.season === t.season).slice(0, 4);
   const sizes = CATALOG.filter((x) => x.brand === t.brand && x.model === t.model && x.id !== t.id);

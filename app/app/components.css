@@ -95,3 +95,24 @@
 
 .tc-points { color: var(--c-muted); line-height: 1.4; }
 .tc-points b { color: var(--c-ink); }
+
+/* ── Калькулятор и прайс шиномонтажа ── */
+.mc { display: grid; grid-template-columns: 1fr 260px; gap: var(--s-5); align-items: start; }
+.mc-in { display: grid; gap: var(--s-4); min-width: 0; }
+.mc-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mc-group .chip { cursor: pointer; }
+.mc-out { position: sticky; top: 120px; background: var(--c-ink); color: #fff; border-radius: var(--r-md); padding: var(--s-5); display: grid; gap: 6px; }
+.mc-out .muted { color: #CBD2D9; }
+.mc-total { font: 700 36px/1.1 var(--font); color: var(--c-accent); }
+.pr-main th[colspan] { text-align: center; }
+.pr-sub { font-size: 16px; margin: var(--s-4) 0 var(--s-2); }
+.pr-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.pr-tile { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 10px 12px; display: grid; gap: 2px; }
+.pr-list { list-style: none; columns: 2 360px; column-gap: var(--s-7); }
+.pr-list li { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; break-inside: avoid; border-bottom: 1px solid var(--c-border); }
+.pr-list i { flex: 1; }
+.pr-list b { white-space: nowrap; }
+@media (max-width: 760px) {
+  .mc { grid-template-columns: 1fr; }
+  .mc-out { position: static; }
+}

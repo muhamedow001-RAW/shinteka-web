@@ -3,7 +3,7 @@ import Link from "next/link";
 import YandexMap from "@/components/YandexMap";
 import { Crumbs } from "@/components/JsonLd";
 import { getActivePoints } from "@/lib/store";
-import { SITE } from "@/lib/site";
+import { SITE, ymapsUrl } from "@/lib/site";
 
 // точки меняются в админке — пересобираем страницу не реже раза в 5 минут
 export const revalidate = 300;
@@ -23,7 +23,7 @@ export default async function Kontakty() {
       <Crumbs items={[{ name: "Контакты" }]} />
       <section className="section-tight">
         <h1>Контакты</h1>
-        <p className="lead">Общий телефон: <a href={SITE.phoneHref}><b>{SITE.phone}</b></a>. Подскажем по размеру, наличию и дате производства, подтвердим заказ и запись.</p>
+        <p className="lead">Общий телефон: <a href={SITE.phoneHref}><b>{SITE.phone}</b></a>. Подскажем по размеру, наличию и дате производства, подтвердим заказ.</p>
       </section>
 
       <YandexMap apiKey={SITE.ymapsKey} points={points.map((p) => ({ ...p, href: `/shinomontazh/${p.slug}/` }))} height={420} />
@@ -37,6 +37,7 @@ export default async function Kontakty() {
             <a href={tel(p.phone)}>{p.phone}</a>
             <div className="row">
               <Link className="btn btn-quiet btn-sm" href={`/shinomontazh/${p.slug}/`}>О точке</Link>
+              <a className="btn btn-quiet btn-sm" href={ymapsUrl(p.address)} target="_blank" rel="noopener">Яндекс Карты</a>
             </div>
           </div>
         ))}

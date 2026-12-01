@@ -24,11 +24,22 @@ test("калькулятор: мусор в параметрах → значе�
   await expect(page.locator("#aw")).toHaveValue("205");
 });
 
-test("прайс монтажа: матрица по диаметрам, R16 замена = цена из корзины", async ({ page }) => {
+test("прайс монтажа: калькулятор по размеру, таблица комплекта, доп. работы", async ({ page }) => {
   await page.goto("/shinomontazh/ceny/");
   await expect(page.locator("h1")).toHaveText("Цены на шиномонтаж");
-  const row = page.locator("table").first().locator("tr", { hasText: "R16" });
-  await expect(row.locator("td").nth(1)).toContainText("2 400");
+  const out = page.locator(".mc-total");
+  await page.getByLabel("Ваш размер шин").fill("205/55 R16");
+  await expect(out).toHaveText(/3\s600\s₽/); // 4 × 900
+  await page.getByRole("radiogroup", { name: "Сколько колёс" }).getByRole("radio", { name: "2", exact: true }).click();
+  await expect(out).toHaveText(/1\s800\s₽/);
+  await page.getByLabel("Ваш размер шин").fill("245/40 R18"); // низкий профиль → вторая таблица
+  await expect(page.getByRole("radio", { name: /Низкий профиль/ })).toHaveAttribute("aria-checked", "true");
+  await expect(out).toHaveText(/2\s700\s₽/); // 2 × 1350
+  await page.getByRole("checkbox", { name: /Мойка колеса/ }).uncheck();
+  await expect(out).toHaveText(/2\s400\s₽/); // без мойки: 2 × (300+300+300+300)
+  const row = page.locator("table.pr-main tr", { hasText: "R16" });
+  await expect(row.locator("td").nth(2)).toContainText("3 600");
+  await expect(page.locator(".pr-list")).toContainText("Утилизация шины");
 });
 
 test.describe("мобильный 375px", () => {

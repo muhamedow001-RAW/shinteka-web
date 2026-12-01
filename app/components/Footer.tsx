@@ -40,7 +40,7 @@ export default async function Footer() {
         </div>
         <div>
           <h4>Контакты</h4>
-          <p><a href={SITE.phoneHref} className="ftr-tel">{SITE.phone}</a></p>
+          <p><a href={SITE.phoneHref} className="ftr-tel">{SITE.phone}</a><br /><a href={SITE.phone2Href} className="ftr-tel">{SITE.phone2}</a></p>
           {/* адреса текстом — для локального поиска; данные из админки */}
           <ul className="ftr-addr">
             {points.map((p) => <li key={p.id}><b>{p.name}</b><span className="ftr-dim">{p.address}{p.hours ? ` · ${p.hours}` : ""}</span></li>)}

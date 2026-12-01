@@ -3,8 +3,9 @@ import Link from "next/link";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import YandexMap from "@/components/YandexMap";
-import { CATALOG, MIN_LANDING, MOUNTING_PRICE, SIZES_LIST, applyFilter, filterPath, pointQty, rub, sizeLabel, type Filter } from "@/lib/catalog";
-import { getActivePoints } from "@/lib/store";
+import { CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, pointQty, sizeLabel, type Filter } from "@/lib/catalog";
+import { getActivePoints, getPrices } from "@/lib/store";
+import PriceSetTable from "@/components/PriceSetTable";
 import { SITE } from "@/lib/site";
 
 const CATEGORIES: { f: Filter; label: string }[] = [
@@ -16,7 +17,7 @@ const CATEGORIES: { f: Filter; label: string }[] = [
 const DIAMETERS = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b);
 
 export default async function Home() {
-  const points = await getActivePoints();
+  const [points, prices] = await Promise.all([getActivePoints(), getPrices()]);
   const hits = CATALOG.filter((t) => t.season === "winter" && pointQty(t) >= 4).sort((a, b) => a.price - b.price).slice(0, 8);
   return (
     <>
@@ -67,11 +68,8 @@ export default async function Home() {
         <div className="grid-2 mount">
           <div>
             <h2>Шиномонтаж на наших точках</h2>
-            <p className="muted">Цена за комплект из 4 колёс. Со своими шинами — та же цена.</p>
-            <table className="t num" style={{ marginTop: 16 }}>
-              <thead><tr><th>Диаметр</th><th>Комплект 4 колеса</th></tr></thead>
-              <tbody>{[14, 15, 16, 17, 18, 19].map((d) => <tr key={d}><td>R{d}</td><td>{rub(MOUNTING_PRICE[d])}</td></tr>)}</tbody>
-            </table>
+            <p className="muted">Полный шиномонтаж комплекта из 4 колёс. Со своими шинами — та же цена.</p>
+            <div style={{ marginTop: 16 }}><PriceSetTable prices={prices} limit={7} /></div>
             <div className="row" style={{ marginTop: 24 }}>
               <Link className="btn btn-primary" href="/tochki/">Адреса точек</Link>
               <Link className="btn btn-quiet" href="/shinomontazh/ceny/">Все цены</Link>

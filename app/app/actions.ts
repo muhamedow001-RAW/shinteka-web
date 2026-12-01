@@ -2,8 +2,8 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { CATALOG } from "@/lib/catalog";
-import { mountPrice } from "@/lib/mounting";
-import { SLOT_TIMES, bookingDays, busySlots, getBookings, getOrders, getPoints, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
+import { mountForWheel, tireKind } from "@/lib/prices";
+import { SLOT_TIMES, bookingDays, busySlots, getBookings, getOrders, getPoints, getPrices, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
 import { clean, normPhone, rateLimit } from "@/lib/security";
 import { bookingOnline } from "@/lib/site";
 import type { Order } from "@/lib/types";
@@ -79,7 +79,9 @@ export async function createOrder(input: unknown): Promise<FormState> {
   if (!point) return { ok: false, message: "Выберите точку получения", errors: { pointId: "Выберите точку" } };
   // цену и наличие берём только с сервера — цене из браузера не доверяем
   const lines = [];
-  let maxDiam = 0;
+  const prices = await getPrices();
+  const service = o.mountingService ?? "replace";
+  let mountingPrice = 0;
   // одна шина несколькими строками — складываем, иначе проверку остатка можно обойти
   const merged = new Map<string, number>();
   for (const l of o.lines) merged.set(l.tireId, (merged.get(l.tireId) ?? 0) + l.qty);
@@ -90,10 +92,8 @@ export async function createOrder(input: unknown): Promise<FormState> {
     const avail = t.stock.reduce((a, s) => a + s.qty, 0);
     if (l.qty > avail) return { ok: false, message: `${t.brand} ${t.model}: доступно только ${avail} шт` };
     lines.push({ tireId: t.id, qty: l.qty, price: t.price });
-    maxDiam = Math.max(maxDiam, t.diameter);
+    if (o.withMounting) mountingPrice += l.qty * mountForWheel(prices, service, tireKind(t), t.diameter);
   }
-  const service = o.mountingService ?? "replace";
-  const mountingPrice = o.withMounting ? mountPrice(service, maxDiam) : 0;
   const total = lines.reduce((a, l) => a + l.qty * l.price, 0) + mountingPrice;
   const order: Order = {
     id: newId("W"), lines, pointId: point.id, withMounting: o.withMounting, ...(o.withMounting ? { mountingService: service } : {}), mountingPrice, total,

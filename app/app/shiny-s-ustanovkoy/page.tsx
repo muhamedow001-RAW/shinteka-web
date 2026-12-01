@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, rub, sizeLabel } from "@/lib/catalog";
-import { MOUNT_DIAMS, mountPrice } from "@/lib/mounting";
-import { getActivePoints } from "@/lib/store";
+import { CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, sizeLabel } from "@/lib/catalog";
+import PriceSetTable from "@/components/PriceSetTable";
+import { getActivePoints, getPrices } from "@/lib/store";
 
 // точки меняются в админке
 export const revalidate = 300;
@@ -24,7 +24,7 @@ const FAQ: [string, string][] = [
 ];
 
 export default async function TiresWithFitting() {
-  const points = await getActivePoints();
+  const [points, prices] = await Promise.all([getActivePoints(), getPrices()]);
   const winterSizes = SIZES_LIST.filter((s) => applyFilter({ season: "winter", width: s.width, profile: s.profile, diameter: s.diameter }).length > 0);
   const diameters = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b).filter((d) => applyFilter({ season: "winter", diameter: d }).length >= MIN_LANDING);
   return (
@@ -51,11 +51,8 @@ export default async function TiresWithFitting() {
       <section className="section-tight grid-2">
         <div>
           <h2>Цена установки за 4 колеса</h2>
-          <table className="t num">
-            <thead><tr><th>Диаметр</th><th>Легковой</th><th>Кроссовер / SUV</th></tr></thead>
-            <tbody>{MOUNT_DIAMS.map((d) => <tr key={d}><td>R{d}</td><td>{rub(mountPrice("replace", d))}</td><td>{rub(mountPrice("replace", d, "suv"))}</td></tr>)}</tbody>
-          </table>
-          <p className="small muted" style={{ marginTop: 8 }}>Цены демо, уточняются. <Link href="/shinomontazh/ceny/">Все услуги и надбавки →</Link></p>
+          <PriceSetTable prices={prices} />
+          <p className="small muted" style={{ marginTop: 8 }}><Link href="/shinomontazh/ceny/">Калькулятор и все услуги →</Link></p>
         </div>
         <div>
           <h2>Где поставить</h2>

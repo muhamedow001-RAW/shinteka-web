@@ -1,50 +1,101 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
+import MountCalc from "@/components/MountCalc";
 import { rub } from "@/lib/catalog";
-import { CAR_CLASSES, MOUNT_DIAMS, MOUNT_SERVICES, MOUNT_SURCHARGES, mountPrice } from "@/lib/mounting";
+import { getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: `Цены на шиномонтаж в СПб — R${MOUNT_DIAMS[0]}–R${MOUNT_DIAMS.at(-1)}, за 4 колеса`,
-  description: `Прайс шиномонтажа Шинтеки: сезонная замена шин от ${rub(mountPrice("replace", MOUNT_DIAMS[0]))} за 4 колеса, сборка колёс, переустановка, балансировка. Легковые и кроссоверы.`,
-  alternates: { canonical: "/shinomontazh/ceny/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const p = await getPrices();
+  const car = p.mount[0];
+  return {
+    title: "Цены на шиномонтаж в СПб — калькулятор, R13–R23+",
+    description: `Прайс шиномонтажа Шинтеки: полный шиномонтаж от ${rub(car.total1[0])} за колесо (${rub(car.total1[0] * 4)} за 4), низкий профиль и RunFlat, ремонт дисков, хранение шин. Посчитайте цену по своему размеру.`,
+    alternates: { canonical: "/shinomontazh/ceny/" },
+  };
+}
 
-export default function MountPrices() {
+export default async function MountPrices() {
+  const [p, points] = await Promise.all([getPrices(), getPoints()]);
+  const [car, lp] = p.mount;
+  const storagePoint = points.find((x) => x.id === p.storage.pointId);
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шиномонтаж", href: "/shinomontazh/" }, { name: "Цены" }]} />
       <section className="section-tight">
         <h1>Цены на шиномонтаж</h1>
-        <p className="lead">Цена за 4 колеса. Ставим в день покупки, со своими шинами — по той же цене.</p>
-        <div className="row" style={{ marginTop: 24 }}><Link className="btn btn-primary" href="/tochki/">Адреса и часы работы</Link></div>
+        <p className="lead">Введите размер шин — посчитаем цену за колесо и за комплект. Со своими шинами — по тем же ценам.</p>
       </section>
 
-      {CAR_CLASSES.map((c) => (
-        <section key={c.id} className="section-tight">
-          <h2>{c.name}</h2>
-          <div className="table-scroll">
-            <table className="t num">
-              <thead><tr><th>Диаметр</th>{MOUNT_SERVICES.map((s) => <th key={s.id}>{s.name}</th>)}</tr></thead>
-              <tbody>{MOUNT_DIAMS.map((d) => (
-                <tr key={d}><td><b>R{d}</b></td>{MOUNT_SERVICES.map((s) => <td key={s.id}>{rub(mountPrice(s.id, d, c.id))}</td>)}</tr>
-              ))}</tbody>
-            </table>
-          </div>
-        </section>
-      ))}
+      <MountCalc prices={p} />
+
+      <section className="section-tight">
+        <h2>Полный шиномонтаж</h2>
+        <p className="muted">Снятие и установка колеса, перебортовка, балансировка и мойка — цена за 1 колесо и за комплект из 4.</p>
+        <div className="table-scroll">
+          <table className="t num pr-main">
+            <thead>
+              <tr><th rowSpan={2}>Диаметр</th><th colSpan={2}>{car.title}</th><th colSpan={2}>{lp.title}</th></tr>
+              <tr><th>1 колесо</th><th>4 колеса</th><th>1 колесо</th><th>4 колеса</th></tr>
+            </thead>
+            <tbody>
+              {car.cols.map((c, i) => (
+                <tr key={c}>
+                  <td><b>{c}</b></td>
+                  <td>{rub(car.total1[i])}</td><td><b>{rub(car.total1[i] * 4)}</b></td>
+                  <td>{lp.total1[i] !== undefined ? rub(lp.total1[i]) : "—"}</td><td>{lp.total1[i] !== undefined ? <b>{rub(lp.total1[i] * 4)}</b> : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="small muted" style={{ marginTop: 8 }}>{car.note} {lp.note}</p>
+      </section>
+
+      <section className="section-tight">
+        <h2>Из чего складывается цена</h2>
+        {p.mount.map((t) => (
+          <details key={t.kind} className="faq">
+            <summary>{t.title} — по операциям, за 1 колесо</summary>
+            <div className="table-scroll">
+              <table className="t num">
+                <thead><tr><th>Операция</th>{t.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+                <tbody>
+                  {t.rows.map((r) => <tr key={r.id}><td>{r.name}</td>{r.cells.map((v, i) => <td key={i}>{v}</td>)}</tr>)}
+                  <tr><td><b>Итого за колесо</b></td>{t.total1.map((v, i) => <td key={i}><b>{v}</b></td>)}</tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        ))}
+      </section>
 
       <section className="section-tight grid-2">
         <div>
-          <h2>Что входит</h2>
-          <dl className="stack">{MOUNT_SERVICES.map((s) => <div key={s.id}><dt><b>{s.name}</b></dt><dd className="muted">{s.note}</dd></div>)}</dl>
+          <h2>Ремонт дисков</h2>
+          <h3 className="pr-sub">Правка литых дисков</h3>
+          <div className="pr-tiles">{p.rimsCast.cols.map((c, i) => <div key={c} className="pr-tile"><span className="small muted">{c}</span><b className="num">от {rub(p.rimsCast.from[i])}</b></div>)}</div>
+          <h3 className="pr-sub">Правка стальных дисков</h3>
+          <div className="pr-tiles"><div className="pr-tile"><span className="small muted">Любой диаметр</span><b className="num">от {rub(p.rimsSteelFrom)}</b></div></div>
         </div>
         <div>
-          <h2>Надбавки</h2>
-          <table className="t"><tbody>{MOUNT_SURCHARGES.map((x) => <tr key={x.name}><td>{x.name}</td><td className="num">+{x.pct}%</td></tr>)}</tbody></table>
-          <p className="small muted" style={{ marginTop: 8 }}>Шины купили у нас — монтаж можно добавить сразу в заказ. Цены демо, уточняются.</p>
+          <h2>Хранение шин</h2>
+          <p className="muted">{p.storage.note}{storagePoint && <> Адрес: <Link href={`/shinomontazh/${storagePoint.slug}/`}>{storagePoint.address}</Link>.</>}</p>
+          <table className="t num" style={{ marginTop: 12 }}>
+            <thead><tr><th></th>{p.storage.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+            <tbody>
+              <tr><td>Шины без дисков</td>{p.storage.noRims.map((v, i) => <td key={i}>{rub(v)}</td>)}</tr>
+              <tr><td>Колёса с дисками</td>{p.storage.withRims.map((v, i) => <td key={i}>{rub(v)}</td>)}</tr>
+            </tbody>
+          </table>
         </div>
+      </section>
+
+      <section className="section-tight">
+        <h2>Дополнительные работы</h2>
+        <ul className="pr-list">{p.extras.map((x) => <li key={x.name}><span>{x.name}</span><i aria-hidden="true" /><b className="num">{x.price} ₽</b></li>)}</ul>
+        <p className="small muted" style={{ marginTop: 12 }}>{p.footnote} Работаем ежедневно, машины обслуживаем в порядке живой очереди — <Link href="/tochki/">адреса точек</Link>.</p>
       </section>
 
       <JsonLd data={{
@@ -52,10 +103,10 @@ export default function MountPrices() {
         "@type": "OfferCatalog",
         name: "Цены на шиномонтаж",
         url: `${SITE.url}/shinomontazh/ceny/`,
-        itemListElement: MOUNT_SERVICES.map((s) => ({
+        itemListElement: p.mount.map((t) => ({
           "@type": "Offer",
-          itemOffered: { "@type": "Service", name: `${s.name}, 4 колеса` },
-          priceSpecification: { "@type": "PriceSpecification", minPrice: mountPrice(s.id, MOUNT_DIAMS[0]), maxPrice: mountPrice(s.id, MOUNT_DIAMS.at(-1)!, "suv"), priceCurrency: "RUB" },
+          itemOffered: { "@type": "Service", name: `Шиномонтаж: ${t.title.toLowerCase()}, 1 колесо` },
+          priceSpecification: { "@type": "PriceSpecification", minPrice: Math.min(...t.total1), maxPrice: Math.max(...t.total1), priceCurrency: "RUB" },
         })),
       }} />
     </div>

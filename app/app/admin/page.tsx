@@ -1,20 +1,19 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { bookingDays, getBookings, getOrders, getPoints } from "@/lib/store";
+import { getOrders, getPoints } from "@/lib/store";
 import { rub } from "@/lib/catalog";
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [points, bookings, orders] = await Promise.all([getPoints(), getBookings(), getOrders()]);
-  const today = bookingDays(1).days[0];
+  const [points, orders] = await Promise.all([getPoints(), getOrders()]);
   const newOrders = orders.filter((o) => o.status === "new");
   return (
     <>
       <h1>Сводка</h1>
       <div className="adm-stats">
         <div><span className="small muted">Новые заказы</span><b>{newOrders.length}</b></div>
-        <div><span className="small muted">Записи на сегодня</span><b>{bookings.filter((b) => b.date === today && b.status !== "cancelled").length}</b></div>
-        <div><span className="small muted">Новые записи</span><b>{bookings.filter((b) => b.status === "new").length}</b></div>
+        <div><span className="small muted">Заказов всего</span><b>{orders.length}</b></div>
+        <div><span className="small muted">С монтажом</span><b>{orders.filter((o) => o.withMounting).length}</b></div>
         <div><span className="small muted">Активных точек</span><b>{points.filter((p) => p.active).length}</b></div>
       </div>
       <h2>Последние заказы</h2>

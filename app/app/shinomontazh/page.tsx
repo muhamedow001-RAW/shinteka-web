@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { MOUNTING_PRICE, rub } from "@/lib/catalog";
-import { getActivePoints } from "@/lib/store";
+import PriceSetTable from "@/components/PriceSetTable";
+import { getActivePoints, getPrices } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "Шиномонтаж в СПб — цены и адреса",
@@ -18,7 +18,7 @@ const FAQ = [
 ];
 
 export default async function Shinomontazh() {
-  const points = await getActivePoints();
+  const [points, prices] = await Promise.all([getActivePoints(), getPrices()]);
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шиномонтаж" }]} />
@@ -29,13 +29,10 @@ export default async function Shinomontazh() {
       </section>
       <div className="grid-2">
         <div>
-          <h2>Цены</h2>
-          <table className="t num">
-            <thead><tr><th>Диаметр</th><th>Легковой, комплект</th><th>Кроссовер/SUV, комплект</th></tr></thead>
-            <tbody>{Object.entries(MOUNTING_PRICE).map(([d, p]) => <tr key={d}><td>R{d}</td><td>{rub(p)}</td><td>{rub(Math.round(p * 1.25 / 10) * 10)}</td></tr>)}</tbody>
-          </table>
-          <p className="small muted" style={{ marginTop: 8 }}>Низкий профиль и RunFlat — +20%. Цены демо, уточняются.</p>
-          <p style={{ marginTop: 8 }}><Link href="/shinomontazh/ceny/">Полный прайс: сборка колёс, переустановка, балансировка →</Link></p>
+          <h2>Цены за комплект</h2>
+          <p className="small muted">Полный шиномонтаж, 4 колеса.</p>
+          <PriceSetTable prices={prices} />
+          <p style={{ marginTop: 8 }}><Link href="/shinomontazh/ceny/">Калькулятор, цены по операциям, ремонт дисков, хранение →</Link></p>
         </div>
         <div>
           <h2>Точки</h2>
