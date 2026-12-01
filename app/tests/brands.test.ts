@@ -41,3 +41,21 @@ describe("страница бренда", () => {
     expect(normalizeBrandTexts([], ["ikon"])).toBeNull();
   });
 });
+
+describe("описания всех брендов рынка", async () => {
+  const { SEED_BRANDS, brandKey } = await import("@/lib/brands");
+  it("много брендов, у каждого слоган и текст без запрещённых слов", () => {
+    expect(Object.keys(SEED_BRANDS).length).toBeGreaterThanOrEqual(40);
+    for (const [k, t] of Object.entries(SEED_BRANDS)) {
+      expect(t.tagline.length, k).toBeGreaterThan(10);
+      expect(t.about.length, k).toBeGreaterThan(40);
+      expect(`${t.tagline} ${t.about}`, k).not.toMatch(/лучш|№\s?1|самы[йе]\s+(надёжн|качествен)|проверить|%/i);
+    }
+  });
+  it("имя бренда из фида находит описание", () => {
+    expect(brandKey("nokian-tyres", SEED_BRANDS)).toBe("nokian");
+    expect(brandKey("кама", SEED_BRANDS)).toBe("kama");
+    expect(brandKey("ikon-tyres", SEED_BRANDS)).toBe("ikon");
+    expect(brandKey("michelin", SEED_BRANDS)).toBe("michelin");
+  });
+});

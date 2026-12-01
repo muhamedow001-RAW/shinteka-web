@@ -8,7 +8,7 @@ import { BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, fil
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
 import { getActivePoints, getBrandTexts } from "@/lib/store";
-import { brandSummary } from "@/lib/brands";
+import { brandKey, brandSummary } from "@/lib/brands";
 import { ShMark } from "@/components/Logo";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string }> };
@@ -69,7 +69,7 @@ export default async function Listing(props: Props) {
   // страница бренда: бренд без размера и диаметра (сезон/шипы — вкладки бренда)
   const isBrand = !!f.brand && !f.width && !f.diameter;
   const bs = isBrand ? brandSummary(CATALOG, f.brand!) : null;
-  const bt = isBrand ? texts[f.brand!] : undefined;
+  const bt = isBrand ? texts[brandKey(f.brand!, texts)] : undefined;
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
   // «забрать сегодня на точке» и «есть комплект 4 шт» — параметры (noindex), не посадочные
   const tochka = points.some((p) => p.id === sp.tochka) ? sp.tochka : undefined;

@@ -1,12 +1,14 @@
 import { requireAdmin } from "@/lib/auth";
 import { BRANDS, CATALOG } from "@/lib/catalog";
-import { brandSummary } from "@/lib/brands";
+import { brandKey, brandSummary } from "@/lib/brands";
 import { getBrandTexts } from "@/lib/store";
 import BrandsForm from "./BrandsForm";
 
 export default async function AdminBrands() {
   await requireAdmin();
-  const texts = await getBrandTexts();
+  const all = await getBrandTexts();
+  // описания по умолчанию — под slug бренда из каталога (в фиде имя может быть «Nokian Tyres» и т. п.)
+  const texts = Object.fromEntries(BRANDS.map((b) => [b.slug, all[brandKey(b.slug, all)]]).filter(([, t]) => t));
   const brands = BRANDS.map((b) => ({ slug: b.slug, name: b.name, models: brandSummary(CATALOG, b.slug)?.models.length ?? 0 }));
   return (
     <>

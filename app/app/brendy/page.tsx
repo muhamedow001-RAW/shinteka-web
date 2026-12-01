@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { BRANDS, CATALOG, filterPath, rub } from "@/lib/catalog";
-import { brandSummary } from "@/lib/brands";
+import { brandKey, brandSummary } from "@/lib/brands";
 import { getBrandTexts } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
@@ -26,7 +26,7 @@ export default async function Brands() {
         {list.map((b) => (
           <Link key={b.slug} href={filterPath({ brand: b.slug })} className="brand-model">
             <b className="brand-index-name">{b.name}</b>
-            {texts[b.slug]?.tagline && <span className="small">{texts[b.slug].tagline}</span>}
+            {texts[brandKey(b.slug, texts)]?.tagline && <span className="small">{texts[brandKey(b.slug, texts)].tagline}</span>}
             <span className="small muted">{b.models.length} моделей · {b.sizes.length} размеров{b.countries.length ? ` · ${b.countries.join(", ")}` : ""}</span>
             <span className="num">от {rub(b.min)}</span>
           </Link>

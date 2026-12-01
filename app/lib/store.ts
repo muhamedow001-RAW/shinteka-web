@@ -109,7 +109,8 @@ export const getDelivery = () => read<Delivery>("delivery.json", SEED_DELIVERY);
 export const saveDelivery = (d: Delivery) => write("delivery.json", d);
 export const getHome = () => read<HomeBlock[]>("home.json", SEED_HOME);
 export const saveHome = (b: HomeBlock[]) => write("home.json", b);
-export const getBrandTexts = () => read<BrandTexts>("brands.json", SEED_BRANDS);
+/** Сохранённое в админке важнее описаний по умолчанию; новые бренды из SEED_BRANDS подхватываются сами */
+export const getBrandTexts = async (): Promise<BrandTexts> => ({ ...SEED_BRANDS, ...(await read<BrandTexts>("brands.json", {})) });
 export const saveBrandTexts = (b: BrandTexts) => write("brands.json", b);
 export const getIntegrations = async (): Promise<Integrations> => ({ ...EMPTY_INTEGRATIONS, ...(await read<Partial<Integrations>>("integrations.json", {})) });
 export const saveIntegrations = (i: Integrations) => write("integrations.json", i);
