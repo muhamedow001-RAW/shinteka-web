@@ -52,3 +52,19 @@ test.describe("телефон 375px", () => {
     await noHorizontalScroll(page);
   });
 });
+
+test("страница бренда: описание из каталога, модели, поиск только по бренду; все бренды", async ({ page }) => {
+  await page.goto("/shiny/ikon/");
+  await expect(page.locator("h1")).toHaveText("Шины Ikon в Санкт-Петербурге");
+  await expect(page.getByRole("heading", { name: "Модели Ikon" })).toBeVisible();
+  await expect(page.locator(".brand-card")).toContainText("Моделей");
+  await page.locator("form.picker #ps").selectOption("zimnie");
+  await page.locator("form.picker").getByRole("button", { name: "Подобрать" }).click();
+  await expect(page).toHaveURL(/\/shiny\/zimnie\/ikon\/205-55-r16\/$/);
+  await expect(page.locator("article.tc").first()).toContainText("Ikon");
+
+  await page.goto("/brendy/");
+  await expect(page.locator("h1")).toHaveText("Бренды шин");
+  await page.locator(".brand-index a", { hasText: "Cordiant" }).click();
+  await expect(page).toHaveURL(/\/shiny\/cordiant\/$/);
+});

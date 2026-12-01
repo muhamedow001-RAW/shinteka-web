@@ -6,7 +6,8 @@ const WIDTHS = [155, 165, 175, 185, 195, 205, 215, 225, 235, 245, 255, 265, 275]
 const PROFILES = [35, 40, 45, 50, 55, 60, 65, 70, 75];
 const DIAMS = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 
-export default function SizePicker({ initial }: { initial?: { width?: number; profile?: number; diameter?: number; season?: string } }) {
+/** brand — поиск только по бренду (страница бренда): /shiny/<сезон>/<бренд>/<размер>/ */
+export default function SizePicker({ initial, brand }: { initial?: { width?: number; profile?: number; diameter?: number; season?: string }; brand?: string }) {
   const router = useRouter();
   const [w, setW] = useState(String(initial?.width ?? 205));
   const [p, setP] = useState(String(initial?.profile ?? 55));
@@ -17,7 +18,7 @@ export default function SizePicker({ initial }: { initial?: { width?: number; pr
       className="picker"
       onSubmit={(e) => {
         e.preventDefault();
-        const parts = [s, `${w}-${p}-r${d}`].filter(Boolean);
+        const parts = [s, brand, `${w}-${p}-r${d}`].filter(Boolean);
         router.push(`/shiny/${parts.join("/")}/`);
       }}
     >

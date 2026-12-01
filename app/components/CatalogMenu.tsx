@@ -60,7 +60,7 @@ export default function CatalogMenu({ data }: { data: MenuData }) {
             <Col title="Сезон" items={data.seasons} />
             <Col title="Диаметр" items={data.diameters} chips />
             <Col title="Популярные размеры" items={data.sizes} />
-            <Col title="Бренды" items={data.brands} />
+            <Col title="Бренды" items={[...data.brands, { href: "/brendy/", label: "Все бренды →" }]} />
           </div>
           <div className="mm-extra">{data.extra.map((x) => <Link key={x.href} href={x.href}>{x.label}</Link>)}</div>
         </div>

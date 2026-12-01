@@ -3,7 +3,7 @@ import Link from "next/link";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import YandexMap from "@/components/YandexMap";
-import { CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, pointQty, sizeLabel, type Filter } from "@/lib/catalog";
+import { BRANDS, CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, pointQty, sizeLabel, type Filter } from "@/lib/catalog";
 import { getActivePoints, getDelivery, getHome, getPrices } from "@/lib/store";
 import { setFull } from "@/lib/prices";
 import { ShMark } from "@/components/Logo";
@@ -64,7 +64,7 @@ export default async function Home() {
           <section className="wrap section-tight">
             <div className="cat-tiles">
               {CATEGORIES.map(({ f, label }) => (
-                <Link key={label} href={filterPath(f)} className="cat-tile"><b>{label}</b><span className="muted">{applyFilter(f).length} моделей</span></Link>
+                <Link key={label} href={filterPath(f)} className="cat-tile"><b>{label}</b><span className="muted">{new Set(applyFilter(f).map((t) => `${t.brand} ${t.model}`)).size} моделей · {applyFilter(f).length} позиций</span></Link>
               ))}
             </div>
           </section>
@@ -92,6 +92,18 @@ export default async function Home() {
             <div className="row">{SIZES_LIST.filter((s) => applyFilter({ season: "winter", width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).map((s) => <Link key={s.slug} className="chip" href={`/shiny/zimnie/${s.slug}/`}>{sizeLabel(s)}</Link>)}</div>
             {b.text && <h3 style={{ marginTop: 24 }}>{b.text}</h3>}
             <div className="row" style={{ marginTop: 12 }}>{DIAMETERS.filter((d) => applyFilter({ season: "winter", diameter: d }).length >= MIN_LANDING).map((d) => <Link key={d} className="chip" href={filterPath({ season: "winter", diameter: d })}>Зимние R{d}</Link>)}</div>
+          </section>
+        );
+      case "brands":
+        return (
+          <section className="wrap section-tight">
+            <div className="row" style={{ justifyContent: "space-between", marginBottom: 16 }}>
+              <h2 style={{ margin: 0 }}>{b.title}</h2>
+              <Link href="/brendy/">Все бренды →</Link>
+            </div>
+            <div className="brand-row">
+              {BRANDS.map((x) => <Link key={x.slug} href={filterPath({ brand: x.slug })}><b>{x.name}</b><span className="small muted">{applyFilter({ brand: x.slug }).length} шин</span></Link>)}
+            </div>
           </section>
         );
       case "mount":

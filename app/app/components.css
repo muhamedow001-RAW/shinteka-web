@@ -168,3 +168,24 @@
 .panel { box-shadow: var(--shadow-1); }
 .hero-card .picker { grid-template-columns: repeat(4, minmax(0, 1fr)); } .hero-card .picker .btn { grid-column: 1 / -1; }
 @media (max-width: 900px) { .hero-card .picker { grid-template-columns: 1fr 1fr; } }
+
+/* ── Страница бренда ── */
+.brand-hero { display: grid; grid-template-columns: 1fr 340px; gap: var(--s-5); align-items: start; }
+.brand-about { max-width: 720px; margin-top: var(--s-3); color: var(--c-ink); }
+.brand-card { border-radius: var(--r-lg); padding: var(--s-5); color: #fff; background: radial-gradient(300px 160px at 15% 0%, #3A4754, transparent 70%), linear-gradient(160deg, #243039, #121920); box-shadow: 0 16px 40px rgba(31,41,51,.25); }
+.brand-name { display: flex; align-items: center; gap: 10px; font: 700 24px/1.2 var(--font); margin-bottom: var(--s-4); }
+.brand-card dl { display: grid; gap: 10px; }
+.brand-card dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.08); padding-bottom: 8px; font: var(--t-small); }
+.brand-card dt { color: #9AA5B1; }
+.brand-card dd { text-align: right; }
+.brand-models { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s-3); }
+.brand-model { display: grid; gap: 4px; padding: var(--s-4); border: 1px solid #E6E9ED; border-radius: var(--r-md); background: #fff; text-decoration: none; color: var(--c-ink); box-shadow: var(--shadow-1); transition: transform .15s, box-shadow .15s; }
+.brand-model:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+.brand-model .num { font-weight: 700; }
+@media (max-width: 900px) { .brand-hero { grid-template-columns: 1fr; } }
+
+.brand-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-3); }
+.brand-row a { display: grid; justify-items: center; gap: 2px; padding: var(--s-4) var(--s-3); border: 1px solid #E6E9ED; border-radius: var(--r-md); background: linear-gradient(180deg, #fff, #F4F6F8); text-decoration: none; color: var(--c-ink); box-shadow: var(--shadow-1); transition: transform .15s, box-shadow .15s; }
+.brand-row a:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+.brand-row b { font: 700 18px/1.2 var(--font); letter-spacing: .02em; }
+.brand-index-name { font: 700 22px/1.2 var(--font); }

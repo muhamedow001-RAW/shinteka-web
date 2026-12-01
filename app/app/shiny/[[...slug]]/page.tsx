@@ -4,10 +4,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { BRANDS, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
+import { BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
-import { getActivePoints } from "@/lib/store";
+import { getActivePoints, getBrandTexts } from "@/lib/store";
+import { brandSummary } from "@/lib/brands";
+import { ShMark } from "@/components/Logo";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string }> };
 
@@ -30,13 +32,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
   const sizeAlt = f.width ? ` (${f.width} ${f.profile} ${f.diameter})` : "";
   return {
-    title: `${title} купить в СПб${min ? ` — от ${rub(min)}, ${items.length} ${plural(items.length, "модель", "модели", "моделей")}` : ""}`,
-    description: `${title}${sizeAlt} в Санкт-Петербурге: ${items.length} моделей${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
+    title: `${title} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : ""}`,
+    description: `${title}${sizeAlt} в Санкт-Петербурге: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
     alternates: { canonical },
     // фильтры с параметрами и тонкие посадочные не индексируем
     robots: sp.sort || sp.tochka || sp.komplekt || items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
   };
 }
+
+/** Число разных моделей (одна модель в нескольких размерах — одна) */
+const modelsCount = (items: Tire[]) => new Set(items.map((t) => `${t.brand} ${t.model}`)).size;
 
 /** Текущий месяц по Москве (0–11) */
 const monthMsk = () => new Date(Date.now() + 3 * 3600e3).getUTCMonth();
@@ -60,7 +65,11 @@ function sortItems(items: Tire[], sort?: string, month = 0) {
 export default async function Listing(props: Props) {
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
-  const points = await getActivePoints();
+  const [points, texts] = await Promise.all([getActivePoints(), getBrandTexts()]);
+  // страница бренда: бренд без размера и диаметра (сезон/шипы — вкладки бренда)
+  const isBrand = !!f.brand && !f.width && !f.diameter;
+  const bs = isBrand ? brandSummary(CATALOG, f.brand!) : null;
+  const bt = isBrand ? texts[f.brand!] : undefined;
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
   // «забрать сегодня на точке» и «есть комплект 4 шт» — параметры (noindex), не посадочные
   const tochka = points.some((p) => p.id === sp.tochka) ? sp.tochka : undefined;
@@ -98,11 +107,32 @@ export default async function Listing(props: Props) {
   return (
     <div className="wrap">
       <Crumbs items={crumbs} />
-      <section className="section-tight">
-        <h1>{title} в Санкт-Петербурге</h1>
-        <p className="lead">{items.length ? `${items.length} моделей от ${rub(min)} за шт. ` : "Сейчас нет в наличии. "}Год производства указан на каждой шине, монтаж — на точках в СПб и Янино.</p>
-      </section>
-      <SizePicker initial={{ width: f.width, profile: f.profile, diameter: f.diameter, season: f.season ? SEASON_NAME[f.season].slug : "" }} />
+      {bs ? (
+        <section className="section-tight brand-hero">
+          <div>
+            <h1>{title} в Санкт-Петербурге</h1>
+            {bt?.tagline && <p className="lead">{bt.tagline}</p>}
+            {bt?.about ? bt.about.split(/\n{2,}/).map((p, i) => <p key={i} className="brand-about">{p}</p>)
+              : <p className="lead">{bs.models.length} {plural(bs.models.length, "модель", "модели", "моделей")} {bs.name} в наличии, {bs.count} {plural(bs.count, "позиция", "позиции", "позиций")} — от {rub(bs.min)} за шт. Монтаж в день покупки на наших точках.</p>}
+          </div>
+          <div className="brand-card" aria-label={`${bs.name} в цифрах`}>
+            <div className="brand-name"><span className="logo-sh"><ShMark size={18} /></span>{bs.name}</div>
+            <dl>
+              <div><dt>Моделей</dt><dd className="num">{bs.models.length}</dd></div>
+              <div><dt>Цены за шт.</dt><dd className="num">{rub(bs.min)} – {rub(bs.max)}</dd></div>
+              {bs.countries.length > 0 && <div><dt>Производство</dt><dd>{bs.countries.join(", ")}</dd></div>}
+              <div><dt>Сезоны</dt><dd>{[bs.seasons.winter && `зимние ${bs.seasons.winter}`, bs.seasons.summer && `летние ${bs.seasons.summer}`, bs.seasons.allseason && `всесезонные ${bs.seasons.allseason}`].filter(Boolean).join(" · ")}</dd></div>
+            </dl>
+          </div>
+        </section>
+      ) : (
+        <section className="section-tight">
+          <h1>{title} в Санкт-Петербурге</h1>
+          <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : "Сейчас нет в наличии. "}Год производства указан на каждой шине, монтаж — на точках в СПб и Янино.</p>
+        </section>
+      )}
+      {bs && <p className="small muted" style={{ marginBottom: 8 }}>Поиск только среди шин {bs.name}:</p>}
+      <SizePicker brand={f.brand} initial={{ width: f.width, profile: f.profile, diameter: f.diameter, season: f.season ? SEASON_NAME[f.season].slug : "" }} />
       <div className="row" style={{ marginTop: 16 }}>
         {chip("Все сезоны", { ...base, season: undefined, studded: undefined }, !f.season)}
         {chip("Зимние", { ...base, season: "winter" }, f.season === "winter" && f.studded === undefined)}
@@ -134,13 +164,40 @@ export default async function Listing(props: Props) {
         <div className="grid-4">{list.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
       ) : (
         <div className="panel row" style={{ gap: 24 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/owl-empty.svg" alt="" width={96} height={96} />
+          <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
           <div>
             <h3>{items.length ? "С такими условиями шин нет" : "Таких шин сейчас нет"}</h3>
             <p className="muted">Позвоните — подскажем по наличию: <a href={SITE.phoneHref}>{SITE.phone}</a>. Или посмотрите <Link href="/shiny/">весь каталог</Link>.</p>
           </div>
         </div>
+      )}
+
+      {bs && (
+        <>
+          <section className="section-tight">
+            <h2>Модели {bs.name}</h2>
+            <div className="brand-models">
+              {bs.models.map((m) => (
+                <Link key={m.model} href={`/shina/${m.cheapest}/`} className="brand-model">
+                  <b>{bs.name} {m.model}</b>
+                  <span className="small muted">{SEASON_NAME[m.season].many.toLowerCase()}{m.season === "winter" ? (m.studded ? " · шипы" : " · липучка") : ""} · {m.count} {plural(m.count, "размер", "размера", "размеров")}</span>
+                  <span className="num">от {rub(m.min)}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+          <section className="section-tight">
+            <h2>Размеры шин {bs.name}</h2>
+            <div className="row">{bs.sizes.map((z) => <Link key={sizeLabel(z)} className="chip" href={filterPath({ brand: f.brand, width: z.width, profile: z.profile, diameter: z.diameter })}>{bs.name} {sizeLabel(z)}</Link>)}</div>
+          </section>
+          <section className="section-tight prose">
+            <h2>Вопросы о шинах {bs.name}</h2>
+            {bs.countries.length > 0 && <details className="faq"><summary>Где производят шины {bs.name}, которые вы продаёте?</summary><p>Страна производства указана в карточке каждой шины. Сейчас в наличии шины {bs.name} производства: {bs.countries.join(", ")}.</p></details>}
+            <details className="faq"><summary>Сколько стоит купить {bs.name} с установкой?</summary><p>Шины — от {rub(bs.min)} за штуку. Монтаж комплекта считается по диаметру — <Link href="/shinomontazh/ceny/">цены на шиномонтаж</Link>; итог «шины + монтаж» видно в корзине до заказа.</p></details>
+            <details className="faq"><summary>Какого года будут шины {bs.name}?</summary><p>Год производства (DOT) указан в карточке каждой шины — до заказа.</p></details>
+            <details className="faq"><summary>Как выбрать модель {bs.name}?</summary><p>Выберите сезон вкладками выше и размер в поиске — останутся только подходящие шины {bs.name}. Сомневаетесь — позвоните: <a href={SITE.phoneHref}>{SITE.phone}</a>.</p></details>
+          </section>
+        </>
       )}
 
       {near.length > 0 && (

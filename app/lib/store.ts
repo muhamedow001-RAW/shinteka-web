@@ -6,6 +6,7 @@ import type { Booking, Order, Point } from "./types";
 import { SEED_PRICES, type Prices } from "./prices";
 import { SEED_DELIVERY, type Delivery } from "./delivery";
 import { SEED_HOME, type HomeBlock } from "./home";
+import { SEED_BRANDS, type BrandTexts } from "./brands";
 
 // Прототип: хранение в JSON-файлах app/data/*.json. На запуске — база (Postgres) + синхронизация с Tires Sync.
 const DIR = path.join(process.cwd(), "data");
@@ -107,6 +108,8 @@ export const getDelivery = () => read<Delivery>("delivery.json", SEED_DELIVERY);
 export const saveDelivery = (d: Delivery) => write("delivery.json", d);
 export const getHome = () => read<HomeBlock[]>("home.json", SEED_HOME);
 export const saveHome = (b: HomeBlock[]) => write("home.json", b);
+export const getBrandTexts = () => read<BrandTexts>("brands.json", SEED_BRANDS);
+export const saveBrandTexts = (b: BrandTexts) => write("brands.json", b);
 
 export const getBookings = () => read<Booking[]>("bookings.json", []);
 export const saveBookings = (b: Booking[]) => write("bookings.json", b);

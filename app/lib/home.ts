@@ -3,7 +3,7 @@
  * хранятся в data/home.json. Здесь — без доступа к файлам (типы, сид, проверка).
  */
 
-export type BlockType = "hero" | "categories" | "usp" | "hits" | "sizes" | "mount" | "advice" | "text";
+export type BlockType = "hero" | "categories" | "usp" | "hits" | "sizes" | "brands" | "mount" | "advice" | "text";
 
 export interface HomeLink { label: string; href: string }
 export interface HomeItem { title: string; text: string }
@@ -25,6 +25,7 @@ export const BLOCKS: Record<BlockType, { name: string; title: boolean; text: boo
   usp: { name: "Преимущества", title: false, text: false, items: true },
   hits: { name: "Товары в наличии", title: true, text: false, link: true },
   sizes: { name: "Популярные размеры", title: true, text: true },
+  brands: { name: "Бренды (ряд со ссылками на страницы брендов)", title: true, text: false },
   mount: { name: "Шиномонтаж: цены и карта точек", title: true, text: true },
   advice: { name: "Совет мастера", title: true, text: true, link: true },
   text: { name: "Текст с кнопкой", title: true, text: true, link: true, many: true },
@@ -44,6 +45,7 @@ export const SEED_HOME: HomeBlock[] = [
   },
   { id: "hits", type: "hits", visible: true, title: "Зимние шины в наличии", text: "", link: { label: "Все зимние шины →", href: "/shiny/zimnie/" } },
   { id: "sizes", type: "sizes", visible: true, title: "Популярные размеры зимних шин", text: "Зимние шины по диаметру" },
+  { id: "brands", type: "brands", visible: true, title: "Бренды", text: "" },
   { id: "mount", type: "mount", visible: true, title: "Шиномонтаж на наших точках", text: "Полный шиномонтаж комплекта из 4 колёс. Со своими шинами — та же цена." },
   {
     id: "advice", type: "advice", visible: true, title: "Совет мастера",
