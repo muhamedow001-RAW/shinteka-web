@@ -1,5 +1,5 @@
+import { ShMark } from "@/components/Logo";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { SIZES_LIST, filterPath, sizeLabel } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
@@ -14,7 +14,7 @@ export default function NotFound() {
   return (
     <div className="wrap section">
       <div className="advice">
-        <Image src="/brand/owl.svg" alt="" width={120} height={120} />
+        <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
         <div>
           <h1>Такой страницы нет</h1>
           <p className="muted" style={{ marginTop: 8 }}>Возможно, ссылка устарела или в адресе опечатка. Найдите шины по размеру — он написан на боковине, например 205/55 R16.</p>

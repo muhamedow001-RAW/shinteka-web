@@ -39,5 +39,19 @@ export function templateArticle(topic: Topic, paths: Map<string, string>): Agent
   const links = (wanted.length >= 2 ? wanted : ["/shiny/", "/shinomontazh/", "/tochki/"]).map((href) => ({ href, label: paths.get(href) ?? href }));
   const title = `${K}: что важно знать водителю в СПб`.slice(0, 70);
   const description = `${K} — основные правила, требования закона и практические советы для водителей Петербурга и Ленобласти. Шаблон для проверки конвейера.`.slice(0, 160);
-  return { slug: topic.slug, title, h1: `${K}: что важно знать водителю в Петербурге`, description, keywords: [k], blocks, relatedLinks: links };
+  const isQ = topic.section === "voprosy";
+  return {
+    slug: topic.slug,
+    section: topic.section,
+    ...(topic.category ? { category: topic.category } : {}),
+    title,
+    h1: isQ ? topic.title : `${K}: что важно знать водителю в Петербурге`,
+    description,
+    keywords: [k],
+    blocks,
+    relatedLinks: links,
+    answer: `${K} — коротко: сверьтесь с инструкцией к автомобилю и требованиями техрегламента, а подробности и источники — ниже. Это шаблонный ответ для проверки конвейера.`,
+    sources: [{ title: "ТР ТС 018/2011 «О безопасности колёсных транспортных средств», приложение 8" }],
+    shop: { label: "Подобрать шины", season: "winter" },
+  };
 }

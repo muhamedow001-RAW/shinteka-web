@@ -1,0 +1,120 @@
+import Link from "next/link";
+import JsonLd, { Crumbs } from "@/components/JsonLd";
+import TireCard from "@/components/TireCard";
+import Blocks, { faqItems } from "@/app/sovety/Blocks";
+import s from "@/app/sovety/sovety.module.css";
+import { applyFilter, filterPath, pointQty } from "@/lib/catalog";
+import { CATEGORIES, SECTIONS, articlePath, sectionOf, type Article } from "@/lib/content";
+import { getActivePoints } from "@/lib/store";
+import { SITE } from "@/lib/site";
+
+const dateRu = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" });
+
+/**
+ * Страница материала для всех рубрик. Под быстрые ответы Алисы и Google:
+ * вопрос — в H1, короткий прямой ответ — первым абзацем (и в разметке Answer / speakable),
+ * дальше подробности, источники, дата проверки, переход к покупке.
+ */
+export default async function ArticleView({ a }: { a: Article }) {
+  const sec = sectionOf(a);
+  const meta = SECTIONS[sec];
+  const url = `${SITE.url}${articlePath(a)}`;
+  const faq = faqItems(a.blocks);
+  const points = await getActivePoints();
+  const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
+  // подборка шин: по фильтру статьи, в наличии, дешёвые сверху
+  const { label: shopLabel, ...shopFilter } = a.shop ?? { label: "" };
+  const shop = a.shop ? applyFilter(shopFilter).filter((t) => pointQty(t) > 0).sort((x, y) => x.price - y.price).slice(0, 4) : [];
+  const updated = a.updatedAt ?? a.publishedAt ?? a.createdAt;
+  const org = { "@type": "Organization", name: SITE.name, url: SITE.url };
+
+  return (
+    <div className="wrap">
+      <Crumbs items={[{ name: meta.name, href: meta.path }, ...(a.category ? [{ name: CATEGORIES[a.category], href: `${meta.path}#${a.category}` }] : []), { name: a.h1 }]} />
+      <article className={s.article}>
+        <h1>{a.h1}</h1>
+        <p className={s.meta}>
+          {meta.one}{a.category ? ` · ${CATEGORIES[a.category]}` : ""} · {a.publishedAt ? dateRu(a.publishedAt) : ""}
+          {a.updatedAt && a.updatedAt !== a.publishedAt ? ` · обновлено ${dateRu(a.updatedAt)}` : ""}
+        </p>
+        {a.answer && (
+          <div className="qa-answer" role="note" aria-label="Короткий ответ">
+            <b>Коротко</b>
+            <p>{a.answer}</p>
+          </div>
+        )}
+        <Blocks blocks={a.blocks} />
+
+        {shop.length > 0 && (
+          <section className="qa-shop" aria-label="Подобрать шины">
+            <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
+              <h2>{shopLabel || "Подобрать шины"}</h2>
+              <Link href={filterPath(shopFilter)}>Все варианты →</Link>
+            </div>
+            <div className="grid-4">{shop.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
+          </section>
+        )}
+
+        {a.sources && a.sources.length > 0 && (
+          <section className="qa-sources" aria-label="Источники">
+            <h2>Источники</h2>
+            <ol>
+              {a.sources.map((x) => <li key={x.title}>{x.url ? <a href={x.url} rel="noopener nofollow" target="_blank">{x.title}</a> : x.title}</li>)}
+            </ol>
+          </section>
+        )}
+        <p className="qa-checked small muted">Факты проверены по источникам{updated ? ` ${dateRu(updated)}` : ""}. <Link href="/redakciya/">Как мы готовим и проверяем материалы</Link>.</p>
+
+        {a.relatedLinks.length > 0 && (
+          <nav className={s.related} aria-label="Читайте также">
+            <h2>Подобрать шины и монтаж</h2>
+            <ul>{a.relatedLinks.map((l) => <li key={l.href}><Link href={l.href}>{l.label} →</Link></li>)}</ul>
+          </nav>
+        )}
+      </article>
+
+      {sec === "voprosy" && a.answer ? (
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@type": "QAPage",
+          url,
+          inLanguage: "ru",
+          speakable: { "@type": "SpeakableSpecification", cssSelector: [".qa-answer p"] },
+          mainEntity: {
+            "@type": "Question",
+            name: a.h1,
+            text: a.h1,
+            answerCount: 1,
+            datePublished: a.publishedAt ?? a.createdAt,
+            author: org,
+            acceptedAnswer: { "@type": "Answer", text: a.answer, url, datePublished: a.publishedAt ?? a.createdAt, author: org, upvoteCount: 0 },
+          },
+        }} />
+      ) : (
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@type": sec === "blog" ? "BlogPosting" : "Article",
+          headline: a.h1,
+          description: a.description,
+          inLanguage: "ru",
+          mainEntityOfPage: url,
+          url,
+          datePublished: a.publishedAt ?? a.createdAt,
+          dateModified: updated,
+          image: `${SITE.url}/brand/icon.svg`,
+          author: org,
+          publisher: { ...org, logo: { "@type": "ImageObject", url: `${SITE.url}/brand/icon.svg` } },
+          ...(a.answer ? { abstract: a.answer, speakable: { "@type": "SpeakableSpecification", cssSelector: [".qa-answer p"] } } : {}),
+          ...(a.sources?.length ? { citation: a.sources.map((x) => (x.url ? { "@type": "CreativeWork", name: x.title, url: x.url } : x.title)) } : {}),
+        }} />
+      )}
+      {faq.length > 0 && (
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        }} />
+      )}
+    </div>
+  );
+}

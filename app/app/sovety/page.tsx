@@ -1,7 +1,6 @@
 // обновление раз в минуту: статьи агента появляются без пересборки
 export const revalidate = 60;
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
@@ -24,7 +23,6 @@ export default async function SovetyPage() {
           <h1>Советы по шинам</h1>
           <p className="lead">Коротко и по делу: как выбрать шины под петербургскую зиму, читать маркировку и не попасть в очередь на шиномонтаж.</p>
         </div>
-        <Image src="/brand/owl.svg" alt="" width={96} height={96} />
       </div>
       <div className={s.list} style={{ paddingBottom: 0 }}>
         <article className={s.card}>

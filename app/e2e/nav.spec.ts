@@ -77,3 +77,24 @@ test("без настроек в админке счётчиков на сайт
   const adm = await page.request.get("/admin/vhod/");
   expect(adm.headers()["x-frame-options"]).toBe("DENY");
 });
+
+test("вопросы и ответы: короткий ответ, разметка QAPage, источники, подборка шин; блог; редакция", async ({ page }) => {
+  await page.goto("/voprosy/");
+  await expect(page.locator("h1")).toHaveText("Вопросы и ответы");
+  await page.locator(".qa-item", { hasText: "Какая минимальная глубина протектора" }).click();
+  await expect(page).toHaveURL(/\/voprosy\/minimalnaya-glubina-protektora\/$/);
+  await expect(page.locator(".qa-answer")).toContainText("1,6 мм");
+  const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t)["@type"]);
+  expect(types).toContain("QAPage");
+  expect(await page.locator(".qa-sources li").count()).toBeGreaterThan(0);
+  expect(await page.locator(".qa-shop article.tc").count()).toBeGreaterThan(0);
+
+  await page.goto("/blog/");
+  await page.locator(".blog-card").first().click();
+  await expect(page).toHaveURL(/\/blog\/[a-z0-9-]+\/$/);
+  expect((await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t)["@type"])).toContain("BlogPosting");
+
+  expect((await page.goto("/sovety/minimalnaya-glubina-protektora/"))?.status()).toBe(404);
+  await page.goto("/redakciya/");
+  await expect(page.locator("h1")).toHaveText("Как мы готовим и проверяем материалы");
+});

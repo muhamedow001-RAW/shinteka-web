@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { STATUS_LABEL, getArticle } from "@/lib/content";
+import { STATUS_LABEL, getArticle, articlePath } from "@/lib/content";
 import Blocks from "@/app/sovety/Blocks";
 import { approveAction, rejectAction, unpublishAction } from "../actions";
 import s from "../stati.module.css";
@@ -42,7 +42,7 @@ async function ArticleCard({ params, searchParams }: Props) {
         <div className="row">
           <span className={`${s.status} ${s[a.status] ?? ""}`}>{STATUS_LABEL[a.status]}</span>
           <span className="small muted">{a.author === "agent" ? "SEO-агент" : "Человек"} · /sovety/{a.slug}/</span>
-          {isPublished && <Link className="small" href={`/sovety/${a.slug}/`}>Открыть на сайте →</Link>}
+          {isPublished && <Link className="small" href={articlePath(a)}>Открыть на сайте →</Link>}
         </div>
         <h1>{a.h1}</h1>
         {a.reviewNote && <p className="small muted">Комментарий: {a.reviewNote}</p>}

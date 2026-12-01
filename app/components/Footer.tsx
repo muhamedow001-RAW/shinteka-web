@@ -33,7 +33,11 @@ export default async function Footer() {
           <ul>
             <li><Link href="/dostavka/">Доставка и оплата</Link></li>
             <li><Link href="/garantiya/">Гарантия и возврат</Link></li>
+            <li><Link href="/voprosy/">Вопросы и ответы</Link></li>
+            <li><Link href="/blog/">Блог</Link></li>
             <li><Link href="/sovety/">Советы</Link></li>
+            <li><Link href="/brendy/">Бренды шин</Link></li>
+            <li><Link href="/redakciya/">Как мы проверяем материалы</Link></li>
             <li><Link href="/o-nas/">О нас</Link></li>
             <li><Link href="/kontakty/">Контакты</Link></li>
           </ul>

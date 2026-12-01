@@ -11,6 +11,7 @@ export const APP_ROOT = path.resolve(AGENT_ROOT, "../app");
 process.env.SHINTEKA_CONTENT_DIR ??= path.join(APP_ROOT, "content");
 
 export {
+  articlePath,
   blocksText,
   canAutopublish,
   getSettings,
@@ -24,4 +25,7 @@ export {
   type Block,
   type Check,
 } from "../../app/lib/content.ts";
-export { BRANDS, MOUNTING_PRICE, SIZES_LIST } from "../../app/lib/catalog.ts";
+export { BRANDS, SIZES_LIST } from "../../app/lib/catalog.ts";
+import { SEED_PRICES, setFull } from "../../app/lib/prices.ts";
+/** Полный шиномонтаж комплекта (4 колеса, легковой) по диаметру — из прайса владельца */
+export const MOUNTING_PRICE: Record<number, number> = Object.fromEntries([13, 14, 15, 16, 17, 18, 19, 20, 21, 22].map((d) => [d, setFull(SEED_PRICES, "car", d)]));

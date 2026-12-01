@@ -13,8 +13,14 @@ export const TopicSchema = z.object({
   priority: z.number().int().min(1).max(3).default(2),
   links: z.array(z.string()).default([]),
   source: z.enum(["plan", "queries"]).default("plan"),
+  /** рубрика: советы (гайд), вопросы-ответы, блог */
+  section: z.enum(["sovety", "voprosy", "blog"]).default("sovety"),
+  category: z.enum(["shiny", "diski", "shinomontazh"]).optional(),
 });
 export type Topic = z.infer<typeof TopicSchema>;
+
+/** Запрос-вопрос → рубрика «Вопросы и ответы» (под быстрые ответы Алисы и Google) */
+export const QUESTION_RE = /^(как|когда|можно|нужно|нужна|нужен|сколько|что|почему|зачем|какая|какие|какой|чем|где|ли)\s|\?\s*$/iu;
 
 export function loadPlan(file = path.join(AGENT_ROOT, "topics.json")): Topic[] {
   const raw = JSON.parse(readFileSync(file, "utf8")) as { topics: unknown[] };
@@ -74,11 +80,11 @@ export function topicsFromQueries(rows: QueryRow[], existing: Article[]): Topic[
     .filter((r) => !existing.some((a) => keyInText(r.query, `${a.h1} ${a.keywords.join(" ")}`)))
     .sort((a, b) => b.impressions - a.impressions)
     .slice(0, 20)
-    .map((r) => TopicSchema.parse({ slug: translit(r.query), keyword: r.query, title: r.query, angle: `запрос из выгрузки: ${r.impressions} показов, позиция ${r.position || "нет"}`, priority: 1, source: "queries" }));
+    .map((r) => TopicSchema.parse({ slug: translit(r.query), keyword: r.query, title: r.query, angle: `запрос из выгрузки: ${r.impressions} показов, позиция ${r.position || "нет"}`, priority: 1, source: "queries", section: QUESTION_RE.test(r.query) ? "voprosy" : "sovety" }));
 }
 
 /** Следующие n тем: сначала запросы из выгрузки, потом план по приоритету. Без дублей уже существующих статей (любой статус). */
-export function pickTopics(n: number, existing: Article[], plan = loadPlan(), queries = loadQueries()): Topic[] {
+export function pickTopics(n: number, existing: Article[], plan = loadPlan(), queries = loadQueries(), section?: Topic["section"]): Topic[] {
   const taken = new Set(existing.map((a) => a.slug));
   const covered = (t: Topic) =>
     taken.has(t.slug) || existing.some((a) => a.keywords.some((k) => k.toLowerCase() === t.keyword.toLowerCase()));
@@ -86,6 +92,7 @@ export function pickTopics(n: number, existing: Article[], plan = loadPlan(), qu
   const out: Topic[] = [];
   for (const t of pool) {
     if (out.length >= n) break;
+    if (section && t.section !== section) continue;
     if (covered(t) || out.some((o) => o.slug === t.slug)) continue;
     out.push(t);
   }

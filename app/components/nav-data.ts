@@ -35,6 +35,8 @@ export function menuData(): MenuData {
     mobile: [
       { href: "/shinomontazh/", label: "Шиномонтаж" },
       { href: "/tochki/", label: "Точки на карте" },
+      { href: "/voprosy/", label: "Вопросы и ответы" },
+      { href: "/blog/", label: "Блог" },
       { href: "/sovety/", label: "Советы" },
       { href: "/dostavka/", label: "Доставка и оплата" },
       { href: "/kontakty/", label: "Контакты" },

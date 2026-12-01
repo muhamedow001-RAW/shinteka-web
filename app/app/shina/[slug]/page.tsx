@@ -1,3 +1,4 @@
+import { ShMark } from "@/components/Logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { setFull, tireKind } from "@/lib/prices";
@@ -109,8 +110,7 @@ export default async function TirePage({ params }: Props) {
             <div className="row">{sizes.map((x) => <Link key={x.id} className="chip" href={`/shina/${x.slug}/`}>{sizeLabel(x)}</Link>)}</div>
           </>)}
           <div className="advice" style={{ marginTop: 24 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/owl-advice.svg" alt="" width={72} height={72} />
+            <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
             <p className="small">Год производства — последние четыре цифры кода DOT на боковине: неделя и год. Например, 2524 — 25-я неделя 2024 года.</p>
           </div>
         </div>

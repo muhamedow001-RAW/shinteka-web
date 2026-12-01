@@ -32,8 +32,35 @@ export interface RelatedLink {
   label: string;
 }
 
+/** Рубрики: советы (гайды), вопросы-ответы (короткий ответ сверху — под быстрые ответы Алисы/Google), блог */
+export type Section = "sovety" | "voprosy" | "blog";
+export type Category = "shiny" | "diski" | "shinomontazh";
+
+export const SECTIONS: Record<Section, { path: string; name: string; one: string }> = {
+  sovety: { path: "/sovety/", name: "Советы", one: "Совет" },
+  voprosy: { path: "/voprosy/", name: "Вопросы и ответы", one: "Вопрос" },
+  blog: { path: "/blog/", name: "Блог", one: "Запись в блоге" },
+};
+export const CATEGORIES: Record<Category, string> = { shiny: "Шины", diski: "Диски", shinomontazh: "Шиномонтаж" };
+
+export interface Source {
+  title: string;
+  /** ссылка на первоисточник (закон, ГОСТ, сайт производителя); можно без ссылки — тогда точное название документа */
+  url?: string;
+}
+
 export interface Article {
   slug: string;
+  /** нет — «Советы» (старые статьи) */
+  section?: Section;
+  category?: Category;
+  /** короткий прямой ответ 1–3 предложения — первым абзацем, в разметку Answer */
+  answer?: string;
+  /** источники фактов: нормы, законы, данные производителей */
+  sources?: Source[];
+  /** подборка шин под статью «перейти к покупке»: фильтр каталога */
+  shop?: Filter & { label: string };
+  updatedAt?: string;
   title: string;
   description: string;
   h1: string;
@@ -104,9 +131,12 @@ async function write<T>(name: string, data: T) {
 
 export const listArticles = () => read<Article[]>("articles.json", []);
 
-export async function listPublished(): Promise<Article[]> {
+export const sectionOf = (a: Pick<Article, "section">): Section => a.section ?? "sovety";
+export const articlePath = (a: Pick<Article, "section" | "slug">) => `${SECTIONS[sectionOf(a)].path}${a.slug}/`;
+
+export async function listPublished(section?: Section): Promise<Article[]> {
   return (await listArticles())
-    .filter((a) => a.status === "published")
+    .filter((a) => a.status === "published" && (!section || sectionOf(a) === section))
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 }
 
@@ -175,7 +205,8 @@ export async function setAutopublish(on: boolean): Promise<AgentSettings> {
 
 /* ---------- приём материала от SEO-агента ---------- */
 
-export type AgentDraft = Pick<Article, "slug" | "title" | "description" | "h1" | "blocks" | "keywords" | "relatedLinks">;
+export type AgentDraft = Pick<Article, "slug" | "title" | "description" | "h1" | "blocks" | "keywords" | "relatedLinks"> &
+  Partial<Pick<Article, "section" | "category" | "answer" | "sources" | "shop">>;
 
 /**
  * Единственная точка входа для агента. Статус решает сайт, а не агент:
@@ -243,8 +274,11 @@ export async function sitePaths(): Promise<Map<string, string>> {
   add("/shinomontazh/", "Шиномонтаж: цены и адреса");
   for (const p of await activePoints()) add(`/shinomontazh/${p.slug}/`, `Шиномонтаж — ${p.name}`);
   add("/tochki/", "Точки на карте");
-  add("/sovety/", "Советы");
-  for (const a of await listPublished()) add(`/sovety/${a.slug}/`, a.h1);
+  add("/shinomontazh/ceny/", "Цены на шиномонтаж");
+  add("/brendy/", "Бренды шин");
+  add("/sovety/kalkulyator-shin/", "Шинный калькулятор");
+  for (const s of Object.values(SECTIONS)) add(s.path, s.name);
+  for (const a of await listPublished()) add(articlePath(a), a.h1);
   return m;
 }
 

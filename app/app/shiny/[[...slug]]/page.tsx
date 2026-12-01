@@ -131,7 +131,44 @@ export default async function Listing(props: Props) {
           <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : "Сейчас нет в наличии. "}Год производства указан на каждой шине, монтаж — на точках в СПб и Янино.</p>
         </section>
       )}
-      {bs && <p className="small muted" style={{ marginBottom: 8 }}>Поиск только среди шин {bs.name}:</p>}
+      {bs && (() => {
+        // плитки бренда: сезон/шипы и диаметры — только непустые, с числом шин и ценой «от»
+        const own = CATALOG.filter((t) => t.brandSlug === f.brand);
+        const tile = (label: string, nf: Filter, sub?: string) => {
+          const list = applyFilter(nf);
+          if (!list.length) return null;
+          const on = filterPath(nf) === canonical;
+          return (
+            <Link key={label} href={filterPath(nf)} className={`brand-tile${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
+              <b>{label}</b>
+              <span className="small muted">{sub ?? `${list.length} ${plural(list.length, "шина", "шины", "шин")}`}</span>
+              <span className="num">от {rub(Math.min(...list.map((t) => t.price)))}</span>
+            </Link>
+          );
+        };
+        const diams = [...new Set(own.map((t) => t.diameter))].sort((a, b) => a - b);
+        return (
+          <section className="section-tight" aria-label={`Шины ${bs.name} по сезону и диаметру`}>
+            <div className="brand-tiles">
+              {tile(`Все шины ${bs.name}`, { brand: f.brand })}
+              {tile("Зимние шипованные", { brand: f.brand, season: "winter", studded: true })}
+              {tile("Зимние нешипованные", { brand: f.brand, season: "winter", studded: false })}
+              {tile("Летние", { brand: f.brand, season: "summer" })}
+              {tile("Всесезонные", { brand: f.brand, season: "allseason" })}
+            </div>
+            {diams.length > 1 && (
+              <div className="brand-diams">
+                <span className="small muted">По диаметру:</span>
+                {diams.map((d) => {
+                  const n = own.filter((t) => t.diameter === d).length;
+                  return <Link key={d} className="brand-diam" href={filterPath({ brand: f.brand, diameter: d })}><b>R{d}</b><span className="small muted">{n}</span></Link>;
+                })}
+              </div>
+            )}
+            <p className="small muted" style={{ margin: "16px 0 8px" }}>Поиск только среди шин {bs.name}:</p>
+          </section>
+        );
+      })()}
       <SizePicker brand={f.brand} initial={{ width: f.width, profile: f.profile, diameter: f.diameter, season: f.season ? SEASON_NAME[f.season].slug : "" }} />
       <div className="row" style={{ marginTop: 16 }}>
         {chip("Все сезоны", { ...base, season: undefined, studded: undefined }, !f.season)}

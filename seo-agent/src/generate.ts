@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { AgentDraft, Article } from "./site.ts";
-import { BRANDS, SIZES_LIST } from "./site.ts";
+import { BRANDS, SIZES_LIST, articlePath } from "./site.ts";
 import { LIMITS } from "./checks.ts";
 import type { Topic } from "./topics.ts";
 
@@ -17,7 +17,7 @@ const BlockOut = z.discriminatedUnion("type", [
   z.object({ type: z.literal("h2"), text: z.string().describe("Подзаголовок раздела") }),
   z.object({ type: z.literal("ul"), items: z.array(z.string()).describe("Пункты списка") }),
   z.object({ type: z.literal("faq"), items: z.array(z.object({ q: z.string(), a: z.string() })).describe("Вопросы и ответы, 3–6 штук; один блок в конце статьи") }),
-  z.object({ type: z.literal("tip"), text: z.string().describe("Короткий практический совет от совы Теки, 1–3 предложения") }),
+  z.object({ type: z.literal("tip"), text: z.string().describe("Короткий практический совет мастера, 1–3 предложения") }),
 ]);
 
 export const ArticleOut = z.object({
@@ -28,11 +28,19 @@ export const ArticleOut = z.object({
   keywords: z.array(z.string()).describe("3–6 поисковых запросов"),
   blocks: z.array(BlockOut),
   relatedLinks: z.array(z.object({ href: z.string(), label: z.string() })).describe("2–5 ссылок ТОЛЬКО из списка разрешённых путей"),
+  answer: z.string().describe("Короткий прямой ответ 1–3 предложения (до 350 знаков), понятный без остального текста. Для рубрики «Вопросы» обязателен; для остальных — краткое резюме"),
+  sources: z.array(z.object({ title: z.string().describe("Точное название документа или страницы"), url: z.string().describe("https-ссылка на первоисточник или пустая строка") }))
+    .describe("Первоисточники фактов: закон, ГОСТ, техрегламент, сайт производителя. Обязательно, если в тексте есть нормы, сроки, цифры"),
+  shop: z.object({
+    label: z.string().describe("Заголовок подборки, например «Зимние шины в наличии»"),
+    season: z.enum(["winter", "summer", "allseason", "any"]),
+    studded: z.enum(["yes", "no", "any"]),
+  }).describe("Подборка шин из каталога под тему — переход к покупке"),
 });
 export type ArticleOutT = z.infer<typeof ArticleOut>;
 
 // Стабильный системный промпт — кэшируется (не вставлять сюда даты и изменчивые данные).
-const SYSTEM = `Ты — редактор раздела «Советы» интернет-магазина шин «Шинтека» (Санкт-Петербург и Ленобласть, свои точки шиномонтажа: Юнона, Руставели, Янино).
+const SYSTEM = `Ты — редактор интернет-магазина шин «Шинтека» (Санкт-Петербург и Ленобласть, свои точки шиномонтажа: Юнона, Руставели, Янино).
 Тон бренда: надёжный и экспертный, спокойный, по делу, на «вы». Без восклицаний, без канцелярита, без «воды».
 
 Жёсткие правила фактов:
@@ -44,11 +52,24 @@ const SYSTEM = `Ты — редактор раздела «Советы» инт
 - О магазине говори только подтверждённое владельцем (больше ничего не обещай): шиномонтаж в день покупки; на каждой точке (Юнона, Руставели, Янино) выдача заказов и монтаж; монтаж своих шин — по той же цене; оплата при получении; доставка по СПб и Ленобласти; точки работают ежедневно с 9:00 до 20:00, машины обслуживаются в порядке живой очереди (онлайн-записи нет — не предлагай записаться онлайн и не ставь ссылку /zapis/); цена монтажа — за комплект из 4 колёс. НЕ пиши, что балансировка/ниппели включены, «без доплат», что год производства сообщаем до оплаты, про сроки работ и очереди.
 
 Формат:
-- Статья — массив блоков: p (абзац), h2 (подзаголовок), ul (список), tip (совет совы Теки, 1–2 раза за статью), faq (один блок в конце, 3–6 вопросов).
+- Статья — массив блоков: p (абзац), h2 (подзаголовок), ul (список), tip (совет мастера, 1–2 раза за статью), faq (один блок в конце, 3–6 вопросов; в рубрике «Вопросы» — 0–4 смежных вопроса).
 - Только чистый текст: никакого HTML, markdown, звёздочек, решёток, ссылок в тексте. Ссылки — только в relatedLinks и только из списка разрешённых путей.
-- Объём основного текста ${LIMITS.minChars}–${LIMITS.maxChars} знаков, не меньше ${LIMITS.minH2} блоков h2.
+- Объём — по рубрике (ниже), не меньше ${LIMITS.minH2} блоков h2.
 - title не длиннее ${LIMITS.titleMax} знаков, description ${LIMITS.descMin}–${LIMITS.descMax} знаков; ключ темы — в title и h1.
-- Пиши для жителя Петербурга: климат с оттепелями и гололёдом, КАД, Ленобласть, сезонные очереди на шиномонтаж.`;
+- Пиши для жителя Петербурга: климат с оттепелями и гололёдом, КАД, Ленобласть, сезонные очереди на шиномонтаж.
+
+Рубрики (какая — сказано в задании):
+- «Вопросы и ответы»: H1 — сам вопрос, как его задают в поиске, со знаком вопроса. answer — прямой ответ в 1–3 предложениях, первым словом «Да», «Нет» или сутью; без вступлений. Дальше 2–4 раздела h2 с подробностями. Объём основного текста 1500–6000 знаков. Это ответ, который поисковик и голосовой помощник могут зачитать целиком.
+- «Блог»: разбор или практика для водителя Петербурга (сезон, дороги, выбор, уход, частые ошибки). Не выдавай себя за конкретного человека и не придумывай личный опыт, отзывы, истории клиентов. Объём 3000–9000 знаков.
+- «Советы»: подробный гайд.
+
+Источники и законы РФ:
+- Каждая норма, срок, цифра или факт о бренде — с первоисточником в sources (официальный текст закона, ГОСТ, техрегламент, сайт производителя). Не выдумывай ссылки: если не знаешь точный адрес — пустая строка в url и точное название документа.
+- Закон о рекламе (38-ФЗ): никаких превосходных степеней и сравнений («лучший», «самый надёжный», «лидер») без доказательств.
+- Авторское право: темы можно брать из частых вопросов водителей (форумы, отзывы), но текст — только свой, без пересказа чужих статей близко к тексту и без цитат.
+- Персональные данные: не упоминай реальных людей, ники, номера машин.
+
+Переход к покупке: в shop укажи подборку шин под тему (сезон и шипы); если тема не про выбор шин — season "any".`;
 
 export interface GenContext {
   paths: Map<string, string>;
@@ -62,8 +83,9 @@ export function buildPrompt(topic: Topic, ctx: GenContext): string {
   const sizes = SIZES_LIST.map((s) => `${s.width}/${s.profile} R${s.diameter}`).join(", ");
   const brands = BRANDS.map((b) => b.name).join(", ");
   const prices = Object.entries(ctx.mountingPrice).map(([d, p]) => `R${d} — ${p} ₽`).join(", ");
-  const titles = ctx.existing.map((a) => `- ${a.h1} (/sovety/${a.slug}/)`).join("\n");
-  return `Напиши статью для раздела «Советы».
+  const titles = ctx.existing.map((a) => `- ${a.h1} (${articlePath(a)})`).join("\n");
+  const rubric = topic.section === "voprosy" ? "«Вопросы и ответы»" : topic.section === "blog" ? "«Блог»" : "«Советы»";
+  return `Напиши материал для рубрики ${rubric}${topic.category ? ` (тема: ${topic.category === "diski" ? "диски" : topic.category === "shinomontazh" ? "шиномонтаж" : "шины"})` : ""}.
 
 Тема: ${topic.title}
 Главный ключ: ${topic.keyword}
@@ -128,10 +150,26 @@ export async function generateArticle(topic: Topic, ctx: GenContext, client = ne
 
   const fallbackUsed = (msg.usage.iterations ?? []).some((it) => it.type === "fallback_message");
   return {
-    draft: { ...out, slug: topic.slug }, // slug держим из плана — так нет дублей и предсказуемые URL
+    draft: toDraft(out, topic), // slug держим из плана — так нет дублей и предсказуемые URL
     model: msg.model,
     usage: { input: msg.usage.input_tokens, output: msg.usage.output_tokens, cacheRead: msg.usage.cache_read_input_tokens ?? 0 },
     fallbackUsed,
+  };
+}
+
+/** Ответ модели → черновик сайта: рубрика из плана, пустые поля убираем, подборка — в фильтр каталога */
+export function toDraft(out: ArticleOutT, topic: Topic): AgentDraft {
+  const { answer, sources, shop, ...rest } = out;
+  const season = shop.season === "any" ? undefined : shop.season;
+  const studded = shop.studded === "any" || season !== "winter" ? undefined : shop.studded === "yes";
+  return {
+    ...rest,
+    slug: topic.slug,
+    section: topic.section,
+    ...(topic.category ? { category: topic.category } : {}),
+    ...(answer.trim() ? { answer: answer.trim() } : {}),
+    ...(sources.length ? { sources: sources.map((s) => (s.url.trim() ? { title: s.title.trim(), url: s.url.trim() } : { title: s.title.trim() })) } : {}),
+    shop: { label: shop.label.trim() || "Подобрать шины", ...(season ? { season } : {}), ...(studded !== undefined ? { studded } : {}) },
   };
 }
 

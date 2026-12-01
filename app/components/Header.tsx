@@ -26,7 +26,8 @@ export default async function Header() {
           <nav className="hdr-links" aria-label="Покупателям">
             <Link href="/shinomontazh/ceny/">Цены на шиномонтаж</Link>
             <Link href="/dostavka/">Доставка и оплата</Link>
-            <Link href="/sovety/">Советы</Link>
+            <Link href="/voprosy/">Вопросы и ответы</Link>
+            <Link href="/blog/">Блог</Link>
             <Link href="/kontakty/">Контакты</Link>
           </nav>
           <a href={SITE.phoneHref} className="hdr-tel">{SITE.phone}</a>

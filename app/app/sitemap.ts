@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
-import { listPublished } from "@/lib/content";
+import { SECTIONS, articlePath, listPublished } from "@/lib/content";
 import type { Season } from "@/lib/types";
 
 // Несколько файлов: /sitemap/pages.xml, /sitemap/landings.xml, /sitemap/tires.xml (их перечисляет robots.txt)
@@ -22,7 +22,9 @@ const abs = (path: string) => `${SITE.url}${path}`;
 async function articles(): Promise<MetadataRoute.Sitemap> {
   const list = await listPublished();
   return [
-    ...list.map((a) => ({ url: abs(`/sovety/${a.slug}/`), lastModified: a.publishedAt ?? a.createdAt, changeFrequency: "monthly" as const, priority: 0.6 })),
+    ...Object.values(SECTIONS).filter((s) => s.path !== "/sovety/").map((s) => ({ url: abs(s.path), changeFrequency: "weekly" as const, priority: 0.5 })),
+    { url: abs("/redakciya/"), changeFrequency: "monthly" as const, priority: 0.3 },
+    ...list.map((a) => ({ url: abs(articlePath(a)), lastModified: a.updatedAt ?? a.publishedAt ?? a.createdAt, changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
 }
 

@@ -11,9 +11,10 @@ const plan = loadPlan();
 let n = 0;
 const ok = (name: string, fn: () => void) => { fn(); n++; console.log(`✓ ${name}`); };
 
-ok("в плане 40 тем без дублей slug", () => {
-  assert.equal(plan.length, 40);
-  assert.equal(new Set(plan.map((t) => t.slug)).size, 40);
+ok("в плане темы всех рубрик без дублей slug, на неделю хватает 7+7", () => {
+  assert.equal(new Set(plan.map((t) => t.slug)).size, plan.length);
+  assert.ok(plan.filter((t) => t.section === "voprosy").length >= 7);
+  assert.ok(plan.filter((t) => t.section === "blog").length >= 7);
 });
 ok("ссылки-подсказки плана существуют на сайте", () => {
   const dead = plan.flatMap((t) => t.links.filter((h) => !paths.has(h)).map((h) => `${t.slug}: ${h}`));
@@ -29,6 +30,31 @@ const good = templateArticle(topic, paths);
 const failed = (d: AgentDraft) => runChecks(d, { others: articles, paths, keyword: topic.keyword }).filter((c) => !c.ok).map((c) => c.name);
 
 ok("шаблон проходит все проверки", () => assert.deepEqual(failed(good), []));
+
+const qTopic = plan.find((t) => t.section === "voprosy")!;
+const qGood = templateArticle(qTopic, paths);
+const qFailed = (d: AgentDraft) => runChecks(d, { others: articles, paths, keyword: qTopic.keyword }).filter((c) => !c.ok).map((c) => c.name);
+ok("вопрос-ответ: шаблон проходит проверки", () => assert.deepEqual(qFailed(qGood), []));
+ok("вопрос-ответ: без короткого ответа и без «?» в H1 — не проходит", () => {
+  const f = qFailed({ ...qGood, answer: "", h1: qGood.h1.replace(/\?\s*$/, "") });
+  assert.ok(f.some((x) => x.startsWith("Короткий ответ")));
+  assert.ok(f.includes("H1 — вопрос"));
+});
+ok("источники: нормы без источников и ссылки не на первоисточник — не проходит", () => {
+  assert.ok(failed({ ...good, sources: [] }).some((x) => x.startsWith("Источники")));
+  assert.ok(failed({ ...good, sources: [{ title: "форум", url: "https://www.drive2.ru/x" }] }).some((x) => x.startsWith("Источники")));
+  assert.ok(failed({ ...good, sources: [{ title: "КоАП", url: "http://www.consultant.ru/x" }] }).some((x) => x.startsWith("Источники")));
+  assert.deepEqual(failed({ ...good, sources: [{ title: "ПДД", url: "https://www.consultant.ru/document/cons_doc_LAW_2709/" }] }), []);
+});
+ok("закон о рекламе и выдуманный опыт ловятся; drive2 — как сторонний сайт", () => {
+  for (const bad of ["Это самый надёжный выбор.", "Лучший шиномонтаж района.", "Мы сами ездили на этих шинах.", "Наш клиент рассказал, что доволен."]) {
+    const d = { ...good, blocks: [...good.blocks, { type: "p" as const, text: bad }] };
+    assert.ok(failed(d).includes("Без запрещённых обещаний и выдумок"), bad);
+  }
+  const d = { ...good, blocks: [...good.blocks, { type: "p" as const, text: "На drive2 пишут, что…" }] };
+  assert.ok(failed(d).includes("Без упоминания конкурентов"));
+});
+
 ok("запрещённые обещания ловятся", () => {
   for (const bad of ["Мы лучшие в городе.", "Гарантия 100 на всё.", "Шинтека — №1 в Петербурге.", "Тормозной путь короче на 30%.", "По данным исследований шипы лучше.", "Самые низкие цены.",
     "Балансировка и ниппели включены.", "Итог с монтажом без доплат.", "Год производства видно до оплаты.", "Время записи держим, без очереди.", "Переобуем за 40 минут.", "Запишитесь на шиномонтаж.", "Запись на шиномонтаж онлайн.", "Онлайн-запись на любую точку."]) {

@@ -1,5 +1,5 @@
+import { ShMark } from "@/components/Logo";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
@@ -56,7 +56,7 @@ export default async function Poisk(props: Props) {
         <div className="grid-4">{found.slice(0, MAX).map((t) => <TireCard key={t.id} t={t} />)}</div>
       ) : (
         <div className="advice">
-          <Image src="/brand/owl.svg" alt="" width={96} height={96} />
+          <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
           <div>
             <h3>{q ? "Ничего не нашлось" : "Что ищем?"}</h3>
             <p className="muted">

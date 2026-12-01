@@ -5,23 +5,31 @@
 //   npm run batch -- --n 3       несколько статей подряд
 //   npm run once -- --dry-run    без API: шаблонная статья, проверки, лог; в сайт не пишет
 //   npm run audit                проверить все опубликованные статьи и выдать список правок
+//   npm run week                 неделя: 7 «Вопросов» + 7 записей «Блога» (--per 7), каждый — с факт-чеком через веб-поиск
+//   --section voprosy|blog|sovety  рубрика для once/batch
 //   --no-fallback                без серверного фолбэка модели (или SEO_AGENT_FALLBACK=0)
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import { AGENT_ROOT, MOUNTING_PRICE, canAutopublish, getSettings, ingestFromAgent, listArticles, listPublished, sitePaths, type Check } from "./site.ts";
+import { AGENT_ROOT, MOUNTING_PRICE, articlePath, canAutopublish, getSettings, ingestFromAgent, listArticles, listPublished, sitePaths, type Check } from "./site.ts";
+import { factCheck } from "./factcheck.ts";
 import { allOk, runChecks } from "./checks.ts";
 import { GenerationError, MODEL, generateArticle } from "./generate.ts";
 import { templateArticle } from "./template.ts";
 import { pickTopics, type Topic } from "./topics.ts";
 
-interface Args { mode: "once" | "batch" | "audit"; n: number; dryRun: boolean; fallback: boolean }
+type Sec = "sovety" | "voprosy" | "blog";
+interface Args { mode: "once" | "batch" | "audit" | "week"; n: number; dryRun: boolean; fallback: boolean; section?: Sec; factcheck: boolean }
 
 function parseArgs(argv: string[]): Args {
   const mode = (argv[0] ?? "once") as Args["mode"];
-  if (!["once", "batch", "audit"].includes(mode)) throw new Error(`Неизвестный режим: ${mode}. Есть: once, batch, audit`);
+  if (!["once", "batch", "audit", "week"].includes(mode)) throw new Error(`Неизвестный режим: ${mode}. Есть: once, batch, audit, week`);
   const ni = argv.indexOf("--n");
-  const n = mode === "batch" ? Math.max(1, Math.min(10, Number(argv[ni + 1]) || 3)) : 1;
-  return { mode, n, dryRun: argv.includes("--dry-run"), fallback: !argv.includes("--no-fallback") && process.env.SEO_AGENT_FALLBACK !== "0" };
+  const pi = argv.indexOf("--per");
+  const n = mode === "batch" ? Math.max(1, Math.min(10, Number(argv[ni + 1]) || 3)) : mode === "week" ? Math.max(1, Math.min(14, Number(argv[pi + 1]) || 7)) : 1;
+  const si = argv.indexOf("--section");
+  const sec = si >= 0 ? argv[si + 1] : undefined;
+  if (sec && !["sovety", "voprosy", "blog"].includes(sec)) throw new Error(`Неизвестная рубрика: ${sec}`);
+  return { mode, n, section: sec as Sec | undefined, dryRun: argv.includes("--dry-run"), fallback: !argv.includes("--no-fallback") && process.env.SEO_AGENT_FALLBACK !== "0", factcheck: !argv.includes("--no-factcheck") };
 }
 
 interface RunItem {
@@ -53,7 +61,9 @@ const short = (checks: Check[]) => checks.filter((c) => !c.ok).map((c) => `  ✗
 async function generate(args: Args) {
   const started = new Date().toISOString();
   const existing = await listArticles();
-  const topics = pickTopics(args.n, existing);
+  const topics = args.mode === "week"
+    ? (["voprosy", "blog"] as const).flatMap((s) => pickTopics(args.n, existing, undefined, undefined, s))
+    : pickTopics(args.n, existing, undefined, undefined, args.section);
   if (!topics.length) console.log("Свободных тем нет: дополните topics.json или положите выгрузку запросов в input/queries.csv");
   const items: RunItem[] = [];
 
@@ -72,6 +82,13 @@ async function generate(args: Args) {
         meta = { model: g.model, usage: g.usage, fallbackUsed: g.fallbackUsed };
       }
       const checks = runChecks(draft, { others, paths, keyword: topic.keyword });
+      // факт-чек вторым проходом с веб-поиском — только если остальные проверки пройдены (не тратим деньги на брак)
+      if (!args.dryRun && args.factcheck && allOk(checks)) {
+        const fc = await factCheck(draft);
+        checks.push(fc.check);
+      } else if (args.dryRun) {
+        checks.push({ name: "Факт-чек по источникам", ok: true, note: "dry-run: не выполнялся" });
+      }
       console.log(short(checks));
       if (args.dryRun) {
         const would = !allOk(checks) ? "checks_failed" : (await canAutopublish()) ? "published" : "draft";
@@ -79,7 +96,7 @@ async function generate(args: Args) {
         items.push({ topic: topic.title, slug: draft.slug, source: topic.source, result: "dry-run", status: would, checks });
       } else {
         const saved = await ingestFromAgent(draft, checks);
-        console.log(`  сохранено: /sovety/${saved.slug}/ — статус «${saved.status}»`);
+        console.log(`  сохранено: ${articlePath(saved)} — статус «${saved.status}»`);
         items.push({ topic: topic.title, slug: saved.slug, source: topic.source, result: "saved", status: saved.status, checks, ...meta });
       }
     } catch (e) {
@@ -103,9 +120,9 @@ async function audit() {
   const paths = await sitePaths();
   const report = published.map((a) => {
     const checks = runChecks(a, { others: all.filter((o) => o.slug !== a.slug), paths, keyword: a.keywords[0] ?? a.h1 });
-    return { slug: a.slug, author: a.author, fixes: checks.filter((c) => !c.ok).map((c) => `${c.name}: ${c.note}`) };
+    return { slug: a.slug, path: articlePath(a), author: a.author, fixes: checks.filter((c) => !c.ok).map((c) => `${c.name}: ${c.note}`) };
   });
-  for (const r of report) console.log(`\n/sovety/${r.slug}/ (${r.author})\n${r.fixes.length ? r.fixes.map((f) => `  ✗ ${f}`).join("\n") : "  ✓ правок нет"}`);
+  for (const r of report) console.log(`\n${r.path} (${r.author})\n${r.fixes.length ? r.fixes.map((f) => `  ✗ ${f}`).join("\n") : "  ✓ правок нет"}`);
   const file = writeLog({ kind: "audit", at: new Date().toISOString(), total: report.length, withFixes: report.filter((r) => r.fixes.length).length, report });
   console.log(`\nЛог: ${path.relative(AGENT_ROOT, file)}`);
 }

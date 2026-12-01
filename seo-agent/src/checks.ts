@@ -1,6 +1,23 @@
 // Автопроверки статьи — в коде, без LLM. Статья публикуется сама, только если ВСЕ проверки ok.
 import { BRANDS, SIZES_LIST, SLUG_RE, blocksText, type AgentDraft, type Article, type Check } from "./site.ts";
 
+/** Объём и FAQ по рубрикам: вопрос — короткий ответ, блог — средний, советы — гайд */
+export const SECTION_LIMITS: Record<"sovety" | "voprosy" | "blog", { minChars: number; maxChars: number; minFaq: number }> = {
+  sovety: { minChars: 4000, maxChars: 12000, minFaq: 3 },
+  voprosy: { minChars: 1500, maxChars: 6000, minFaq: 0 },
+  blog: { minChars: 3000, maxChars: 9000, minFaq: 0 },
+};
+export const ANSWER = { min: 60, max: 400 };
+
+/** Источники: только https и только сайты первоисточников (законы, нормы, производители) — не форумы и не конкуренты */
+export const SOURCE_HOSTS = [
+  "consultant.ru", "garant.ru", "pravo.gov.ru", "publication.pravo.gov.ru", "eec.eaeunion.org", "docs.eaeunion.org", "docs.cntd.ru", "gost.ru", "rst.gov.ru",
+  "gibdd.ru", "мвд.рф", "rospotrebnadzor.ru", "fas.gov.ru", "ecfr.gov", "unece.org", "iso.org",
+  "ikon-tyres.ru", "cordiant.ru", "viatti.ru", "kumhotire.com", "kumho-tire.ru", "yokohama.ru", "y-yokohama.com", "hankooktire.com",
+];
+/** Признаки норм и цифр в тексте — тогда источник обязателен */
+const NEEDS_SOURCE = /тр\s?тс|техрегламент|технический\s+регламент|пдд|правил\p{L}*\s+дорожного|коап|закон|гост|штраф|постановлени|\d+[.,]?\d*\s?(мм|бар|атм|кпа|км\/ч)/iu;
+
 export const LIMITS = {
   minChars: 4000,
   maxChars: 12000,
@@ -23,6 +40,10 @@ const FORBIDDEN: [RegExp, string][] = [
   [/\d+([.,]\d+)?\s?%/u, "проценты (выдуманная статистика)"],
   [/рейтинг\p{L}*|по\s+данным\s+(исследован|опрос|статистик)|тест\p{L}*\s+(показал|доказал)|эксперт\p{L}*\s+(доказал|признал)|наград\p{L}*|побед\p{L}*\s+в\s+тест/iu, "рейтинги/тесты/награды без источника"],
   [/навсегда|вечн\p{L}+|никогда\s+не\s+(сломает|износ|прокол)/iu, "абсолютные обещания"],
+  // закон о рекламе (38-ФЗ, ст. 5): превосходные степени без доказательств
+  [/(сам\p{L}*\s+(надёжн|надежн|качественн|популярн|безопасн|выгодн)\p{L}*)|(лучш\p{L}*\s+(шин|выбор|магазин|сервис|шиномонтаж|цен))|лидер\p{L}*\s+(рынка|продаж)/iu, "превосходные степени без доказательств (закон о рекламе)"],
+  // выдуманный опыт — блог не от лица человека
+  [/(я|мы)\s+(сам\p{L}*\s+)?(ездил|проехал|купил|поставил)\p{L}*\s+(на\s+)?(этих|эти|такие|таких)|наш\p{L}*\s+клиент\p{L}*\s+(рассказал|отметил|поделил)|отзыв\p{L}*\s+покупател/iu, "выдуманный личный опыт или отзывы"],
   // не подтверждены владельцем (аудит 30.11, docs/texts-audit.md) — пока владелец не подтвердит
   [/без\s+доплат|ниппел\p{L}*\s+(и\s+\p{L}+\s+)?(включ|входят)|балансировк\p{L}*\s+(и\s+\p{L}+\s+)?(включ|входит)|включ\p{L}*\s+(в\s+цену\s+)?балансировк/iu, "«балансировка/ниппели включены, без доплат» — не подтверждено"],
   [/до\s+оплаты/iu, "«год производства до оплаты» — не подтверждено"],
@@ -39,7 +60,7 @@ const COMPETITORS = [
   /вианор|vianor/iu,
   /4\s?точки|4tochki/iu,
   /шина\s?онлайн|shina-online|шинторг/iu,
-  /exist\.ru|автодок|autodoc|drom\.ru|авито|avito|ozon|озон|wildberries|вайлдберриз|яндекс\s?маркет/iu,
+  /exist\.ru|автодок|autodoc|drive2|драйв2|drom\.ru|авито|avito|ozon|озон|wildberries|вайлдберриз|яндекс\s?маркет/iu,
   /колесо\.ру|koleso\.ru|tyreplus|euromaster|точка\s+шин/iu,
 ];
 
@@ -88,13 +109,26 @@ export interface CheckContext {
 }
 
 export function runChecks(a: AgentDraft, ctx: CheckContext): Check[] {
+  const section = a.section ?? "sovety";
+  const lim = SECTION_LIMITS[section];
   const body = blocksText(a.blocks);
-  const all = [a.title, a.description, a.h1, body, ...a.relatedLinks.map((l) => l.label)].join("\n");
+  const all = [a.title, a.description, a.h1, a.answer ?? "", body, ...a.relatedLinks.map((l) => l.label)].join("\n");
   const len = body.replace(/\s+/g, " ").trim().length;
   const out: Check[] = [];
 
   out.push(c("Slug", SLUG_RE.test(a.slug) && a.slug.length <= 80, a.slug));
-  out.push(c(`Длина текста ${LIMITS.minChars}–${LIMITS.maxChars} знаков`, len >= LIMITS.minChars && len <= LIMITS.maxChars, `${len} знаков`));
+  out.push(c(`Длина текста ${lim.minChars}–${lim.maxChars} знаков`, len >= lim.minChars && len <= lim.maxChars, `${len} знаков`));
+
+  if (section === "voprosy") {
+    const al = (a.answer ?? "").trim().length;
+    out.push(c(`Короткий ответ ${ANSWER.min}–${ANSWER.max} знаков`, al >= ANSWER.min && al <= ANSWER.max, al ? `${al} знаков` : "нет ответа"));
+    out.push(c("H1 — вопрос", /\?\s*$/.test(a.h1), a.h1));
+  }
+  const srcs = a.sources ?? [];
+  const badSrc = srcs.filter((s) => s.url && !sourceOk(s.url)).map((s) => s.url);
+  const needs = NEEDS_SOURCE.test([a.answer ?? "", body].join("\n"));
+  out.push(c("Источники: есть, где нужны, и только с первоисточников", badSrc.length === 0 && (!needs || srcs.length > 0),
+    badSrc.length ? `недопустимые ссылки: ${badSrc.join(", ")}` : needs && !srcs.length ? "в тексте нормы или цифры, а источников нет" : `${srcs.length} шт`));
 
   const mine = shingles(body);
   let worst = 0;
@@ -130,7 +164,7 @@ export function runChecks(a: AgentDraft, ctx: CheckContext): Check[] {
   const h2 = a.blocks.filter((b) => b.type === "h2").length;
   out.push(c(`Есть H2 (не меньше ${LIMITS.minH2})`, h2 >= LIMITS.minH2, `${h2} шт`));
   const faq = a.blocks.reduce((n, b) => n + (b.type === "faq" ? b.items.length : 0), 0);
-  out.push(c(`Есть FAQ (не меньше ${LIMITS.minFaq} вопросов)`, faq >= LIMITS.minFaq, `${faq} вопросов`));
+  out.push(c(`Есть FAQ (не меньше ${lim.minFaq} вопросов)`, faq >= lim.minFaq, `${faq} вопросов`));
 
   out.push(c("Ключ в H1 и title", keyInText(ctx.keyword, a.h1) && keyInText(ctx.keyword, a.title), `ключ «${ctx.keyword}»`));
 
@@ -141,3 +175,11 @@ export function runChecks(a: AgentDraft, ctx: CheckContext): Check[] {
 }
 
 export const allOk = (checks: Check[]) => checks.every((x) => x.ok);
+
+export function sourceOk(url: string): boolean {
+  let u: URL;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol !== "https:") return false;
+  const h = u.hostname.replace(/^www\./, "");
+  return SOURCE_HOSTS.some((x) => h === x || h.endsWith("." + x));
+}

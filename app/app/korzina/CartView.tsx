@@ -1,4 +1,5 @@
 "use client";
+import { ShMark } from "@/components/Logo";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useCart } from "@/components/cart";
@@ -33,8 +34,7 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
   if (state.ok) return <div className="ok-box" role="status"><b>Спасибо!</b> {state.message}</div>;
   if (!rows.length) return (
     <div className="panel row" style={{ gap: 24 }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/owl-empty.svg" alt="" width={96} height={96} />
+      <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
       <div><h3>Корзина пуста</h3><p className="muted">Подберите шины по размеру — <Link href="/shiny/">в каталог</Link>.</p></div>
     </div>
   );

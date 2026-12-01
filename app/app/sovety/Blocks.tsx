@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ShMark } from "@/components/Logo";
 import type { Block } from "@/lib/content";
 import s from "./sovety.module.css";
 
@@ -21,9 +21,9 @@ export default function Blocks({ blocks }: { blocks: Block[] }) {
           case "tip":
             return (
               <aside key={i} className={s.tip} aria-label="Совет">
-                <Image src="/brand/owl.svg" alt="" width={72} height={72} />
+                <span className="advice-ic" aria-hidden="true"><ShMark size={26} /></span>
                 <div>
-                  <b>Сова Тека советует</b>
+                  <b>Совет мастера</b>
                   <p>{b.text}</p>
                 </div>
               </aside>
