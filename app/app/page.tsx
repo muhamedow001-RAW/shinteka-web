@@ -73,7 +73,7 @@ export default async function Home() {
               <tbody>{[14, 15, 16, 17, 18, 19].map((d) => <tr key={d}><td>R{d}</td><td>{rub(MOUNTING_PRICE[d])}</td></tr>)}</tbody>
             </table>
             <div className="row" style={{ marginTop: 24 }}>
-              <Link className="btn btn-primary" href="/zapis/">Записаться на монтаж</Link>
+              <Link className="btn btn-primary" href="/tochki/">Адреса точек</Link>
               <Link className="btn btn-quiet" href="/shinomontazh/ceny/">Все цены</Link>
               <Link href="/shiny-s-ustanovkoy/">Как купить шины с установкой →</Link>
             </div>

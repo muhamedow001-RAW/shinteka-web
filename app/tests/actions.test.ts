@@ -21,6 +21,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   hdrs.ip = `10.0.0.${++ipN}`; // свой IP на тест — лимит не мешает другим тестам
+  process.env.BOOKING_ONLINE = "1"; // форма записи выключена на сайте, но код держим рабочим
   ctx = await freshStore();
   actions = await import("@/app/actions");
 });
@@ -35,6 +36,13 @@ const okBooking = (over: Record<string, string | undefined> = {}) =>
 const empty = { ok: false, message: "" };
 
 describe("createBooking", () => {
+  it("пока онлайн-запись выключена — отказ без записи в файл", async () => {
+    delete process.env.BOOKING_ONLINE;
+    const r = await actions.createBooking(empty, okBooking());
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/Онлайн-записи пока нет/);
+  });
+
   it("валидная запись сохраняется с нормализованным телефоном", async () => {
     const r = await actions.createBooking(empty, okBooking({ car: " Kia\u0000Rio ", diameter: "16" }));
     expect(r.ok).toBe(true);

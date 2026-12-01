@@ -31,7 +31,6 @@ export function menuData(): MenuData {
       { href: "/shiny-s-ustanovkoy/", label: "Шины с установкой" },
       { href: "/sovety/kalkulyator-shin/", label: "Шинный калькулятор" },
       { href: "/shinomontazh/ceny/", label: "Цены на шиномонтаж" },
-      { href: "/zapis/", label: "Онлайн-запись на монтаж" },
     ],
     mobile: [
       { href: "/shinomontazh/", label: "Шиномонтаж" },

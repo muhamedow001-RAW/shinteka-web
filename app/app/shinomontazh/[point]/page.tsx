@@ -6,7 +6,7 @@ import YandexMap from "@/components/YandexMap";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { MOUNTING_PRICE, rub } from "@/lib/catalog";
 import { bookingDays, getPoint } from "@/lib/store";
-import { SITE } from "@/lib/site";
+import { SITE, bookingOnline } from "@/lib/site";
 
 type Props = { params: Promise<{ point: string }> };
 
@@ -17,8 +17,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPoint((await params).point);
   if (!p || !p.active) return {};
   return {
-    title: `Шиномонтаж ${p.name}${street(p.address) ? ` — ${street(p.address)}` : ""}: запись онлайн, цены`,
-    description: `Шиномонтаж «Шинтека» ${p.name}: ${p.address}. ${p.hours}. Комплект R16 — ${rub(MOUNTING_PRICE[16])} за 4 колеса. Запись онлайн.`,
+    title: `Шиномонтаж ${p.name}${street(p.address) ? ` — ${street(p.address)}` : ""}: адрес, цены`,
+    description: `Шиномонтаж «Шинтека» ${p.name}: ${p.address}. ${p.hours}. Комплект R16 — ${rub(MOUNTING_PRICE[16])} за 4 колеса.`,
     alternates: { canonical: `/shinomontazh/${p.slug}/` },
   };
 }
@@ -41,10 +41,17 @@ export default async function PointPage({ params }: Props) {
           <p style={{ marginTop: 12 }}><Link href="/shinomontazh/">Все цены и вопросы →</Link></p>
         </div>
       </div>
-      <section className="section-tight">
-        <h2>Записаться на {p.name}</h2>
-        <BookingForm points={[{ id: p.id, name: p.name, address: p.address, hours: p.hours }]} initialPoint={p.id} {...bookingDays()} />
-      </section>
+      {bookingOnline() ? (
+        <section className="section-tight">
+          <h2>Записаться на {p.name}</h2>
+          <BookingForm points={[{ id: p.id, name: p.name, address: p.address, hours: p.hours }]} initialPoint={p.id} {...bookingDays()} />
+        </section>
+      ) : (
+        <section className="section-tight">
+          <h2>Как попасть на монтаж</h2>
+          <p>Приезжайте в часы работы: {p.hours}. Вопросы по наличию и монтажу — по телефону <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}>{p.phone}</a>.</p>
+        </section>
+      )}
       <JsonLd data={{
         "@context": "https://schema.org",
         "@type": "AutoRepair",

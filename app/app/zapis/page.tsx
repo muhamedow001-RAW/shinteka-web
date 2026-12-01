@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { bookingOnline } from "@/lib/site";
 import BookingForm from "@/components/BookingForm";
 import { Crumbs } from "@/components/JsonLd";
 import { bookingDays, getActivePoints } from "@/lib/store";
@@ -6,6 +8,7 @@ import { bookingDays, getActivePoints } from "@/lib/store";
 export const metadata: Metadata = { title: "Запись на шиномонтаж онлайн", robots: { index: false, follow: true }, alternates: { canonical: "/zapis/" } };
 
 export default async function Zapis({ searchParams }: { searchParams: Promise<{ point?: string }> }) {
+  if (!bookingOnline()) redirect("/tochki/");
   const points = await getActivePoints();
   const { point } = await searchParams;
   return (

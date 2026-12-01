@@ -35,7 +35,7 @@ export default async function TiresWithFitting() {
         <p className="lead">Покупаете шины на сайте — ставим их в день покупки на нашей точке. Оплата при получении.</p>
         <div className="row" style={{ marginTop: 24 }}>
           <Link className="btn btn-primary" href="/shiny/zimnie/">Выбрать зимние шины</Link>
-          <Link className="btn btn-quiet" href="/zapis/">Записаться на монтаж</Link>
+          <Link className="btn btn-quiet" href="/tochki/">Адреса точек</Link>
         </div>
       </section>
 

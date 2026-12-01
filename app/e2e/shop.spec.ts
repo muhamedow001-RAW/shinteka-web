@@ -36,20 +36,11 @@ test("покупка: подбор 205/55 R16 зима → карточка → 
   await expect(page.locator(".hdr-count")).toHaveCount(0);
 });
 
-test("запись на монтаж: точка → дата → время → успех", async ({ page }) => {
+test("онлайн-записи нет: /zapis/ ведёт на адреса точек, на странице точки — часы работы", async ({ page }) => {
   await page.goto("/zapis/");
-  const points = page.locator("label.bk-point");
-  await expect(points.first()).toBeVisible();
-  await points.nth(1).click();
-  // завтра — чтобы не зависеть от текущего часа
-  await page.locator("button.bk-day").nth(1).click();
-  const slot = page.locator(".bk-slots button.slot:not([disabled])").first();
-  const time = (await slot.textContent())!.trim();
-  await slot.click();
-  await expect(slot).toHaveAttribute("aria-pressed", "true");
-  await page.locator("#bn").fill("Иван Тестов");
-  await page.locator("#bp").fill("89210000000");
-  await page.getByLabel(/Согласен на обработку персональных данных/).check();
-  await page.getByRole("button", { name: `Записаться на ${time}` }).click();
-  await expect(page.getByRole("status")).toContainText(new RegExp(`в ${time}\\. Номер записи Z[0-9A-Z]+`));
+  await expect(page).toHaveURL(/\/tochki\/$/);
+  await page.goto("/shinomontazh/yunona/");
+  await expect(page.getByRole("heading", { name: "Как попасть на монтаж" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("9:00–20:00");
+  await expect(page.locator("form button", { hasText: /Записаться/ })).toHaveCount(0);
 });

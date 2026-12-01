@@ -76,7 +76,7 @@ test.describe("карточка", () => {
   });
 });
 
-const PAGES = ["/", "/shiny/", "/shiny/zimnie/", LISTING, "/shiny/r16/", "/shiny/letnie/", "/korzina/", "/zapis/", "/shinomontazh/", "/tochki/"];
+const PAGES = ["/", "/shiny/", "/shiny/zimnie/", LISTING, "/shiny/r16/", "/shiny/letnie/", "/korzina/", "/shinomontazh/", "/tochki/"];
 
 test.describe("мета и JSON-LD на всех основных страницах", () => {
   for (const url of PAGES) {

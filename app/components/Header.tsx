@@ -42,7 +42,7 @@ export default async function Header() {
           <input name="q" placeholder="Размер (205/55 R16), бренд или модель" aria-label="Поиск по размеру, бренду или модели" />
           <button type="submit">Найти</button>
         </form>
-        <Link href="/zapis/" className="btn btn-primary btn-sm hdr-book">Записаться на шиномонтаж</Link>
+        <Link href="/tochki/" className="btn btn-primary btn-sm hdr-book">Адреса шиномонтажа</Link>
         <Link href="/poisk/" className="hdr-find" aria-label="Поиск шин">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </Link>

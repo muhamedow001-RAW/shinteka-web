@@ -24,7 +24,6 @@ export default async function Footer() {
           <h4>Шиномонтаж</h4>
           <ul>
             <li><Link href="/shinomontazh/ceny/">Цены</Link></li>
-            <li><Link href="/zapis/">Онлайн-запись</Link></li>
             {points.map((p) => <li key={p.id}><Link href={`/shinomontazh/${p.slug}/`}>{p.name}</Link></li>)}
             <li><Link href="/tochki/">Точки на карте</Link></li>
           </ul>

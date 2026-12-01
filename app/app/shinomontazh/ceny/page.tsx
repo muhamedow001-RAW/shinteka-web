@@ -18,7 +18,7 @@ export default function MountPrices() {
       <section className="section-tight">
         <h1>Цены на шиномонтаж</h1>
         <p className="lead">Цена за 4 колеса. Ставим в день покупки, со своими шинами — по той же цене.</p>
-        <div className="row" style={{ marginTop: 24 }}><Link className="btn btn-primary" href="/zapis/">Записаться онлайн</Link></div>
+        <div className="row" style={{ marginTop: 24 }}><Link className="btn btn-primary" href="/tochki/">Адреса и часы работы</Link></div>
       </section>
 
       {CAR_CLASSES.map((c) => (

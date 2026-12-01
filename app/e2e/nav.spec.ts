@@ -17,9 +17,10 @@ test("десктоп: «Каталог шин» открывает мега-ме
   await expect(menu).toBeHidden();
 });
 
-test("десктоп: жёлтая кнопка записи в шапке, подвал с адресами точек", async ({ page }) => {
+test("десктоп: жёлтая кнопка «Адреса шиномонтажа» в шапке, подвал с адресами точек", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("header").getByRole("link", { name: "Записаться на шиномонтаж" })).toBeVisible();
+  await expect(page.locator("header").getByRole("link", { name: "Адреса шиномонтажа" })).toHaveAttribute("href", "/tochki/");
+  await expect(page.locator("a[href^='/zapis']")).toHaveCount(0);
   const footer = page.locator("footer");
   await expect(footer.getByRole("heading", { name: "Контакты" })).toBeVisible();
   await expect(footer.locator(".ftr-addr li")).not.toHaveCount(0);
@@ -35,11 +36,12 @@ test("шины с установкой: 200, FAQ и цены", async ({ page }) 
 test.describe("телефон 375px", () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
-  test("нижняя панель: каталог открывается на весь экран и закрывается; звонок и запись доступны", async ({ page }) => {
+  test("нижняя панель: каталог открывается на весь экран и закрывается; звонок и точки доступны", async ({ page }) => {
     await page.goto("/");
     const bar = page.getByRole("navigation", { name: "Основная навигация" });
     await expect(bar).toBeVisible();
     await expect(bar.getByRole("link", { name: "Позвонить" })).toHaveAttribute("href", /^tel:/);
+    await expect(bar.getByRole("link", { name: "Точки" })).toHaveAttribute("href", "/tochki/");
     await bar.getByRole("button", { name: "Каталог" }).click();
     const menu = page.locator("#catalog-menu");
     await expect(menu).toBeVisible();

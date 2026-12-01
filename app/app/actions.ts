@@ -5,6 +5,7 @@ import { CATALOG } from "@/lib/catalog";
 import { mountPrice } from "@/lib/mounting";
 import { SLOT_TIMES, bookingDays, busySlots, getBookings, getOrders, getPoints, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
 import { clean, normPhone, rateLimit } from "@/lib/security";
+import { bookingOnline } from "@/lib/site";
 import type { Order } from "@/lib/types";
 import { catalogSource, enqueueOrder, flushOutbox } from "@/lib/sync";
 
@@ -24,6 +25,7 @@ const BookingSchema = z.object({
 });
 
 export async function createBooking(_: FormState, fd: FormData): Promise<FormState> {
+  if (!bookingOnline()) return { ok: false, message: "Онлайн-записи пока нет — приезжайте на точку в часы работы или позвоните." };
   if (!(await rateLimit("booking", 5, 10 * 60_000))) return { ok: false, message: "Слишком много попыток. Попробуйте через 10 минут или позвоните нам." };
   const raw = Object.fromEntries(["pointId", "date", "time", "name", "phone", "car", "diameter", "website", "consent"].map((k) => [k, fd.get(k) ?? undefined]));
   if (raw.diameter === "") delete raw.diameter;

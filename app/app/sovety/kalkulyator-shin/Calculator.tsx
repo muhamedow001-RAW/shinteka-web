@@ -114,7 +114,7 @@ export default function Calculator({ initialA, initialB }: { initialA: Size; ini
 
       <div className="row" style={{ marginTop: 24 }}>
         <Link className="btn btn-primary" href={`/shiny/${sb.width}-${sb.profile}-r${sb.diameter}/`}>Показать шины {sizeName(sb)}</Link>
-        <Link className="btn btn-quiet" href="/zapis/">Записаться на монтаж</Link>
+        <Link className="btn btn-quiet" href="/shinomontazh/ceny/">Цены на шиномонтаж</Link>
       </div>
     </div>
   );

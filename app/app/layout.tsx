@@ -11,7 +11,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: "Шинтека — шины и шиномонтаж в Санкт-Петербурге", template: "%s | Шинтека" },
-  description: "Интернет-магазин шин в СПб и Ленобласти: шиномонтаж в день покупки на своих точках, оплата при получении, доставка, запись на шиномонтаж онлайн.",
+  description: "Интернет-магазин шин в СПб и Ленобласти: шиномонтаж в день покупки на своих точках, оплата при получении, доставка по СПб и Ленобласти.",
   icons: { icon: "/brand/icon.svg" },
   openGraph: { siteName: "Шинтека", locale: "ru_RU", type: "website" },
 };

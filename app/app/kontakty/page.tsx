@@ -36,7 +36,6 @@ export default async function Kontakty() {
             <span className="small muted">{p.hours}</span>
             <a href={tel(p.phone)}>{p.phone}</a>
             <div className="row">
-              <Link className="btn btn-primary btn-sm" href={`/zapis/?point=${p.slug}`}>Записаться</Link>
               <Link className="btn btn-quiet btn-sm" href={`/shinomontazh/${p.slug}/`}>О точке</Link>
             </div>
           </div>

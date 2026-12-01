@@ -65,7 +65,7 @@ export default async function TirePage({ params }: Props) {
             </div>
             <div className="row">
               <AddToCart tireId={t.id} max={totalQty(t)} />
-              <Link href="/zapis/" className="btn btn-quiet">Записаться на монтаж</Link>
+              <Link href="/tochki/" className="btn btn-quiet">Где поставить</Link>
             </div>
           </div>
           <h3 style={{ marginTop: 8 }}>Наличие</h3>

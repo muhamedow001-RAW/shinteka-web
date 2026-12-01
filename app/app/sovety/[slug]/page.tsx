@@ -44,7 +44,7 @@ export default async function ArticlePage({ params }: Props) {
         <Blocks blocks={a.blocks} />
         {a.relatedLinks.length > 0 && (
           <nav className={s.related} aria-label="Читайте также">
-            <h2>Подобрать и записаться</h2>
+            <h2>Подобрать шины и монтаж</h2>
             <ul>
               {a.relatedLinks.map((l) => <li key={l.href}><Link href={l.href}>{l.label} →</Link></li>)}
             </ul>

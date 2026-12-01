@@ -240,10 +240,9 @@ export async function sitePaths(): Promise<Map<string, string>> {
   for (const s of SIZES_LIST) landing({ width: s.width, profile: s.profile, diameter: s.diameter }, `Шины ${s.width}/${s.profile} R${s.diameter}`);
   for (const d of Array.from(new Set(SIZES_LIST.map((s) => s.diameter)))) landing({ diameter: d }, `Шины R${d}`);
   for (const b of BRANDS) landing({ brand: b.slug }, `Шины ${b.name}`);
-  add("/shinomontazh/", "Шиномонтаж: цены и запись");
+  add("/shinomontazh/", "Шиномонтаж: цены и адреса");
   for (const p of await activePoints()) add(`/shinomontazh/${p.slug}/`, `Шиномонтаж — ${p.name}`);
   add("/tochki/", "Точки на карте");
-  add("/zapis/", "Записаться на шиномонтаж");
   add("/sovety/", "Советы");
   for (const a of await listPublished()) add(`/sovety/${a.slug}/`, a.h1);
   return m;
