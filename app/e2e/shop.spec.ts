@@ -42,5 +42,9 @@ test("онлайн-записи нет: /zapis/ ведёт на адреса т�
   await page.goto("/shinomontazh/yunona/");
   await expect(page.getByRole("heading", { name: "Как попасть на монтаж" })).toBeVisible();
   await expect(page.locator("main")).toContainText("9:00–20:00");
+  await expect(page.locator("main")).toContainText("в порядке живой очереди");
+  const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t)).find((d) => d["@type"] === "AutoRepair");
+  expect(ld.openingHoursSpecification[0]).toMatchObject({ opens: "09:00", closes: "20:00" });
+  expect(ld.openingHoursSpecification[0].dayOfWeek).toHaveLength(7);
   await expect(page.locator("form button", { hasText: /Записаться/ })).toHaveCount(0);
 });

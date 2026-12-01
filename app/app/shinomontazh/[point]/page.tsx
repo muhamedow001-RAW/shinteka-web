@@ -11,6 +11,14 @@ import { SITE, bookingOnline } from "@/lib/site";
 type Props = { params: Promise<{ point: string }> };
 
 /** «Санкт-Петербург, ул. Руставели, 1 (пометка)» → «ул. Руставели, 1»: адрес в title работает на локальные запросы (seo-semantics.md) */
+/** «Ежедневно 9:00–20:00» → OpeningHoursSpecification на все дни; другой формат часов — без разметки, чтобы не соврать */
+function openingSpec(hours: string) {
+  const m = /^ежедневно\s+(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})$/i.exec(hours.trim());
+  if (!m) return undefined;
+  const t = (h: string, mm: string) => `${h.padStart(2, "0")}:${mm}`;
+  return [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: t(m[1], m[2]), closes: t(m[3], m[4]) }];
+}
+
 const street = (a: string) => a.replace(/\(.*?\)/g, "").replace(/^(г\.\s*)?(Санкт-Петербург|СПб|Ленинградская обл\.?|Ленобласть)\s*,\s*/i, "").trim();
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -49,7 +57,7 @@ export default async function PointPage({ params }: Props) {
       ) : (
         <section className="section-tight">
           <h2>Как попасть на монтаж</h2>
-          <p>Приезжайте в часы работы: {p.hours}. Вопросы по наличию и монтажу — по телефону <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}>{p.phone}</a>.</p>
+          <p>Приезжайте в часы работы: {p.hours}. Машины обслуживаем в порядке живой очереди. Вопросы по наличию и монтажу — по телефону <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}>{p.phone}</a>.</p>
         </section>
       )}
       <JsonLd data={{
@@ -59,6 +67,7 @@ export default async function PointPage({ params }: Props) {
         address: { "@type": "PostalAddress", streetAddress: p.address, ...(/Санкт-Петербург|СПб/i.test(p.address) ? { addressLocality: "Санкт-Петербург" } : /Ленинградская|Ленобл/i.test(p.address) ? { addressRegion: "Ленинградская область" } : {}), addressCountry: "RU" },
         geo: { "@type": "GeoCoordinates", latitude: p.lat, longitude: p.lng },
         telephone: p.phone,
+        openingHoursSpecification: openingSpec(p.hours),
         url: `${SITE.url}/shinomontazh/${p.slug}/`,
         priceRange: `${rub(MOUNTING_PRICE[13])}–${rub(MOUNTING_PRICE[22])}`,
       }} />

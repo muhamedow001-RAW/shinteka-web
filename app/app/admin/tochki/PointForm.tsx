@@ -24,7 +24,7 @@ export default function PointForm({ point, apiKey }: { point?: Point; apiKey: st
       {f("slug", "Адрес страницы (латиница)", { required: true, pattern: "[a-z0-9-]{2,40}", placeholder: "kupchino" })}
       <div className="full">{f("address", "Адрес", { required: true, maxLength: 200 })}</div>
       {f("phone", "Телефон", { required: true, maxLength: 30 })}
-      {f("hours", "Часы работы", { required: true, maxLength: 80, placeholder: "Ежедневно 9:00–21:00" })}
+      {f("hours", "Часы работы", { required: true, maxLength: 80, placeholder: "Ежедневно 9:00–20:00" })}
       {f("posts", "Постов шиномонтажа (записей в один час)", { type: "number", min: 1, max: 20, required: true })}
       <div className="field"><label><input type="checkbox" name="active" defaultChecked={point?.active ?? true} /> Показывать на сайте</label></div>
       <div className="full">
