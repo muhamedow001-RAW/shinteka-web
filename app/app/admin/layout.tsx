@@ -13,6 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {ok && (
         <nav className="adm-nav" aria-label="Админка">
           <Link href="/admin/">Сводка</Link>
+          <Link href="/admin/glavnaya/">Главная</Link>
           <Link href="/admin/tochki/">Точки</Link>
           <Link href="/admin/ceny/">Цены</Link>
           <Link href="/admin/dostavka/">Доставка</Link>

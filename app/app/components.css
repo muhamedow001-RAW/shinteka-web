@@ -128,3 +128,4 @@
 .zones-list i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
 .zones-list span { flex: 1; }
 @media (max-width: 760px) { .zones { grid-template-columns: 1fr; } }
+.home-text { display: grid; gap: 8px; justify-items: start; }

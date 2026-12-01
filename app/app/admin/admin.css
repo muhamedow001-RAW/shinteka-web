@@ -16,3 +16,11 @@
 .pill.off { background: #FDE8E8; color: var(--c-error); }
 .adm-num { width: 72px; height: 34px; padding: 0 6px; border: 1px solid var(--c-border); border-radius: var(--r-sm, 6px); font: 500 14px var(--font); }
 .err-text { color: var(--c-error); }
+
+.hb-list { list-style: none; display: grid; gap: 8px; padding: 0; }
+.hb { background: #fff; border: 1px solid var(--c-border); border-radius: var(--r-md); }
+.hb.off { opacity: .6; }
+.hb-head { display: flex; gap: var(--s-3); align-items: center; padding: 10px var(--s-4); flex-wrap: wrap; }
+.hb-n { width: 28px; height: 28px; border-radius: 50%; background: var(--c-accent-soft); display: grid; place-items: center; font-weight: 600; flex: none; }
+.hb-name { flex: 1; display: grid; min-width: 200px; }
+.hb-body { padding: 0 var(--s-4) var(--s-4); }
