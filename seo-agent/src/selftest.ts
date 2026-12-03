@@ -92,7 +92,7 @@ ok("длинный title и короткий description ловятся", () => 
 ok("CSV Вебмастера: точка с запятой, кавычки, русские колонки", () => {
   const rows = parseCsv('﻿Запрос;Показы;Клики;Позиция\n"шины 205/55 r16 спб";120;3;"8,4"\nкороткий;1;0;2\n');
   assert.equal(rows[1][0], "шины 205/55 r16 спб");
-  const topics = topicsFromQueries([{ query: rows[1][0], impressions: 120, clicks: 3, position: 8.4 }], articles);
+  const topics = topicsFromQueries([{ query: rows[1][0], impressions: 120, clicks: 3, position: 8.4 }], []); // без статей сайта — тест не зависит от контента
   assert.equal(topics.length, 1);
   assert.match(topics[0].slug, /^shiny-205-55-r16-spb$/);
 });
@@ -111,13 +111,16 @@ ok("CSV Вебмастера: точка с запятой, кавычки, ру
     const checks = runChecks(good, { others: articles, paths, keyword: topic.keyword });
     const a1 = await c.ingestFromAgent(good, checks);
     const a2 = await c.ingestFromAgent(good, checks);
+    ok("приём: повтор своего черновика заменяет его, без «-2»", () => assert.equal(a2.slug, good.slug));
+    await c.approveArticle(a1.slug);
+    const a3 = await c.ingestFromAgent(good, checks);
     const bad = await c.ingestFromAgent({ ...good, slug: "plohaya" }, [...checks, { name: "x", ok: false, note: "" }]);
     ok("приём: прошла проверки → draft (испытательный период)", () => assert.equal(a1.status, "draft"));
-    ok("приём: занятый slug получает суффикс", () => assert.equal(a2.slug, `${good.slug}-2`));
+    ok("приём: опубликованный slug не трогаем — новый получает суффикс", () => assert.equal(a3.slug, `${good.slug}-2`));
     ok("приём: не прошла проверки → checks_failed", () => assert.equal(bad.status, "checks_failed"));
     await assert.rejects(c.setAutopublish(true));
     ok("автопубликацию нельзя включить до 5 одобрений", () => undefined);
-    for (const s of [a1.slug, a2.slug, bad.slug]) await c.approveArticle(s);
+    for (const s of [a3.slug, bad.slug]) await c.approveArticle(s);
     await c.approveArticle(a1.slug); // повторное одобрение не считается
     const count = (await c.getSettings()).approvedCount;
     ok("одобрение считает только новые материалы агента", () => assert.equal(count, 3));

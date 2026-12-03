@@ -216,7 +216,8 @@ export type AgentDraft = Pick<Article, "slug" | "title" | "description" | "h1" |
 export async function ingestFromAgent(draft: AgentDraft, checks: Check[]): Promise<Article> {
   const allOk = checks.length > 0 && checks.every((c) => c.ok);
   const auto = allOk && (await canAutopublish());
-  const taken = new Set((await listArticles()).map((a) => a.slug));
+  // свой черновик или непрошедший материал с тем же адресом — заменяем (повторная проверка после правки), а не плодим «-2»
+  const taken = new Set((await listArticles()).filter((a) => !(a.slug === draft.slug && a.author === "agent" && a.status !== "published")).map((a) => a.slug));
   let slug = draft.slug;
   for (let n = 2; taken.has(slug); n++) slug = `${draft.slug}-${n}`;
   const now = new Date().toISOString();
