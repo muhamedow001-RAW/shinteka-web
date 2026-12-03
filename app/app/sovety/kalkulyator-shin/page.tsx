@@ -2,13 +2,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
-import { DEFAULT_A, DEFAULT_B, parseSize } from "@/lib/tirecalc";
+import { CATALOG } from "@/lib/catalog";
+import { DEFAULT_A, DEFAULT_B, defaultRim, parseRim, parseSize, type CatalogSize } from "@/lib/tirecalc";
 import Calculator from "./Calculator";
 
-type Props = { searchParams: Promise<{ a?: string; b?: string }> };
+type Props = { searchParams: Promise<{ a?: string; b?: string; rim?: string; ra?: string; rb?: string }> };
+
+/** Размеры каталога с ценой «от» и числом моделей — для «Альтернативных размеров» */
+function catalogSizes(): CatalogSize[] {
+  const m = new Map<string, CatalogSize & { set: Set<string> }>();
+  for (const t of CATALOG) {
+    const key = `${t.width}-${t.profile}-${t.diameter}`;
+    const x = m.get(key) ?? { width: t.width, profile: t.profile, diameter: t.diameter, min: t.price, models: 0, set: new Set<string>() };
+    x.min = Math.min(x.min, t.price);
+    x.set.add(`${t.brand} ${t.model}`);
+    x.models = x.set.size;
+    m.set(key, x);
+  }
+  return [...m.values()].map((x) => ({ width: x.width, profile: x.profile, diameter: x.diameter, min: x.min, models: x.models }));
+}
 
 const TITLE = "Шинный калькулятор — сравнить размеры шин онлайн";
-const DESC = "Сравните два размера шин: наружный диаметр, высота профиля, клиренс, обороты на км и погрешность спидометра. Допуск по диаметру — до 3%.";
+const DESC = "Сравните два размера шин: диаметр, клиренс, спидометр, посадка на диск и вылет ET, альтернативные размеры в наличии. Метрический и американский формат.";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const q = await searchParams;
@@ -17,7 +32,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     description: DESC,
     alternates: { canonical: "/sovety/kalkulyator-shin/" },
     // ссылки с размерами в ?a=&b= — дубли одной страницы
-    ...(q.a || q.b ? { robots: { index: false, follow: true } } : {}),
+    ...(q.a || q.b || q.rim ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
@@ -31,13 +46,14 @@ export default async function TireCalcPage({ searchParams }: Props) {
   const q = await searchParams;
   const a = parseSize(q.a) ?? DEFAULT_A;
   const b = parseSize(q.b) ?? DEFAULT_B;
+  const rims = q.rim === "1" ? { on: true, a: parseRim(q.ra) ?? defaultRim(a), b: parseRim(q.rb) ?? defaultRim(b) } : null;
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Советы", href: "/sovety/" }, { name: "Шинный калькулятор" }]} />
       <section className="section-tight">
         <h1>Шинный калькулятор</h1>
-        <p className="lead">Выберите текущий и новый размер — покажем разницу в диаметре, клиренсе и показаниях спидометра. Допуск по диаметру — до 3%.</p>
-        <Calculator initialA={a} initialB={b} />
+        <p className="lead">Выберите штатный и новый размер — покажем разницу в диаметре, клиренсе и показаниях спидометра, посадку на диск и размеры-замены из наличия. Допуск по диаметру — до 3%.</p>
+        <Calculator initialA={a} initialB={b} initialRims={rims} catalog={catalogSizes()} />
       </section>
       <section className="section-tight prose">
         <h2>Частые вопросы</h2>

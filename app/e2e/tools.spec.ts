@@ -8,7 +8,7 @@ test("калькулятор: смена размера пересчитывае
   await expect(page.getByText("+1,7% по диаметру")).toBeVisible();
   await expect(page.getByText("Допустимо: 1,5–3%")).toBeVisible();
   await page.locator("#bd").selectOption("18");
-  await expect(page.getByText("Не рекомендуется")).toBeVisible();
+  await expect(page.locator("[aria-live=polite]")).toContainText("Не рекомендуется");
   await expect(page).toHaveURL(/\?a=205-55-16&b=215-55-18$/);
   await expect(page.getByRole("link", { name: "Показать шины 215/55 R18" })).toHaveAttribute("href", "/shiny/215-55-r18/");
 
@@ -51,4 +51,19 @@ test.describe("мобильный 375px", () => {
     await page.goto("/shinomontazh/ceny/");
     await noHorizontalScroll(page);
   });
+});
+
+test("калькулятор §7.2: диски и ET, отчёт, альтернативы из каталога, американский формат", async ({ page }) => {
+  await page.goto("/sovety/kalkulyator-shin/?a=205-55-16&b=215-55-16&rim=1&ra=6.5-40&rb=7-40");
+  await page.getByRole("tab", { name: "Посадка и ET" }).click();
+  await expect(page.locator("svg[aria-label='Посадка шины на диск и вылет ET']")).toContainText("к крылу +6,4 мм");
+  await expect(page.getByText("сходство геометрии")).toBeVisible();
+  const alt = page.locator("table").filter({ hasText: "В каталоге" });
+  await expect(alt).toContainText("225/45 R17");
+  await alt.getByRole("button", { name: "225/45 R17" }).click();
+  await expect(page.locator("#bw")).toHaveValue("225");
+  await page.getByRole("radiogroup", { name: "Новое колесо: формат размера" }).getByRole("radio", { name: "Американский" }).click();
+  await expect(page).toHaveURL(/b=\d{2}x[\d.]+-\d{2}/);
+  await page.getByRole("button", { name: "Магистраль 130" }).click();
+  await expect(page.getByText(/На приборе:\s*130 км\/ч/)).toBeVisible();
 });
