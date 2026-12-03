@@ -241,3 +241,15 @@
   .partner-hero h1 { max-width: none; }
 }
 .chip-radio input { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; accent-color: var(--c-ink); flex: none; }
+
+/* Кнопка «Позвонить» — значок трубки в кружке с мягкой «волной» */
+.call-btn, .call-link { display: inline-flex; align-items: center; gap: 8px; }
+.call-link { font-weight: 600; color: var(--c-ink); text-decoration: none; }
+.call-link:hover { text-decoration: underline; }
+.call-ic { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--c-accent); color: var(--c-ink); position: relative; flex: none; }
+.btn-primary .call-ic { background: var(--c-ink); color: var(--c-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .call-ic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--c-accent); animation: call-wave 2.4s ease-out infinite; }
+  .btn-primary .call-ic::after { border-color: var(--c-ink); }
+}
+@keyframes call-wave { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(1.7); opacity: 0; } }

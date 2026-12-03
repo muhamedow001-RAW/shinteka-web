@@ -20,7 +20,7 @@ export default async function Voprosy() {
       <Crumbs items={[{ name: "Вопросы и ответы" }]} />
       <section className="section-tight">
         <h1>Вопросы и ответы</h1>
-        <p className="lead">Короткий ответ — сразу, подробности и источники — внутри. Не нашли свой вопрос — позвоните: <a href={SITE.phoneHref}>{SITE.phone}</a>.</p>
+        <p className="lead">Короткий ответ — сразу, подробности и источники — внутри.</p>
         {groups.length > 1 && <nav className="row" style={{ marginTop: 12 }} aria-label="Темы">{groups.map((g) => <a key={g.c} className="chip" href={`#${g.c}`}>{CATEGORIES[g.c]} · {g.items.length}</a>)}</nav>}
       </section>
       {list.length === 0 && <p className="muted">Ответы скоро появятся.</p>}

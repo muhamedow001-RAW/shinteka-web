@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import CallButton from "@/components/CallButton";
 import Link from "next/link";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
@@ -21,7 +22,6 @@ const ALL_CATEGORIES: { f: Filter; label: string }[] = [
   { f: { season: "winter", studded: true }, label: "Зимние шипованные" },
   { f: { season: "winter", studded: false }, label: "Зимние нешипованные" },
   { f: { season: "summer" }, label: "Летние" },
-  { f: { season: "allseason" }, label: "Всесезонные" },
 ];
 const DIAMETERS = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b);
 
@@ -40,7 +40,7 @@ export default async function Home({ searchParams }: Props) {
   const season = homeSeason(mode, new Date(), q);
   const sc = SEASON_CONTENT[season];
   // текущий сезон — первым в плитках категорий
-  const CATEGORIES = season === "summer" ? [...ALL_CATEGORIES.slice(2), ...ALL_CATEGORIES.slice(0, 2)] : ALL_CATEGORIES;
+  const CATEGORIES = season === "summer" ? [...ALL_CATEGORIES.slice(2), ...ALL_CATEGORIES.slice(0, 2)] : ALL_CATEGORIES; // летние, затем зимние
   const sizeHref = (slug: string) => (sc.slug ? `/shiny/${sc.slug}/${slug}/` : `/shiny/${slug}/`);
   const linkOf = (l: HomeBlock["link"], auto: { label: string; href: string }) => (l && own(l.label) ? l : auto);
   const shipFrom = Math.min(...delivery.zones.map((z) => z.price));
@@ -64,8 +64,8 @@ export default async function Home({ searchParams }: Props) {
               </div>
               <aside className="hero-side" aria-label="Коротко о Шинтеке">
                 <div className="hero-side-head"><span className="logo-sh"><ShMark size={22} /></span><b>Не знаете размер?</b></div>
-                <p>Он написан на боковине шины — например, 205/55 R16. Позвоните — подскажем.</p>
-                <a className="btn btn-primary" href={SITE.phoneHref}>{SITE.phone}</a>
+                <p>Он написан на боковине шины — например, 205/55 R16. Не нашли — спросите мастера.</p>
+                <CallButton variant="primary" />
                 <div className="hero-facts">
                   {mountR16 > 0 && <Link href="/shinomontazh/ceny/"><b className="num">{rubs(mountR16)}</b>шиномонтаж R16, 4 колеса</Link>}
                   <Link href="/dostavka/"><b className="num">от {rubs(shipFrom)}</b>доставка по СПб</Link>

@@ -1,8 +1,8 @@
 import { ShMark } from "@/components/Logo";
+import CallButton from "@/components/CallButton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SIZES_LIST, filterPath, sizeLabel } from "@/lib/catalog";
-import { SITE } from "@/lib/site";
 
 // Next отдаёт not-found со статусом 404; noindex — на случай мягких 404 из стриминга
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default function NotFound() {
             <Link className="btn btn-quiet" href="/shiny/">Каталог шин</Link>
             <Link className="btn btn-quiet" href="/shinomontazh/">Шиномонтаж</Link>
           </div>
-          <p className="small muted" style={{ marginTop: 16 }}>Нужна помощь — <a href={SITE.phoneHref}>{SITE.phone}</a></p>
+          <div style={{ marginTop: 16 }}><CallButton variant="link" label="Нужна помощь" /></div>
         </div>
       </div>
       <section className="section-tight">

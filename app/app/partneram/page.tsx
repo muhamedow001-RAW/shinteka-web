@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import CallButton from "@/components/CallButton";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { SITE } from "@/lib/site";
 import PartnerForm from "./PartnerForm";
 
 export const metadata: Metadata = {
@@ -42,7 +42,7 @@ export default function Partneram() {
               <p className="lead">Специальные цены, онлайн-панель с данными ваших точек и заказ шин прямо из неё с доставкой за 1–2 дня. Вы продаёте клиенту — мы обеспечиваем шинами.</p>
               <div className="row" style={{ marginTop: 16 }}>
                 <a href="#zayavka" className="btn btn-primary">Стать партнёром</a>
-                <a href={SITE.phoneHref} className="btn btn-quiet">{SITE.phone}</a>
+                <CallButton />
               </div>
             </div>
             <aside className="hero-side" aria-label="Коротко о партнёрстве">

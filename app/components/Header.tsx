@@ -3,7 +3,6 @@ import { CartLink } from "./cart";
 import CatalogMenu from "./CatalogMenu";
 import Logo from "./Logo";
 import { menuData } from "./nav-data";
-import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
 const PhoneIcon = () => (
@@ -13,20 +12,15 @@ const PhoneIcon = () => (
 );
 
 export default async function Header() {
-  const points = await getActivePoints();
   return (
     <header className="hdr">
       <div className="hdr-top">
         <div className="wrap hdr-top-in">
-          <span>Санкт-Петербург и Ленобласть</span>
-          <span className="hdr-points">
-            Точки:{" "}
-            {points.map((p, i) => <span key={p.id}>{i > 0 && " · "}<Link href={`/shinomontazh/${p.slug}/`}>{p.name}</Link></span>)}
-          </span>
+          <span className="hdr-city">Санкт-Петербург и Ленобласть</span>
           <nav className="hdr-links" aria-label="Покупателям">
-            <Link href="/shinomontazh/ceny/">Цены на шиномонтаж</Link>
-            <Link href="/dostavka/">Доставка и оплата</Link>
-            <Link href="/voprosy/">Вопросы и ответы</Link>
+            <Link href="/shinomontazh/ceny/">Цены на монтаж</Link>
+            <Link href="/dostavka/">Доставка</Link>
+            <Link href="/voprosy/">Вопросы</Link>
             <Link href="/blog/">Блог</Link>
             <Link href="/kontakty/">Контакты</Link>
             <Link href="/partneram/">Партнёрам</Link>

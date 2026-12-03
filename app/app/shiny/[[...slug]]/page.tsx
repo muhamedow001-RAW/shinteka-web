@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import CallButton from "@/components/CallButton";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
@@ -204,7 +205,7 @@ export default async function Listing(props: Props) {
           <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
           <div>
             <h3>{items.length ? "С такими условиями шин нет" : "Таких шин сейчас нет"}</h3>
-            <p className="muted">Позвоните — подскажем по наличию: <a href={SITE.phoneHref}>{SITE.phone}</a>. Или посмотрите <Link href="/shiny/">весь каталог</Link>.</p>
+            <div className="row" style={{ alignItems: "center" }}><Link className="btn btn-primary" href="/shiny/">Весь каталог</Link><CallButton variant="link" label="Уточнить наличие" /></div>
           </div>
         </div>
       )}
@@ -232,7 +233,7 @@ export default async function Listing(props: Props) {
             {bs.countries.length > 0 && <details className="faq"><summary>Где производят шины {bs.name}, которые вы продаёте?</summary><p>Страна производства указана в карточке каждой шины. Сейчас в наличии шины {bs.name} производства: {bs.countries.join(", ")}.</p></details>}
             <details className="faq"><summary>Сколько стоит купить {bs.name} с установкой?</summary><p>Шины — от {rub(bs.min)} за штуку. Монтаж комплекта считается по диаметру — <Link href="/shinomontazh/ceny/">цены на шиномонтаж</Link>; итог «шины + монтаж» видно в корзине до заказа.</p></details>
             <details className="faq"><summary>Какого года будут шины {bs.name}?</summary><p>Год производства (DOT) указан в карточке каждой шины — до заказа.</p></details>
-            <details className="faq"><summary>Как выбрать модель {bs.name}?</summary><p>Выберите сезон вкладками выше и размер в поиске — останутся только подходящие шины {bs.name}. Сомневаетесь — позвоните: <a href={SITE.phoneHref}>{SITE.phone}</a>.</p></details>
+            <details className="faq"><summary>Как выбрать модель {bs.name}?</summary><p>Выберите сезон вкладками выше и размер в поиске — останутся только подходящие шины {bs.name}.</p></details>
           </section>
         </>
       )}

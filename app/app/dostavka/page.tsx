@@ -55,7 +55,7 @@ export default async function Dostavka() {
       <section className="section-tight prose">
         <h2>Частые вопросы</h2>
         <details className="faq"><summary>Можно ли сразу поставить шины?</summary><p>Да. Выберите точку самовывоза и добавьте шиномонтаж к заказу — поставим в день покупки. <Link href="/tochki/">Адреса точек</Link>.</p></details>
-        <details className="faq"><summary>Как уточнить заказ?</summary><p>Позвоните: <a href={SITE.phoneHref}>{SITE.phone}</a>, или смотрите <Link href="/kontakty/">контакты</Link>.</p></details>
+        <details className="faq"><summary>Как уточнить заказ?</summary><p><a href={SITE.phoneHref}>Позвоните</a> или откройте <Link href="/kontakty/">контакты</Link>.</p></details>
       </section>
     </div>
   );

@@ -5,9 +5,10 @@
 
 .hdr-top { background: #18212A; font: 13px/1 var(--font); color: #CBD2D9; }
 .hdr-top-in { display: flex; align-items: center; gap: var(--s-5); height: 36px; }
-.hdr-points a { color: #CBD2D9; }
-.hdr-links { display: flex; gap: var(--s-4); margin-left: auto; }
-.hdr-links a { color: #CBD2D9; }
+.hdr-links { display: flex; gap: 2px; margin-left: auto; }
+.hdr-links a { color: #CBD2D9; text-decoration: none; padding: 6px 10px; border-radius: 999px; transition: background .15s, color .15s; }
+.hdr-links a:hover { background: rgba(242, 183, 5, .16); color: #FFD95A; }
+.hdr-city { color: #9AA5B1; }
 .hdr-tel { font: 600 14px var(--font); white-space: nowrap; color: #fff; }
 
 .hdr-in { display: flex; align-items: center; gap: var(--s-4); height: 68px; }
@@ -63,7 +64,6 @@
 
 @media (max-width: 1180px) {
   .hdr-links { display: none; }
-  .hdr-points { margin-left: auto; }
 }
 @media (max-width: 960px) {
   .hdr .hdr-book { display: none; }

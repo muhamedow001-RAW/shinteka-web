@@ -1,11 +1,11 @@
 import { ShMark } from "@/components/Logo";
+import CallButton from "@/components/CallButton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
 import { Crumbs } from "@/components/JsonLd";
 import { BRANDS, SIZES_LIST, filterPath, sizeLabel } from "@/lib/catalog";
-import { SITE } from "@/lib/site";
 import { brandLandingFor, landingFor, searchText } from "./parse";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
@@ -62,7 +62,7 @@ export default async function Poisk(props: Props) {
             <p className="muted">
               Проще всего искать по размеру — он написан на боковине шины, например <b>205/55 R16</b>. Подойдут и записи «205 55 16», «205-55-16». Можно добавить сезон: «зимние 205/55 R16».
             </p>
-            <p className="muted">Не нашли нужное — позвоните: <a href={SITE.phoneHref}>{SITE.phone}</a>.</p>
+            <div className="row" style={{ alignItems: "center" }}><span className="muted">Не нашли нужное?</span><CallButton variant="link" label="Спросить по телефону" /></div>
           </div>
         </div>
       )}
