@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { articlePath } from "@/lib/content";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -18,7 +19,7 @@ export default function AdminArticlesPage({ searchParams }: { searchParams: SP }
   return (
     <div className="wrap">
       <div className={s.page}>
-        <h1>Статьи «Советы»</h1>
+        <h1>Статьи: советы, вопросы, блог</h1>
         <Suspense fallback={<p className="muted">Загружаем…</p>}>
           <ArticlesList searchParams={searchParams} />
         </Suspense>
@@ -73,7 +74,7 @@ async function ArticlesList({ searchParams }: { searchParams: SP }) {
                 const failed = a.checks.filter((c) => !c.ok).length;
                 return (
                   <tr key={a.slug}>
-                    <td><Link href={`/admin/stati/${a.slug}/`}>{a.h1}</Link><div className="caption">/sovety/{a.slug}/</div></td>
+                    <td><Link href={`/admin/stati/${a.slug}/`}>{a.h1}</Link><div className="caption">{articlePath(a)}</div></td>
                     <td><span className={`${s.status} ${s[a.status] ?? ""}`}>{STATUS_LABEL[a.status]}</span></td>
                     <td>{a.checks.length === 0 ? <span className="muted">—</span> : failed ? <span className={s.fail}>не прошло {failed} из {a.checks.length}</span> : <span className={s.ok}>все {a.checks.length} ок</span>}</td>
                     <td>{a.author === "agent" ? "SEO-агент" : "Человек"}</td>

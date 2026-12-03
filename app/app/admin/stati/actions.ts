@@ -23,7 +23,7 @@ export async function approveAction(fd: FormData): Promise<void> {
   await requireAdmin();
   const slug = await slugFrom(fd);
   await approveArticle(slug, "Одобрено в админке");
-  revalidatePath("/sovety", "layout");
+  revalidatePath("/", "layout"); // советы, вопросы, блог, sitemap
   redirect(back(slug, "Опубликовано"));
 }
 
@@ -35,7 +35,7 @@ export async function rejectAction(fd: FormData): Promise<void> {
   const p = RejectSchema.safeParse({ note: fd.get("note") ?? "" });
   if (!p.success) redirect(back(slug, p.error.issues[0]?.message ?? "Проверьте комментарий"));
   await setStatus(slug, "rejected", clean(p.data.note, 1000));
-  revalidatePath("/sovety", "layout");
+  revalidatePath("/", "layout"); // советы, вопросы, блог, sitemap
   redirect(back(slug, "Отклонено"));
 }
 
@@ -43,7 +43,7 @@ export async function unpublishAction(fd: FormData): Promise<void> {
   await requireAdmin();
   const slug = await slugFrom(fd);
   await setStatus(slug, "draft", "Снято с публикации в админке");
-  revalidatePath("/sovety", "layout");
+  revalidatePath("/", "layout"); // советы, вопросы, блог, sitemap
   redirect(back(slug, "Снято с публикации — статья в черновиках"));
 }
 

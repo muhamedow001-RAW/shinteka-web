@@ -253,3 +253,5 @@
   .btn-primary .call-ic::after { border-color: var(--c-ink); }
 }
 @keyframes call-wave { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(1.7); opacity: 0; } }
+.city-hint { font: var(--t-small); color: var(--c-muted); background: var(--c-surface); border-left: 3px solid var(--c-border); padding: 6px 10px; border-radius: 6px; }
+.city-hint.on { color: var(--c-ink); background: #FFF6D6; border-left-color: var(--c-accent); }

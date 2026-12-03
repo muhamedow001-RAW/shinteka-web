@@ -134,3 +134,14 @@ test("главная по сезону: из рекламы ?season=letnie — �
   await page.goto("/?season=vse");
   await expect(page.locator("h1")).toHaveText("Шины в Санкт-Петербурге — с монтажом в день покупки");
 });
+
+test("партнёрам: подсказка про фокус на СПб при вводе другого города", async ({ page }) => {
+  await page.goto("/partneram/");
+  const city = page.locator("#pg");
+  await city.focus();
+  await expect(page.locator(".city-hint")).toContainText("фокус сейчас — Санкт-Петербург");
+  await city.fill("Казань");
+  await expect(page.locator(".city-hint.on")).toContainText("пока только в Санкт-Петербурге");
+  await city.fill("Санкт-Петербург");
+  await expect(page.locator(".city-hint.on")).toHaveCount(0);
+});

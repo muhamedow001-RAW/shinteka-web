@@ -41,7 +41,7 @@ async function ArticleCard({ params, searchParams }: Props) {
       <div className="stack">
         <div className="row">
           <span className={`${s.status} ${s[a.status] ?? ""}`}>{STATUS_LABEL[a.status]}</span>
-          <span className="small muted">{a.author === "agent" ? "SEO-агент" : "Человек"} · /sovety/{a.slug}/</span>
+          <span className="small muted">{a.author === "agent" ? "SEO-агент" : "Человек"} · {articlePath(a)}</span>
           {isPublished && <Link className="small" href={articlePath(a)}>Открыть на сайте →</Link>}
         </div>
         <h1>{a.h1}</h1>
