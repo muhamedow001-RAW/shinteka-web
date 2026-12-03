@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth";
 import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints } from "@/lib/store";
-import { isLeadStatus } from "@/lib/partners";
+import { isLeadStatus, normalizeTerms } from "@/lib/partners";
 import { clean, rateLimit } from "@/lib/security";
 import type { Booking, Order, Point } from "@/lib/types";
 
@@ -96,6 +96,17 @@ export async function setLeadStatus(id: string, status: string) {
   const list = await getLeads();
   await saveLeads(list.map((l) => (l.id === id ? { ...l, status } : l)));
   revalidatePath("/admin/partnery/");
+}
+
+export async function saveLeadTerms(id: string, _: { ok: boolean; message: string }, fd: FormData): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  const terms = normalizeTerms(Object.fromEntries(fd.entries()));
+  if (!terms) return { ok: false, message: "Скидка — число от 0 до 30" };
+  const list = await getLeads();
+  if (!list.some((l) => l.id === id)) return { ok: false, message: "Заявка не найдена" };
+  await saveLeads(list.map((l) => (l.id === id ? { ...l, terms } : l)));
+  revalidatePath("/admin/partnery/");
+  return { ok: true, message: "Сохранено" };
 }
 
 const ORDER_STATUS = ["new", "sent_to_ts", "confirmed", "at_point", "issued", "cancelled"] as const;

@@ -24,3 +24,10 @@
 .hb-n { width: 28px; height: 28px; border-radius: 50%; background: var(--c-accent-soft); display: grid; place-items: center; font-weight: 600; flex: none; }
 .hb-name { flex: 1; display: grid; min-width: 200px; }
 .hb-body { padding: 0 var(--s-4) var(--s-4); }
+.terms-row td { background: var(--c-surface); border-top: 0; }
+.terms-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.terms-form label { display: grid; gap: 4px; }
+.terms-form input, .terms-form select { height: 36px; border: 1px solid var(--c-border); border-radius: 6px; padding: 0 8px; }
+.terms-form input[type="number"] { width: 90px; }
+.terms-note { flex: 1; min-width: 200px; }
+.terms-note input { width: 100%; }
