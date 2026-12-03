@@ -12,7 +12,7 @@ export default async function Korzina() {
   return (
     <div className="wrap">
       <section className="section-tight"><h1>Корзина</h1></section>
-      <CartView tires={tires} points={points.map(({ id, name, address }) => ({ id, name, address }))} zones={delivery.zones.map(({ id, name, price }) => ({ id, name, price }))} />
+      <CartView tires={tires} points={points.map(({ id, name, address, hours, lat, lng }) => ({ id, name, address, hours, lat, lng }))} zones={delivery.zones.map(({ id, name, price }) => ({ id, name, price }))} />
     </div>
   );
 }

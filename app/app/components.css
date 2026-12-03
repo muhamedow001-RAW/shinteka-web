@@ -266,3 +266,16 @@
 .partner-levers span { color: var(--c-muted); font: var(--t-small); }
 @media (max-width: 900px) { .partner-levers { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .partner-levers { grid-template-columns: 1fr; } }
+
+/* Покупка: количество → в корзину → следующий шаг */
+.buy { display: flex; flex-direction: column; gap: 10px; }
+.buy-qty { display: flex; gap: 6px; }
+.buy-next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.buy-next > span { color: var(--c-success); font-weight: 600; }
+.next-steps { list-style: none; counter-reset: ns; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 0; padding: 0; }
+.next-steps li { counter-increment: ns; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--c-border); background: var(--c-surface); border-radius: 12px; font-size: 14px; line-height: 20px; }
+.next-steps li::before { content: counter(ns); width: 22px; height: 22px; border-radius: 50%; background: var(--c-accent); color: var(--c-ink); font-weight: 700; font-size: 12px; display: grid; place-items: center; margin-bottom: 4px; }
+.next-steps span { color: var(--c-muted); font-size: 13px; }
+@media (max-width: 640px) { .next-steps { grid-template-columns: 1fr; } .next-steps li { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; } .next-steps li::before { margin: 0; } }
+.done { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; max-width: 860px; }
+.done .next-steps { width: 100%; }

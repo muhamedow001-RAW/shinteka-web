@@ -49,7 +49,7 @@ export default function TireCard({ t, names }: { t: Tire; names?: Record<string,
       </div>
       <StockBadge t={t} />
       {names && <PointStock t={t} names={names} />}
-      <AddToCart tireId={t.id} max={max} />
+      <AddToCart tireId={t.id} max={max} compact />
     </article>
   );
 }

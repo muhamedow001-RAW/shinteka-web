@@ -60,14 +60,32 @@ export function CartLink() {
   );
 }
 
-export function AddToCart({ tireId, max, defaultQty = 4 }: { tireId: string; max: number; defaultQty?: number }) {
-  const { add } = useCart();
-  const [done, setDone] = useState(false);
-  const qty = Math.min(defaultQty, max);
+/** Кнопка покупки со следующим шагом: выбор количества → «В корзину» → «Оформить заказ» */
+export function AddToCart({ tireId, max, defaultQty = 4, compact = false }: { tireId: string; max: number; defaultQty?: number; compact?: boolean }) {
+  const { add, items } = useCart();
+  const options = [1, 2, 4].filter((n) => n <= max);
+  const [qty, setQty] = useState(Math.min(defaultQty, max));
+  const inCart = items.find((x) => x.tireId === tireId)?.qty ?? 0;
   if (max <= 0) return <button className="btn btn-primary" disabled>Нет в наличии</button>;
+  if (compact) return inCart > 0
+    ? <a href="/korzina/" className="btn btn-secondary">✓ В корзине · оформить</a>
+    : <button type="button" className="btn btn-primary" onClick={() => add(tireId, qty)}>В корзину · {qty} шт</button>;
   return (
-    <button className="btn btn-primary" onClick={() => { add(tireId, qty); setDone(true); setTimeout(() => setDone(false), 1800); }}>
-      {done ? "Добавлено ✓" : `В корзину · ${qty} шт`}
-    </button>
+    <div className="buy">
+      {options.length > 1 && (
+        <div className="buy-qty" role="radiogroup" aria-label="Количество">
+          {options.map((n) => <button key={n} type="button" role="radio" aria-checked={qty === n} className={`chip${qty === n ? " on" : ""}`} onClick={() => setQty(n)}>{n} шт</button>)}
+        </div>
+      )}
+      {inCart > 0 ? (
+        <div className="buy-next" role="status">
+          <span>✓ В корзине {inCart} шт</span>
+          <a href="/korzina/" className="btn btn-primary">Оформить заказ →</a>
+          {inCart + qty <= max && <button type="button" className="btn btn-quiet btn-sm" onClick={() => add(tireId, qty)}>Добавить ещё {qty}</button>}
+        </div>
+      ) : (
+        <button type="button" className="btn btn-primary" onClick={() => add(tireId, qty)}>В корзину · {qty} шт</button>
+      )}
+    </div>
   );
 }

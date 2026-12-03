@@ -6,7 +6,7 @@ import { useCart } from "@/components/cart";
 import { createOrder, type FormState } from "@/app/actions";
 
 interface T { id: string; slug: string; name: string; size: string; price: number; diameter: number; max: number; dot: number; /** цена монтажа за 1 колесо (с сервера, из прайса) */ mount: { replace: number; assemble: number } }
-interface P { id: string; name: string; address: string }
+interface P { id: string; name: string; address: string; hours: string; lat: number; lng: number }
 interface Z { id: string; name: string; price: number }
 
 const rub = (n: number) => n.toLocaleString("ru-RU") + " ₽";
@@ -31,7 +31,25 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
   const err = state.errors ?? {};
 
   if (!ready) return <p className="muted">Загружаем корзину…</p>;
-  if (state.ok) return <div className="ok-box" role="status"><b>Спасибо!</b> {state.message}</div>;
+  if (state.ok) {
+    const p = points.find((x) => x.id === pointId);
+    return (
+      <div className="done" role="status">
+        <div className="ok-box"><b>Спасибо!</b> {state.message}</div>
+        <h2>Что дальше</h2>
+        <ol className="next-steps">
+          <li><b>Ждите звонка</b><span>подтвердим заказ по телефону</span></li>
+          {how === "pickup" && p ? (
+            <li><b>Приезжайте: {p.name}</b><span>{p.address} · {p.hours.toLowerCase()} · <a href={`https://yandex.ru/maps/?rtext=~${p.lat},${p.lng}`} target="_blank" rel="noopener">маршрут</a></span></li>
+          ) : (
+            <li><b>Доставка</b><span>детали и время уточним при звонке</span></li>
+          )}
+          <li><b>Оплата при получении</b><span>{how === "pickup" && svc !== "none" ? "шиномонтаж — в тот же день" : "предоплата не нужна"}</span></li>
+        </ol>
+        <Link href="/shiny/" className="btn btn-quiet">Вернуться в каталог</Link>
+      </div>
+    );
+  }
   if (!rows.length) return (
     <div className="panel row" style={{ gap: 24 }}>
       <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>

@@ -65,11 +65,13 @@ export default async function TirePage({ params }: Props) {
             <div className="pdp-total num">
               Шины {rub(set)} <span className="muted">+</span> монтаж R{t.diameter} {rub(mount)} <span className="muted">=</span> <b>{rub(set + mount)}</b>
             </div>
-            <div className="row">
-              <AddToCart tireId={t.id} max={totalQty(t)} />
-              <Link href="/tochki/" className="btn btn-quiet">Где поставить</Link>
-            </div>
+            <AddToCart tireId={t.id} max={totalQty(t)} />
           </div>
+          <ol className="next-steps" aria-label="Как получить">
+            <li><b>Оформите заказ</b><span>оплата при получении</span></li>
+            <li><b>Заберите на <Link href="/tochki/">точке</Link></b><span>или <Link href="/dostavka/">доставка</Link> по СПб и ЛО</span></li>
+            <li><b>Поставим в день покупки</b><span><Link href="/shinomontazh/ceny/">цены на монтаж</Link></span></li>
+          </ol>
           <h3 style={{ marginTop: 8 }}>Наличие</h3>
           <table className="t num">
             <thead><tr><th>Где</th><th>Шт</th><th>Когда можно забрать</th></tr></thead>

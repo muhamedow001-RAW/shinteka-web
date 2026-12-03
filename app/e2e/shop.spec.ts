@@ -5,7 +5,9 @@ test("покупка: подбор 205/55 R16 зима → карточка → 
   await openWinterCard(page);
 
   await page.locator(".pdp-buy").getByRole("button", { name: /В корзину · 4 шт/ }).click();
-  await expect(page.locator(".pdp-buy").getByRole("button", { name: "Добавлено ✓" })).toBeVisible();
+  await expect(page.locator(".pdp-buy .buy-next")).toContainText("В корзине 4 шт");
+  await expect(page.locator(".pdp-buy").getByRole("link", { name: /Оформить заказ/ })).toHaveAttribute("href", "/korzina/");
+  await expect(page.locator(".next-steps")).toContainText("Поставим в день покупки");
   await expect(page.locator(".hdr-count")).toHaveText("4");
 
   await page.goto("/korzina/");
@@ -33,6 +35,8 @@ test("покупка: подбор 205/55 R16 зима → карточка → 
   await page.getByRole("button", { name: /Оформить заказ/ }).click();
   const ok = page.getByRole("status");
   await expect(ok).toContainText(/Заказ W[0-9A-Z]+ принят/);
+  await expect(ok.getByRole("heading", { name: "Что дальше" })).toBeVisible();
+  await expect(ok.getByRole("link", { name: "маршрут" })).toHaveAttribute("href", /yandex\.ru\/maps\/\?rtext=/);
   await expect(page.locator(".hdr-count")).toHaveCount(0);
 });
 
