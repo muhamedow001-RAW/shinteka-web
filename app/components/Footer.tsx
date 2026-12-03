@@ -41,6 +41,7 @@ export default async function Footer() {
             <li><Link href="/politika/">Политика обработки данных</Link></li>
             <li><Link href="/o-nas/">О нас</Link></li>
             <li><Link href="/kontakty/">Контакты</Link></li>
+            <li><Link href="/partneram/">Партнёрам: шиномонтажам и магазинам</Link></li>
           </ul>
         </div>
         <div>

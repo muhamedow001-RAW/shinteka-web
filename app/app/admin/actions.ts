@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth";
-import { getBookings, getOrders, getPoints, saveBookings, saveOrders, savePoints } from "@/lib/store";
+import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints } from "@/lib/store";
+import { isLeadStatus } from "@/lib/partners";
 import { clean, rateLimit } from "@/lib/security";
 import type { Booking, Order, Point } from "@/lib/types";
 
@@ -87,6 +88,14 @@ export async function setBookingStatus(id: string, status: Booking["status"]) {
   const list = await getBookings();
   await saveBookings(list.map((b) => (b.id === id ? { ...b, status } : b)));
   revalidatePath("/admin/zapisi/");
+}
+
+export async function setLeadStatus(id: string, status: string) {
+  await requireAdmin();
+  if (!isLeadStatus(status)) return;
+  const list = await getLeads();
+  await saveLeads(list.map((l) => (l.id === id ? { ...l, status } : l)));
+  revalidatePath("/admin/partnery/");
 }
 
 const ORDER_STATUS = ["new", "sent_to_ts", "confirmed", "at_point", "issued", "cancelled"] as const;

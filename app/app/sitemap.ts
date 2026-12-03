@@ -24,6 +24,7 @@ async function articles(): Promise<MetadataRoute.Sitemap> {
   return [
     ...Object.values(SECTIONS).filter((s) => s.path !== "/sovety/").map((s) => ({ url: abs(s.path), changeFrequency: "weekly" as const, priority: 0.5 })),
     { url: abs("/redakciya/"), changeFrequency: "monthly" as const, priority: 0.3 },
+    { url: abs("/partneram/"), changeFrequency: "monthly" as const, priority: 0.5 },
     ...list.map((a) => ({ url: abs(articlePath(a)), lastModified: a.updatedAt ?? a.publishedAt ?? a.createdAt, changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
 }

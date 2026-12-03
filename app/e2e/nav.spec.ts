@@ -110,3 +110,18 @@ test("152-ФЗ: политика и согласие открываются из
   await expect(page).toHaveURL(/\/soglasie\/$/);
   await expect(page.locator("main")).toContainText("Срок и отзыв");
 });
+
+test("партнёрам: страница из шапки, заявка шиномонтажа принимается", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".hdr-links").getByRole("link", { name: "Партнёрам" }).click();
+  await expect(page).toHaveURL(/\/partneram\/$/);
+  await expect(page.locator("h1")).toContainText("на партнёрских условиях");
+  const f = page.locator("form.partner-form");
+  await f.getByLabel("Шиномонтаж (владелец точки)").check();
+  await f.getByLabel("Имя").fill("Тест Партнёр");
+  await f.getByLabel("Телефон").fill("+7 911 000-00-00");
+  await f.getByLabel("Город").fill("Санкт-Петербург");
+  await f.getByRole("checkbox").check();
+  await f.getByRole("button", { name: "Отправить заявку" }).click();
+  await expect(page.getByRole("status")).toContainText("принята");
+});

@@ -29,6 +29,7 @@ export default async function Header() {
             <Link href="/voprosy/">Вопросы и ответы</Link>
             <Link href="/blog/">Блог</Link>
             <Link href="/kontakty/">Контакты</Link>
+            <Link href="/partneram/">Партнёрам</Link>
           </nav>
           <a href={SITE.phoneHref} className="hdr-tel">{SITE.phone}</a>
         </div>
