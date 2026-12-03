@@ -1164,7 +1164,7 @@
       "label": "Зимние шины в наличии",
       "season": "winter"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -1254,7 +1254,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-01T23:14:44.083Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-03T16:21:26.037Z",
     "reviewNote": ""
   },
   {
@@ -1375,7 +1375,7 @@
       "label": "Летние шины в наличии",
       "season": "summer"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -1465,7 +1465,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-02T04:12:52.258Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-03T16:21:26.048Z",
     "reviewNote": ""
   },
   {
@@ -1630,7 +1630,7 @@
       "label": "Зимние шины в наличии",
       "season": "winter"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -1710,7 +1710,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-02T04:12:52.272Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-03T16:21:26.054Z",
     "reviewNote": ""
   },
   {
@@ -1835,7 +1835,7 @@
     "shop": {
       "label": "Шины 205/55 R16 в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -1925,7 +1925,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-03T10:39:03.051Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-03T16:21:26.060Z",
     "reviewNote": ""
   },
   {
@@ -2087,7 +2087,7 @@
       "label": "Зимние шины в наличии",
       "season": "winter"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -2167,7 +2167,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-03T10:39:26.198Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-03T16:21:26.067Z",
     "reviewNote": ""
   },
   {
@@ -2303,7 +2303,7 @@
     "shop": {
       "label": "Шины в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -2383,7 +2383,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-03T15:20:01.137Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-03T16:21:26.073Z",
     "reviewNote": ""
   },
   {
@@ -2508,7 +2508,7 @@
     "shop": {
       "label": "Шины с установкой в день покупки"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -2588,7 +2588,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-03T15:20:01.152Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-03T16:21:26.078Z",
     "reviewNote": ""
   },
   {
@@ -2728,7 +2728,7 @@
     "shop": {
       "label": "Шины в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -2808,7 +2808,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-03T15:20:01.166Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-03T16:21:26.086Z",
     "reviewNote": ""
   }
 ]
