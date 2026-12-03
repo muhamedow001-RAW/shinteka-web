@@ -1,4 +1,4 @@
-# Бот для покупателей (Telegram; Макс — следующий шаг)
+# Бот для покупателей (Telegram и Макс)
 
 Покупатель пишет размер («205/55 R16 зима», «шипы 215 60 16») — бот отвечает моделями в наличии, ценой за шт и комплект, остатком на точках и ценой монтажа. Ещё понимает: адреса/часы, монтаж, доставка, телефон, оплата. Ответы — из каталога и прайса сайта (`lib/bot.ts`), без платного ИИ. Переписку не храним.
 
@@ -11,6 +11,15 @@
 curl -X POST "https://api.telegram.org/bot<ТОКЕН>/setWebhook" -d "url=https://shinteka.ru/api/bot/telegram/" -d "secret_token=<СЕКРЕТ>" -d "allowed_updates=[\"message\"]"
 ```
 Проверить: `getWebhookInfo`. Описание и команды бота — в @BotFather (/setdescription, /setcommands: start — Подобрать шины).
+
+## Макс (dev.max.ru)
+1. Создать бота: business.max.ru → Чат-боты (нужна верификация организации/ИП). Токен: ⋮ → Настройки.
+2. Переменные: `MAX_BOT_TOKEN`, `MAX_WEBHOOK_SECRET` (5–256 символов: A–Z, a–z, 0–9, _ -).
+3. Подписка (только HTTPS на 443, доверенный сертификат):
+```
+curl -X POST "https://platform-api2.max.ru/subscriptions" -H "Authorization: <ТОКЕН>" -H "Content-Type: application/json" -d '{"url":"https://shinteka.ru/api/bot/max/","update_types":["message_created","bot_started"],"secret":"<СЕКРЕТ>"}'
+```
+Проверить: `GET /subscriptions`. Бот отвечает только в личном диалоге; группы и каналы игнорирует. Код — `app/lib/bot-max.ts`, `app/app/api/bot/max/route.ts`.
 
 ## Локально
 Сайт запущен на 127.0.0.1:3000 →
