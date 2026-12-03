@@ -8,6 +8,8 @@ import { clean, normPhone, rateLimit } from "@/lib/security";
 import { bookingOnline } from "@/lib/site";
 import type { Order } from "@/lib/types";
 import { catalogSource, enqueueOrder, flushOutbox } from "@/lib/sync";
+import { buildNotice, notify, notifyConfigured } from "@/lib/notify";
+import { SITE } from "@/lib/site";
 
 export type FormState = { ok: boolean; message: string; id?: string; errors?: Record<string, string> };
 
@@ -121,6 +123,8 @@ export async function createOrder(input: unknown): Promise<FormState> {
     await enqueueOrder(order);
     after(() => flushOutbox());
   }
+  // уведомление владельцу — после ответа клиенту, без имени и телефона
+  if (notifyConfigured()) after(() => notify(buildNotice("order", order.id, `${total.toLocaleString("ru-RU")} ₽ · ${delivery ? `доставка, ${delivery.zoneName}` : point.name}${o.withMounting ? " · с монтажом" : ""}`, SITE.url)));
   return { ok: true, id: order.id, message: `Заказ ${order.id} принят. Сумма ${total.toLocaleString("ru-RU")} ₽. Мы свяжемся с вами по указанному телефону.` };
 }
 

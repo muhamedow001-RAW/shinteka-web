@@ -1,7 +1,10 @@
 "use server";
+import { after } from "next/server";
+import { buildNotice, notify, notifyConfigured } from "@/lib/notify";
+import { SITE } from "@/lib/site";
 import { getLeads, newId, saveLeads, transaction } from "@/lib/store";
 import { clean, normPhone, rateLimit } from "@/lib/security";
-import { isKind, type PartnerLead } from "@/lib/partners";
+import { PARTNER_KINDS, isKind, type PartnerLead } from "@/lib/partners";
 
 export type LeadState = { ok: boolean; message: string; errors?: Record<string, string>; n?: number };
 
@@ -33,5 +36,6 @@ export async function createPartnerLead(_: LeadState, fd: FormData): Promise<Lea
     all.push(lead);
     await saveLeads(all);
   });
+  if (notifyConfigured()) after(() => notify(buildNotice("lead", lead.id, `${PARTNER_KINDS[lead.kind]} · ${lead.city}`, SITE.url)));
   return { ok: true, message: `Заявка ${lead.id} принята. Свяжемся с вами по телефону, расскажем условия и откроем доступ к панели.`, n };
 }

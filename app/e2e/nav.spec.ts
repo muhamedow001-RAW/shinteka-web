@@ -115,7 +115,7 @@ test("партнёрам: страница из шапки, заявка шин�
   await page.goto("/");
   await page.locator(".hdr-links").getByRole("link", { name: "Партнёрам" }).click();
   await expect(page).toHaveURL(/\/partneram\/$/);
-  await expect(page.locator("h1")).toContainText("на партнёрских условиях");
+  await expect(page.locator("h1")).toContainText("до 17% ниже розницы");
   const f = page.locator("form.partner-form");
   await f.getByLabel("Шиномонтаж (владелец точки)").check();
   await f.getByLabel("Имя").fill("Тест Партнёр");

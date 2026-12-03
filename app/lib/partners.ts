@@ -25,22 +25,6 @@ export interface PartnerLead {
   comment?: string;
   createdAt: string;
   status: LeadStatus;
-  /** индивидуальные условия — задаёт владелец в админке после звонка */
-  terms?: PartnerTerms;
-}
-
-/** Скидка от розничной цены (на сайте — «до 17%»), куда возим, заметка */
-export interface PartnerTerms { discount: number; delivery: "point" | "address"; note: string }
-export const MAX_DISCOUNT = 30;
-export const DELIVERY = { point: "В наш пункт выдачи", address: "На адрес партнёра" } as const;
-
-export function normalizeTerms(input: Record<string, unknown>): PartnerTerms | null {
-  const d = Number(String(input.discount ?? "").replace(",", "."));
-  if (!Number.isFinite(d) || d < 0 || d > MAX_DISCOUNT) return null;
-  const delivery = input.delivery === "address" ? "address" : "point";
-  // без управляющих символов (код 0–31 и 127)
-  const note = Array.from(String(input.note ?? "")).map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c)).join("").trim().slice(0, 300);
-  return { discount: Math.round(d * 10) / 10, delivery, note };
 }
 
 export const isKind = (v: unknown): v is PartnerKind => typeof v === "string" && v in PARTNER_KINDS;
