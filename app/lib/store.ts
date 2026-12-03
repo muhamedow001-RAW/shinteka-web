@@ -9,6 +9,7 @@ import { SEED_HOME, type HomeBlock } from "./home";
 import { SEED_BRANDS, type BrandTexts } from "./brands";
 import { EMPTY_LEGAL, type Legal } from "./legal";
 import type { PartnerLead } from "./partners";
+import { isSeasonMode, type SeasonMode } from "./season";
 import { EMPTY_INTEGRATIONS, type Integrations } from "./integrations";
 
 // Прототип: хранение в JSON-файлах app/data/*.json. На запуске — база (Postgres) + синхронизация с Tires Sync.
@@ -116,6 +117,8 @@ export const getBrandTexts = async (): Promise<BrandTexts> => ({ ...SEED_BRANDS,
 export const saveBrandTexts = (b: BrandTexts) => write("brands.json", b);
 export const getIntegrations = async (): Promise<Integrations> => ({ ...EMPTY_INTEGRATIONS, ...(await read<Partial<Integrations>>("integrations.json", {})) });
 export const saveIntegrations = (i: Integrations) => write("integrations.json", i);
+export const getSeasonMode = async (): Promise<SeasonMode> => { const m = (await read<{ mode?: string }>("season.json", {})).mode; return isSeasonMode(m) ? m : "auto"; };
+export const saveSeasonMode = (mode: SeasonMode) => write("season.json", { mode });
 export const getLegal = async (): Promise<Legal> => ({ ...EMPTY_LEGAL, ...(await read<Partial<Legal>>("legal.json", {})) });
 export const saveLegal = (l: Legal) => write("legal.json", l);
 

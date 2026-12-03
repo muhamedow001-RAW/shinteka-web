@@ -3,6 +3,8 @@ import { useState, useTransition } from "react";
 import { BLOCKS, type HomeBlock } from "@/lib/home";
 import { saveHomeBlocks } from "./actions";
 
+/** Блоки, у которых пустые тексты подставляются по сезону */
+const SEASONAL = new Set(["hero", "hits", "sizes", "advice"]);
 const itemsToText = (b: HomeBlock) => (b.items ?? []).map((x) => `${x.title} | ${x.text}`).join("\n");
 const textToItems = (s: string) => s.split("\n").map((l) => l.split("|")).filter((p) => p[0]?.trim()).map(([t, x]) => ({ title: t.trim(), text: (x ?? "").trim() }));
 
@@ -51,11 +53,11 @@ export default function HomeEditor({ initial }: { initial: HomeBlock[] }) {
               </div>
               {isOpen && (
                 <div className="adm-form hb-body">
-                  {meta.title && <label className="field full">Заголовок<input value={b.title} maxLength={160} onChange={(e) => set(b.id, { title: e.target.value })} /></label>}
-                  {meta.text && <label className="field full">{b.type === "sizes" ? "Подзаголовок (диаметры)" : "Текст"}<textarea rows={b.type === "text" ? 6 : 3} value={b.text} maxLength={1200} onChange={(e) => set(b.id, { text: e.target.value })} /></label>}
+                  {meta.title && <label className="field full">Заголовок<input value={b.title} maxLength={160} placeholder={SEASONAL.has(b.type) ? "Пусто — по сезону" : undefined} onChange={(e) => set(b.id, { title: e.target.value })} /></label>}
+                  {meta.text && <label className="field full">{b.type === "sizes" ? "Подзаголовок (диаметры)" : "Текст"}<textarea rows={b.type === "text" ? 6 : 3} value={b.text} maxLength={1200} placeholder={SEASONAL.has(b.type) && b.type !== "hero" ? "Пусто — по сезону" : undefined} onChange={(e) => set(b.id, { text: e.target.value })} /></label>}
                   {meta.items && <label className="field full">Пункты — по строке: «Заголовок | пояснение»<textarea rows={5} value={items[b.id] ?? ""} onChange={(e) => setItems((s) => ({ ...s, [b.id]: e.target.value }))} /></label>}
                   {meta.link && <>
-                    <label className="field">Текст ссылки / кнопки<input value={b.link?.label ?? ""} maxLength={60} onChange={(e) => set(b.id, { link: { href: b.link?.href ?? "", label: e.target.value } })} /></label>
+                    <label className="field">Текст ссылки / кнопки<input value={b.link?.label ?? ""} maxLength={60} placeholder={SEASONAL.has(b.type) ? "Пусто — по сезону" : undefined} onChange={(e) => set(b.id, { link: { href: b.link?.href ?? "", label: e.target.value } })} /></label>
                     <label className="field">Адрес (например, /tochki/ или https://…)<input value={b.link?.href ?? ""} maxLength={300} onChange={(e) => set(b.id, { link: { label: b.link?.label ?? "", href: e.target.value } })} /></label>
                   </>}
                 </div>

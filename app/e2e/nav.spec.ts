@@ -125,3 +125,12 @@ test("партнёрам: страница из шапки, заявка шин�
   await f.getByRole("button", { name: "Отправить заявку" }).click();
   await expect(page.getByRole("status")).toContainText("принята");
 });
+
+test("главная по сезону: из рекламы ?season=letnie — летний акцент, каноникал на главную", async ({ page }) => {
+  await page.goto("/?season=letnie");
+  await expect(page.locator("h1")).toHaveText("Летние шины в Санкт-Петербурге — с монтажом в день покупки");
+  await expect(page.getByRole("heading", { name: "Летние шины в наличии" })).toBeVisible();
+  expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/$/);
+  await page.goto("/?season=vse");
+  await expect(page.locator("h1")).toHaveText("Шины в Санкт-Петербурге — с монтажом в день покупки");
+});

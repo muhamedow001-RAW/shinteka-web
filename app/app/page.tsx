@@ -10,8 +10,14 @@ import { ShMark } from "@/components/Logo";
 import PriceSetTable from "@/components/PriceSetTable";
 import type { HomeBlock } from "@/lib/home";
 import { SITE } from "@/lib/site";
+import { getSeasonMode } from "@/lib/store";
+import { LEGACY_WINTER, SEASON_CONTENT, homeSeason } from "@/lib/season";
+import type { Metadata } from "next";
 
-const CATEGORIES: { f: Filter; label: string }[] = [
+// ?season= и utm_* из рекламы меняют акцент главной, но это одна страница
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const ALL_CATEGORIES: { f: Filter; label: string }[] = [
   { f: { season: "winter", studded: true }, label: "Зимние шипованные" },
   { f: { season: "winter", studded: false }, label: "Зимние нешипованные" },
   { f: { season: "summer" }, label: "Летние" },
@@ -24,13 +30,24 @@ const Go = ({ l, className }: { l: NonNullable<HomeBlock["link"]>; className?: s
   l.href.startsWith("/") ? <Link className={className} href={l.href}>{l.label}</Link> : <a className={className} href={l.href} rel="noopener">{l.label}</a>;
 
 /** Главная собирается из блоков: порядок, видимость и тексты — в админке «Главная» */
-export default async function Home() {
-  const [points, prices, blocks, delivery] = await Promise.all([getActivePoints(), getPrices(), getHome(), getDelivery()]);
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** Свой текст из админки или, если пусто (или старый зимний по умолчанию), — текст сезона */
+const own = (x: string | undefined) => (x && !LEGACY_WINTER.has(x) ? x : "");
+
+export default async function Home({ searchParams }: Props) {
+  const [points, prices, blocks, delivery, mode, q] = await Promise.all([getActivePoints(), getPrices(), getHome(), getDelivery(), getSeasonMode(), searchParams]);
+  const season = homeSeason(mode, new Date(), q);
+  const sc = SEASON_CONTENT[season];
+  // текущий сезон — первым в плитках категорий
+  const CATEGORIES = season === "summer" ? [...ALL_CATEGORIES.slice(2), ...ALL_CATEGORIES.slice(0, 2)] : ALL_CATEGORIES;
+  const sizeHref = (slug: string) => (sc.slug ? `/shiny/${sc.slug}/${slug}/` : `/shiny/${slug}/`);
+  const linkOf = (l: HomeBlock["link"], auto: { label: string; href: string }) => (l && own(l.label) ? l : auto);
   const shipFrom = Math.min(...delivery.zones.map((z) => z.price));
   const mountR16 = setFull(prices, "car", 16);
-  const popular = SIZES_LIST.filter((s) => applyFilter({ season: "winter", width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).slice(0, 5);
+  const popular = SIZES_LIST.filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).slice(0, 5);
   const rubs = (n: number) => n.toLocaleString("ru-RU") + " ₽";
-  const hits = CATALOG.filter((t) => t.season === "winter" && pointQty(t) >= 4).sort((a, b) => a.price - b.price).slice(0, 8);
+  const hits = CATALOG.filter((t) => (!sc.season || t.season === sc.season) && pointQty(t) >= 4).sort((a, b) => a.price - b.price).slice(0, 8);
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
 
   const render = (b: HomeBlock) => {
@@ -40,10 +57,10 @@ export default async function Home() {
           <section className="hero">
             <div className="wrap hero-grid">
               <div className="hero-card">
-                <h1 className="display">{b.title}</h1>
+                <h1 className="display">{own(b.title) || sc.heroTitle}</h1>
                 <p className="lead">{b.text}</p>
-                <SizePicker />
-                {popular.length > 0 && <p className="hero-pop small">Часто ищут: {popular.map((s) => <Link key={s.slug} href={`/shiny/zimnie/${s.slug}/`}>{sizeLabel(s)}</Link>)}</p>}
+                <SizePicker initial={{ season: sc.slug }} />
+                {popular.length > 0 && <p className="hero-pop small">Часто ищут: {popular.map((s) => <Link key={s.slug} href={sizeHref(s.slug)}>{sizeLabel(s)}</Link>)}</p>}
               </div>
               <aside className="hero-side" aria-label="Коротко о Шинтеке">
                 <div className="hero-side-head"><span className="logo-sh"><ShMark size={22} /></span><b>Не знаете размер?</b></div>
@@ -79,8 +96,8 @@ export default async function Home() {
         return (
           <section className="wrap section">
             <div className="row" style={{ justifyContent: "space-between", marginBottom: 24 }}>
-              <h2 style={{ margin: 0 }}>{b.title}</h2>
-              {b.link && <Go l={b.link} />}
+              <h2 style={{ margin: 0 }}>{own(b.title) || sc.hitsTitle}</h2>
+              <Go l={linkOf(b.link, sc.hitsLink)} />
             </div>
             <div className="grid-4">{hits.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
           </section>
@@ -88,10 +105,10 @@ export default async function Home() {
       case "sizes":
         return (
           <section className="wrap section">
-            <h2>{b.title}</h2>
-            <div className="row">{SIZES_LIST.filter((s) => applyFilter({ season: "winter", width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).map((s) => <Link key={s.slug} className="chip" href={`/shiny/zimnie/${s.slug}/`}>{sizeLabel(s)}</Link>)}</div>
-            {b.text && <h3 style={{ marginTop: 24 }}>{b.text}</h3>}
-            <div className="row" style={{ marginTop: 12 }}>{DIAMETERS.filter((d) => applyFilter({ season: "winter", diameter: d }).length >= MIN_LANDING).map((d) => <Link key={d} className="chip" href={filterPath({ season: "winter", diameter: d })}>Зимние R{d}</Link>)}</div>
+            <h2>{own(b.title) || sc.sizesTitle}</h2>
+            <div className="row">{SIZES_LIST.filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).map((s) => <Link key={s.slug} className="chip" href={sizeHref(s.slug)}>{sizeLabel(s)}</Link>)}</div>
+            <h3 style={{ marginTop: 24 }}>{own(b.text) || sc.sizesDiamTitle}</h3>
+            <div className="row" style={{ marginTop: 12 }}>{DIAMETERS.filter((d) => applyFilter({ season: sc.season, diameter: d }).length >= MIN_LANDING).map((d) => <Link key={d} className="chip" href={filterPath({ season: sc.season, diameter: d })}>{sc.diamLabel} R{d}</Link>)}</div>
           </section>
         );
       case "brands":
@@ -136,8 +153,8 @@ export default async function Home() {
               <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
               <div>
                 <h3>{b.title}</h3>
-                <p className="muted">{b.text}</p>
-                {b.link && <Go l={b.link} />}
+                <p className="muted">{own(b.text) || sc.advice.text}</p>
+                <Go l={linkOf(b.link, sc.advice.link)} />
               </div>
             </div>
           </section>

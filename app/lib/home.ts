@@ -31,8 +31,9 @@ export const BLOCKS: Record<BlockType, { name: string; title: boolean; text: boo
   text: { name: "Текст с кнопкой", title: true, text: true, link: true, many: true },
 };
 
+/** Пустые заголовок, текст и ссылка у сезонных блоков (первый экран, товары, размеры, совет) — подставляются по сезону (lib/season.ts) */
 export const SEED_HOME: HomeBlock[] = [
-  { id: "hero", type: "hero", visible: true, title: "Зимние шины в Санкт-Петербурге — с монтажом в день покупки", text: "Шины и монтаж в одном месте: ставим в день покупки на своих точках, оплата при получении." },
+  { id: "hero", type: "hero", visible: true, title: "", text: "Шины и монтаж в одном месте: ставим в день покупки на своих точках, оплата при получении." },
   { id: "categories", type: "categories", visible: true, title: "", text: "" },
   {
     id: "usp", type: "usp", visible: true, title: "", text: "",
@@ -43,14 +44,12 @@ export const SEED_HOME: HomeBlock[] = [
       { title: "Доставка по СПб и Ленобласти", text: "Фиксированная цена по зоне" },
     ],
   },
-  { id: "hits", type: "hits", visible: true, title: "Зимние шины в наличии", text: "", link: { label: "Все зимние шины →", href: "/shiny/zimnie/" } },
-  { id: "sizes", type: "sizes", visible: true, title: "Популярные размеры зимних шин", text: "Зимние шины по диаметру" },
+  { id: "hits", type: "hits", visible: true, title: "", text: "" },
+  { id: "sizes", type: "sizes", visible: true, title: "", text: "" },
   { id: "brands", type: "brands", visible: true, title: "Бренды", text: "" },
   { id: "mount", type: "mount", visible: true, title: "Шиномонтаж на наших точках", text: "Полный шиномонтаж комплекта из 4 колёс. Со своими шинами — та же цена." },
   {
-    id: "advice", type: "advice", visible: true, title: "Совет мастера",
-    text: "В Петербурге зимой чаще каша и гололёд, чем глубокий снег. Для города подойдут и шипы, и «липучка»; если часто ездите за город или в Ленобласть — берите шипы.",
-    link: { label: "Как выбрать зимние шины →", href: "/sovety/kak-vybrat-zimnie-shiny/" },
+    id: "advice", type: "advice", visible: true, title: "Совет мастера", text: "",
   },
 ];
 
