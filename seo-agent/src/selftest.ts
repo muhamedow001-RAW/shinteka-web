@@ -99,13 +99,15 @@ ok("CSV Вебмастера: точка с запятой, кавычки, ру
 
 // Приём в сайт — на копии данных во временной папке (настоящий app/content не трогаем)
 {
-  const { mkdtempSync, cpSync, rmSync } = await import("node:fs");
+  const { mkdtempSync, cpSync, rmSync, writeFileSync } = await import("node:fs");
   const os = await import("node:os");
   const path = await import("node:path");
   const real = process.env.SHINTEKA_CONTENT_DIR!;
   const tmp = mkdtempSync(path.join(os.tmpdir(), "shinteka-content-"));
   cpSync(real, tmp, { recursive: true });
   process.env.SHINTEKA_CONTENT_DIR = tmp;
+  // испытательный период с нуля — независимо от реального счётчика одобрений
+  writeFileSync(path.join(tmp, "agent-settings.json"), JSON.stringify({ autopublish: false, trialRequired: 5, approvedCount: 0 }, null, 2) + "\n");
   try {
     const c = await import("../../app/lib/content.ts");
     const checks = runChecks(good, { others: articles, paths, keyword: topic.keyword });

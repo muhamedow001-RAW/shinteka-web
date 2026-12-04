@@ -123,6 +123,8 @@ async function ingest(argv: string[]) {
     console.log(`${allOk(checks) ? "✓" : "✗"} ${articlePath(saved)} — статус «${saved.status}»`);
     for (const c of checks.filter((x) => !x.ok)) console.log(`    ${c.name}: ${c.note}`);
     items.push({ file: name, slug: saved.slug, status: saved.status, checks, result: "saved" });
+    // не прошёл проверки — файл остаётся в work/ на исправление (WEEKLY.md, шаг 4)
+    if (!allOk(checks)) { failed++; continue; }
     // принятый файл — в done/, чтобы не принять дважды
     const done = path.join(path.dirname(file), "done");
     mkdirSync(done, { recursive: true });
