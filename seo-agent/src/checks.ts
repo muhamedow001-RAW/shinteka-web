@@ -16,7 +16,7 @@ export const SOURCE_HOSTS = [
   "ikon-tyres.ru", "cordiant.ru", "viatti.ru", "kumhotire.com", "kumho-tire.ru", "yokohama.ru", "y-yokohama.com", "hankooktire.com",
 ];
 /** Признаки норм и цифр в тексте — тогда источник обязателен */
-const NEEDS_SOURCE = /тр\s?тс|техрегламент|технический\s+регламент|пдд|правил\p{L}*\s+дорожного|коап|закон|гост|штраф|постановлени|\d+[.,]?\d*\s?(мм|бар|атм|кпа|км\/ч)/iu;
+const NEEDS_SOURCE = /тр\s?тс|техрегламент|технический\s+регламент|пдд|правил\p{L}*\s+дорожного|коап|закон|(?<!\p{L})гост|штраф|постановлени|\d+[.,]?\d*\s?(мм|бар|атм|кпа|км\/ч)/iu;
 
 export const LIMITS = {
   minChars: 4000,
