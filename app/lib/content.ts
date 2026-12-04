@@ -18,6 +18,8 @@ export type Block =
   | { type: "p"; text: string }
   | { type: "h2"; text: string }
   | { type: "ul"; items: string[] }
+  | { type: "ol"; items: string[] }
+  | { type: "table"; caption: string; head: string[]; rows: string[][] }
   | { type: "faq"; items: { q: string; a: string }[] }
   | { type: "tip"; text: string };
 
@@ -287,6 +289,10 @@ export async function sitePaths(): Promise<Map<string, string>> {
 
 export function blocksText(blocks: Block[]): string {
   return blocks
-    .map((b) => (b.type === "ul" ? b.items.join("\n") : b.type === "faq" ? b.items.map((i) => `${i.q}\n${i.a}`).join("\n") : b.text))
+    .map((b) =>
+      b.type === "ul" || b.type === "ol" ? b.items.join("\n")
+      : b.type === "faq" ? b.items.map((i) => `${i.q}\n${i.a}`).join("\n")
+      : b.type === "table" ? [b.caption, b.head.join(" "), ...b.rows.map((r) => r.join(" "))].join("\n")
+      : b.text)
     .join("\n");
 }

@@ -28,3 +28,14 @@
 .head { display: flex; align-items: center; gap: var(--s-5); padding-top: var(--s-5); }
 .head > div { flex: 1; }
 .empty { padding: var(--s-6) 0 var(--s-8); color: var(--c-muted); }
+
+/* Шаги и таблицы — формат, который поисковики берут в быстрые ответы */
+.steps { padding-left: 1.4em; }
+.steps li { margin: var(--s-2) 0; padding-left: 4px; }
+.tableWrap { overflow-x: auto; margin: var(--s-5) 0; -webkit-overflow-scrolling: touch; }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table caption { text-align: left; font-weight: 600; padding-bottom: var(--s-2); }
+.table th, .table td { padding: 8px 12px; border-bottom: 1px solid var(--c-border); text-align: left; vertical-align: top; }
+.table thead th { background: var(--c-surface); font-weight: 600; }
+.table tbody th { font-weight: 600; }
+@media (max-width: 600px) { .table { font-size: 14px; } .table th, .table td { padding: 6px 8px; } }

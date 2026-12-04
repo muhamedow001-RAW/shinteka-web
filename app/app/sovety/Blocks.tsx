@@ -18,6 +18,26 @@ export default function Blocks({ blocks }: { blocks: Block[] }) {
                 {b.items.map((it, j) => <li key={j}>{it}</li>)}
               </ul>
             );
+          case "ol":
+            return (
+              <ol key={i} className={s.steps}>
+                {b.items.map((it, j) => <li key={j}>{it}</li>)}
+              </ol>
+            );
+          case "table":
+            return (
+              <div key={i} className={s.tableWrap}>
+                <table className={s.table}>
+                  {b.caption && <caption>{b.caption}</caption>}
+                  <thead><tr>{b.head.map((h, j) => <th key={j} scope="col">{h}</th>)}</tr></thead>
+                  <tbody>
+                    {b.rows.map((r, j) => (
+                      <tr key={j}>{r.map((c, k) => (k === 0 ? <th key={k} scope="row">{c}</th> : <td key={k}>{c}</td>))}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
           case "tip":
             return (
               <aside key={i} className={s.tip} aria-label="Совет">
