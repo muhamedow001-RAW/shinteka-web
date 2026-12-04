@@ -9,7 +9,7 @@ import { BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, fil
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
 import { getActivePoints, getBrandTexts } from "@/lib/store";
-import { brandKey, brandSummary } from "@/lib/brands";
+import { brandKey, brandQuick, brandSummary } from "@/lib/brands";
 import { ShMark } from "@/components/Logo";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string }> };
@@ -72,6 +72,8 @@ export default async function Listing(props: Props) {
   const bs = isBrand ? brandSummary(CATALOG, f.brand!) : null;
   const bt = isBrand ? texts[brandKey(f.brand!, texts)] : undefined;
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
+  // «Коротко о бренде» — только на главной странице бренда (без сезона), чтобы не дублировать ответы
+  const quick = bs && !f.season ? brandQuick(bs, bt?.about, points.map((p) => p.name)) : [];
   // «забрать сегодня на точке» и «есть комплект 4 шт» — параметры (noindex), не посадочные
   const tochka = points.some((p) => p.id === sp.tochka) ? sp.tochka : undefined;
   const komplekt = sp.komplekt === "1";
@@ -130,6 +132,19 @@ export default async function Listing(props: Props) {
         <section className="section-tight">
           <h1>{title} в Санкт-Петербурге</h1>
           <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : "Сейчас нет в наличии. "}Год производства указан на каждой шине, монтаж — на точках в СПб и Янино.</p>
+        </section>
+      )}
+      {quick.length > 0 && (
+        <section className="section-tight brand-quick" aria-labelledby="brand-quick-h">
+          <h2 id="brand-quick-h">Коротко о {bs!.name}</h2>
+          <dl>
+            {quick.map((x) => <div key={x.q}><dt>{x.q}</dt><dd>{x.a}</dd></div>)}
+          </dl>
+          <JsonLd data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: quick.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
+          }} />
         </section>
       )}
       {bs && (() => {

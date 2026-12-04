@@ -84,3 +84,41 @@ export function normalizeBrandTexts(input: unknown, known: string[]): BrandTexts
   }
   return out;
 }
+
+export interface QuickAnswer { q: string; a: string }
+
+const rubS = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
+const pl = (n: number, one: string, few: string, many: string) => {
+  const m10 = n % 10, m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? few : many;
+};
+
+/**
+ * «Коротко о бренде» — короткие ответы для быстрых ответов поисковиков (указание владельца 04.12).
+ * Только факты: первое предложение одобренного описания и данные каталога. Выдуманного не пишем.
+ */
+export function brandQuick(bs: BrandSummary, about: string | undefined, points: string[]): QuickAnswer[] {
+  const out: QuickAnswer[] = [];
+  const first = (about ?? "").split(/\n{2,}/)[0]?.match(/^.+?[.!?](?=\s|$)/)?.[0];
+  if (first) out.push({ q: `Что за бренд ${bs.name}?`, a: first });
+  const nm = bs.models.length, nz = bs.sizes.length;
+  out.push({
+    q: `Сколько стоят шины ${bs.name}?`,
+    a: bs.min === bs.max
+      ? `${rubS(bs.min)} за штуку.`
+      : `От ${rubS(bs.min)} до ${rubS(bs.max)} за штуку: в наличии ${nm} ${pl(nm, "модель", "модели", "моделей")} в ${nz} ${pl(nz, "размере", "размерах", "размерах")}.`,
+  });
+  const kinds = [
+    bs.models.some((m) => m.season === "winter" && m.studded) && "зимние шипованные",
+    bs.models.some((m) => m.season === "winter" && !m.studded) && "зимние нешипованные",
+    bs.seasons.summer > 0 && "летние",
+    bs.seasons.allseason > 0 && "всесезонные",
+  ].filter(Boolean) as string[];
+  const names = bs.models.slice(0, 5).map((m) => m.model).join(", ");
+  out.push({ q: `Какие шины ${bs.name} есть в наличии?`, a: `${kinds.join(", ").replace(/^./, (c) => c.toUpperCase())}. Модели: ${names}${nm > 5 ? " и другие" : ""}.` });
+  const ds = [...new Set(bs.sizes.map((z) => z.diameter))];
+  out.push({ q: `Какие диаметры шин ${bs.name} есть?`, a: ds.length > 1 ? `От R${Math.min(...ds)} до R${Math.max(...ds)}.` : `R${ds[0]}.` });
+  const where = points.length ? `заберите на точке (${points.join(", ")}) или закажите доставку по СПб и Ленинградской области` : "закажите доставку по СПб и Ленинградской области";
+  out.push({ q: `Где купить шины ${bs.name} в Петербурге?`, a: `В Шинтеке: оформите заказ на сайте, ${where}. Оплата при получении, монтаж — в день покупки.` });
+  return out;
+}
