@@ -374,6 +374,15 @@ async function api(req, res, path, q) {
     setStage(o, "cancel", { cancelReason: String(body.reason ?? "отменил клиент") });
     return remember(200, { order: pub(o) });
   }
+  if (m === "POST" && (mm = /^\/orders\/(\d+)\/notices$/.exec(path))) {
+    // журнал уведомлений покупателю: показывается в карточке заказа панели TS
+    const o = orders.get(Number(mm[1]));
+    if (!o) return err(res, 404, "not_found", "нет заказа");
+    if (!Array.isArray(body.notices)) return err(res, 400, "invalid", "notices — массив");
+    o.notices = o.notices ?? [];
+    for (const n of body.notices) if (!o.notices.some((x) => x.at === n.at && x.channel === n.channel)) o.notices.push(n);
+    return remember(200, { ok: true, count: o.notices.length });
+  }
   if (m === "POST" && (mm = /^\/orders\/(\d+)\/confirm-change$/.exec(path))) {
     const o = orders.get(Number(mm[1]));
     if (!o) return err(res, 404, "not_found", "нет заказа");

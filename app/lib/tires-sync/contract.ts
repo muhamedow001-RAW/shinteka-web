@@ -37,6 +37,8 @@ export const TS_ENDPOINTS = {
   orderUpdate: { method: "PATCH", path: "/orders/:id" },
   orderCancel: { method: "POST", path: "/orders/:id/cancel" },
   orderConfirmChange: { method: "POST", path: "/orders/:id/confirm-change" },
+  // журнал уведомлений покупателю (SMS, Telegram, Макс, звонок менеджера) — виден в панели TS (владелец 05.12)
+  orderNotices: { method: "POST", path: "/orders/:id/notices" },
   bookingCreate: { method: "POST", path: "/bookings" },
   bookingUpdate: { method: "PATCH", path: "/bookings/:id" },
   bookingDelete: { method: "DELETE", path: "/bookings/:id" },
@@ -236,6 +238,24 @@ export interface UpdateOrderResponse {
 
 export interface CancelOrderRequest {
   reason: string;
+}
+
+/** Что и когда сообщили покупателю: канал, статус для покупателя, доставлено ли. Без текста, имени и телефона. */
+export interface OrderNotice {
+  channel: "sms" | "tg" | "max" | "call";
+  /** статус для покупателя: accepted | processing | ready | shipped | done | cancelled */
+  status: string;
+  delivered: boolean;
+  at: string; // ISO
+}
+export interface OrderNoticesRequest {
+  siteOrderId: string;
+  notices: OrderNotice[];
+}
+export interface OrderNoticesResponse {
+  ok: true;
+  /** сколько записей в журнале заказа после приёма (повтор с тем же at+channel не дублируется) */
+  count: number;
 }
 export interface CancelOrderResponse {
   order: TsOrder;

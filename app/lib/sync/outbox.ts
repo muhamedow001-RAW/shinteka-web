@@ -1,7 +1,7 @@
 import "server-only";
 import { refreshCustomerStatus } from "../order-notify";
 import { randomUUID } from "node:crypto";
-import { RETRY_DELAYS_S, type CancelOrderRequest, type CreateOrderRequest } from "../tires-sync/contract";
+import { RETRY_DELAYS_S, type CancelOrderRequest, type CreateOrderRequest, type OrderNotice, type OrderNoticesRequest } from "../tires-sync/contract";
 import type { CreateBookingRequest } from "../tires-sync/contract";
 import { TsApiError, ts } from "../tires-sync/client";
 import { getTsPoints } from "./catalog";
@@ -13,7 +13,7 @@ import { applyTsBooking, applyTsOrder, getTsOrderState, setOrderLink } from "./o
 // Исходящая очередь сайт → TS (app/data/ts-outbox.json). Статусы: pending → sent → acked | failed.
 // Повторы: RETRY_DELAYS_S (1 м … 24 ч) с джиттером; Idempotency-Key живёт в записи — повтор не создаст дубль в TS.
 
-export type OutboxKind = "order.create" | "order.cancel" | "booking.create";
+export type OutboxKind = "order.create" | "order.cancel" | "order.notices" | "booking.create";
 export type OutboxStatus = "pending" | "sent" | "acked" | "failed";
 
 export interface OutboxItem {
@@ -68,6 +68,13 @@ export async function enqueueOrder(order: SiteOrderLike): Promise<OutboxItem> {
 export async function enqueueCancel(siteOrderId: string, reason = "отменил клиент, сайт"): Promise<OutboxItem> {
   const body: CancelOrderRequest = { reason };
   return enqueue("order.cancel", siteOrderId, body);
+}
+
+/** Журнал уведомлений покупателю → панель TS. ref уникален на пачку: повтор пачки не задвоится (Idempotency-Key) */
+export async function enqueueNotices(siteOrderId: string, notices: OrderNotice[]): Promise<OutboxItem | null> {
+  if (!notices.length) return null;
+  const body: OrderNoticesRequest = { siteOrderId, notices };
+  return enqueue("order.notices", `${siteOrderId}@${notices.map((n) => n.channel + n.at).join(",")}`, body);
 }
 
 export async function enqueueBooking(req: CreateBookingRequest): Promise<OutboxItem> {
@@ -157,6 +164,12 @@ async function deliver(item: OutboxItem): Promise<void> {
       const r = await ts.cancelOrder(st.tsId, item.body as CancelOrderRequest, item.idempotencyKey, 1);
       await applyTsOrder(r.order);
       if (r.order.siteOrderId) void refreshCustomerStatus(r.order.siteOrderId).catch(() => undefined);
+      return;
+    }
+    case "order.notices": {
+      const st = await getTsOrderState((item.body as OrderNoticesRequest).siteOrderId);
+      if (!st?.tsId) throw new TsApiError(0, "network", "заказ ещё не передан в TS — журнал позже"); // повторяемая
+      await ts.addOrderNotices(st.tsId, item.body as OrderNoticesRequest, item.idempotencyKey, 1);
       return;
     }
     case "booking.create": {

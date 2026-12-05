@@ -8,6 +8,15 @@ import { SMS_ON, customerStatus, isFinal, startPayload, statusMessage, type Cust
 import { sendSms, smsConfigured } from "./sms";
 import { tgMessage, tgSend } from "./bot-telegram";
 import { maxSend } from "./bot-max";
+import { catalogSource } from "./sync/catalog";
+import { enqueueNotices, flushOutbox } from "./sync/outbox";
+
+/** Журнал «что и когда сообщили клиенту» дублируем в панель Tires Sync (владелец 05.12: обязательно в панели) */
+export async function pushNoticesToTs(orderId: string, log: Notice[]): Promise<void> {
+  if (catalogSource() !== "ts" || !log.length) return;
+  await enqueueNotices(orderId, log.map((n) => ({ channel: n.ch, status: n.s, delivered: n.ok, at: n.at })));
+  await flushOutbox().catch(() => undefined);
+}
 
 /**
  * Уведомления покупателю о статусе заказа (владелец 05.12): страница заказа по ссылке,
@@ -80,6 +89,7 @@ export async function refreshCustomerStatus(orderId: string): Promise<void> {
     all[i] = { ...all[i], notices: [...(all[i].notices ?? []), ...log], ...(isFinal(s) ? { subs: undefined } : {}) };
     await saveOrders(all);
   });
+  await pushNoticesToTs(orderId, log);
 }
 
 /** Первое уведомление при оформлении (SMS «принят» со ссылкой) */
@@ -93,6 +103,7 @@ export async function notifyCreated(orderId: string): Promise<void> {
     const i = all.findIndex((x) => x.id === orderId);
     if (i >= 0) { all[i] = { ...all[i], notices: [...(all[i].notices ?? []), ...log] }; await saveOrders(all); }
   });
+  await pushNoticesToTs(orderId, log);
 }
 
 /** Подписка из бота по ссылке «Следить»: проверяем секрет и запоминаем чат */

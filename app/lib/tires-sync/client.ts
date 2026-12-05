@@ -8,6 +8,7 @@ import {
   TS_API_PREFIX,
   TS_ENDPOINTS,
   type CancelOrderRequest,
+  type OrderNoticesRequest,
   type CatalogChangesQuery,
   type CatalogQuery,
   type ConfirmChangeRequest,
@@ -33,6 +34,7 @@ import {
   OffersSchema,
   OrderChangesSchema,
   OrderEnvelopeSchema,
+  OrderNoticesSchema,
   PointRespSchema,
   PointsSchema,
   QuoteSchema,
@@ -237,6 +239,10 @@ export const ts = {
 
   cancelOrder: (id: number, req: CancelOrderRequest, idempotencyKey?: string, retries?: number) =>
     call("orderCancel", CancelOrderSchema, { params: { id }, body: req, idempotencyKey, retries }),
+
+  /** журнал уведомлений покупателю → панель TS */
+  addOrderNotices: (id: number, req: OrderNoticesRequest, idempotencyKey?: string, retries?: number) =>
+    call("orderNotices", OrderNoticesSchema, { params: { id }, body: req, idempotencyKey, retries }),
 
   confirmChange: (id: number, req: ConfirmChangeRequest, idempotencyKey?: string) =>
     call("orderConfirmChange", OrderEnvelopeSchema, { params: { id }, body: req, idempotencyKey }),

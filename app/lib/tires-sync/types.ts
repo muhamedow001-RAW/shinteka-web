@@ -224,6 +224,8 @@ export interface TsOrder {
   /** менеджер изменил состав/цену: клиент должен согласиться (confirm-change) */
   needsConfirm?: { reason: string; oldTotal: number; newTotal: number };
   prepay?: { needed: boolean; amount: number };
+  /** журнал уведомлений покупателю (с сайта и отметки менеджеров в панели TS) — показываем в админке сайта */
+  notices?: { channel: "sms" | "tg" | "max" | "call"; status: string; delivered: boolean; at: string }[];
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
 }

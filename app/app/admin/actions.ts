@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { refreshCustomerStatus } from "@/lib/order-notify";
+import { pushNoticesToTs, refreshCustomerStatus } from "@/lib/order-notify";
 import { z } from "zod";
 import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth";
 import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints, transaction } from "@/lib/store";
@@ -114,12 +114,17 @@ export async function setOrderStatus(id: string, status: Order["status"]) {
 /** Менеджер сообщил клиенту по телефону (например, что заказ готов к выдаче) — отметка в журнале */
 export async function markOrderCalled(id: string) {
   await requireAdmin();
+  let call: NonNullable<Order["notices"]>[number] | undefined;
   await transaction(async () => {
     const list = await getOrders();
     const o = list.find((x) => x.id === id);
     if (!o) return;
-    o.notices = [...(o.notices ?? []), { ch: "call", s: o.history?.at(-1)?.s ?? "", ok: true, at: new Date().toISOString() }];
+    const n = { ch: "call" as const, s: o.history?.at(-1)?.s ?? "", ok: true, at: new Date().toISOString() };
+    o.notices = [...(o.notices ?? []), n];
     await saveOrders(list);
+    call = n;
   });
+  // и в панель Tires Sync
+  if (call) { const c = call; after(() => pushNoticesToTs(id, [c])); }
   revalidatePath("/admin/zakazy/");
 }

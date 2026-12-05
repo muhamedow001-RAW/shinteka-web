@@ -3,6 +3,7 @@
 // Без "server-only": схемы чистые, их можно использовать в тестах (дорожка D).
 import { z } from "zod";
 import type {
+  OrderNoticesResponse,
   CancelOrderResponse,
   CatalogChangesResponse,
   CatalogResponse,
@@ -154,6 +155,11 @@ export const TsOrderSchema: z.ZodType<TsOrder> = z.object({
   cancelReason: str(500).optional(),
   needsConfirm: z.object({ reason: str(1000), oldTotal: money, newTotal: money }).optional(),
   prepay: z.object({ needed: z.boolean(), amount: money }).optional(),
+  notices: z
+    .array(z.object({ channel: z.enum(["sms", "tg", "max", "call"]), status: str(40), delivered: z.boolean(), at: iso }))
+    .max(500)
+    .optional()
+    .catch(undefined),
   createdAt: iso,
   updatedAt: iso,
 });
@@ -214,6 +220,7 @@ export const QuoteSchema: z.ZodType<QuoteResponse> = z.object({
 export const CreateOrderSchema: z.ZodType<CreateOrderResponse> = z.object({ order: TsOrderSchema, replayed: z.boolean() });
 export const UpdateOrderSchema: z.ZodType<UpdateOrderResponse> = z.object({ order: TsOrderSchema, pendingManager: z.boolean() });
 export const CancelOrderSchema: z.ZodType<CancelOrderResponse> = z.object({ order: TsOrderSchema });
+export const OrderNoticesSchema: z.ZodType<OrderNoticesResponse> = z.object({ ok: z.literal(true), count: z.number().int().nonnegative() });
 export const OrderEnvelopeSchema = z.object({ order: TsOrderSchema });
 export const BookingRespSchema: z.ZodType<BookingResponse> = z.object({ booking: TsBookingSchema, replayed: z.boolean().optional() });
 export const PointRespSchema: z.ZodType<PointResponse> = z.object({ point: TsPointSchema });

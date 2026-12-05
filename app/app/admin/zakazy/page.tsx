@@ -32,7 +32,12 @@ export default async function AdminOrders() {
               return <>
                 <b>{CUSTOMER_LABEL[cur]}</b>
                 {(o.history ?? []).map((h, i) => <div key={i} className="muted">{CUSTOMER_LABEL[h.s]} — {mskTime(h.at)}</div>)}
-                {(o.notices ?? []).map((n, i) => <div key={`n${i}`}>{n.ok ? "✓" : "✗"} {CH[n.ch] ?? n.ch}{n.s ? ` · ${CUSTOMER_LABEL[n.s as CustomerStatus] ?? n.s}` : ""} — {mskTime(n.at)}</div>)}
+                {(() => {
+                  // свой журнал + отметки из панели TS (звонок менеджера и т. п.), без повторов
+                  const own = (o.notices ?? []).map((n) => ({ ch: n.ch, s: n.s, ok: n.ok, at: n.at, from: "" }));
+                  const fromTs = (ts?.get(o.id)?.order?.notices ?? []).filter((n) => !own.some((x) => x.ch === n.channel && x.at === n.at)).map((n) => ({ ch: n.channel, s: n.status, ok: n.delivered, at: n.at, from: " (TS)" }));
+                  return [...own, ...fromTs].sort((a, b) => a.at.localeCompare(b.at)).map((n, i) => <div key={`n${i}`}>{n.ok ? "✓" : "✗"} {CH[n.ch] ?? n.ch}{n.s ? ` · ${CUSTOMER_LABEL[n.s as CustomerStatus] ?? n.s}` : ""} — {mskTime(n.at)}{n.from}</div>);
+                })()}
                 {o.subs?.tg || o.subs?.max ? <div className="muted">Следит: {[o.subs.tg && "Telegram", o.subs.max && "Макс"].filter(Boolean).join(", ")}</div> : null}
                 <CalledButton id={o.id} />
               </>;
