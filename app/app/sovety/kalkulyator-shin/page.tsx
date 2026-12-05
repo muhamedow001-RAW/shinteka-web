@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
@@ -30,7 +31,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return {
     title: TITLE,
     description: DESC,
-    alternates: { canonical: "/sovety/kalkulyator-shin/" },
+    alternates: { canonical: "/sovety/kalkulyator-shin/" }, openGraph: og("/sovety/kalkulyator-shin/"),
     // ссылки с размерами в ?a=&b= — дубли одной страницы
     ...(q.a || q.b || q.rim ? { robots: { index: false, follow: true } } : {}),
   };

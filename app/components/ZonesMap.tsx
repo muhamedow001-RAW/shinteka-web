@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { loadYmaps } from "./YandexMap";
+import { loadYmaps, whenNear } from "./YandexMap";
 import { zoneAt, type Delivery, type LatLng, type Zone } from "@/lib/delivery";
 
 const rub = (n: number) => n.toLocaleString("ru-RU") + " ₽";
@@ -30,7 +30,7 @@ export default function ZonesMap({ data, apiKey, height = 460, editable, onChang
     let map: InstanceType<YM["Map"]> | null = null;
     let cancelled = false;
     zonesRef.current = data.zones.map((z) => ({ ...z, poly: [...z.poly] }));
-    loadYmaps(apiKey)
+    const start = () => loadYmaps(apiKey)
       .then(() => (window.ymaps as unknown as YM).ready(() => {
         if (cancelled || !el.current) return;
         const Y = window.ymaps as unknown as YM;
@@ -55,7 +55,9 @@ export default function ZonesMap({ data, apiKey, height = 460, editable, onChang
         map.events.add("click", (ev) => pick(ev.get("coords")));
       }))
       .catch(() => setFailed(true));
-    return () => { cancelled = true; map?.destroy(); };
+    // в админке карта нужна сразу, на сайте — когда блок подходит к экрану
+    const stopWatch = editable || !el.current ? (void start(), () => {}) : whenNear(el.current, () => void start());
+    return () => { cancelled = true; stopWatch(); map?.destroy(); };
   }, [data, apiKey, editable]);
 
   return (

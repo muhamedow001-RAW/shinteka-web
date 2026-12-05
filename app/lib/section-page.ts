@@ -1,3 +1,4 @@
+import { OG_BASE, OG_IMAGE, fitDesc, fitTitle } from "./seo";
 import type { Metadata } from "next";
 import { getArticle, listPublished, articlePath, sectionOf, type Article, type Section } from "@/lib/content";
 
@@ -12,10 +13,10 @@ export const staticParams = async (section: Section) => (await listPublished(sec
 export function articleMeta(a: Article | null): Metadata {
   if (!a) return {};
   return {
-    title: a.title,
-    description: a.description,
+    title: fitTitle(a.title),
+    description: fitDesc(a.description),
     keywords: a.keywords,
     alternates: { canonical: articlePath(a) },
-    openGraph: { type: "article", title: a.title, description: a.description, publishedTime: a.publishedAt ?? undefined, modifiedTime: a.updatedAt ?? undefined },
+    openGraph: { ...OG_BASE, url: articlePath(a), images: [OG_IMAGE], type: "article", title: a.title, description: a.description, publishedTime: a.publishedAt ?? undefined, modifiedTime: a.updatedAt ?? undefined },
   };
 }

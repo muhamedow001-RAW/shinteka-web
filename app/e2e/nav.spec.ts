@@ -22,7 +22,7 @@ test("десктоп: жёлтая кнопка «Адреса шиномонт�
   await expect(page.locator("header").getByRole("link", { name: "Адреса шиномонтажа" })).toHaveAttribute("href", "/tochki/");
   await expect(page.locator("a[href^='/zapis']")).toHaveCount(0);
   const footer = page.locator("footer");
-  await expect(footer.getByRole("heading", { name: "Контакты" })).toBeVisible();
+  await expect(footer.locator(".ftr-h", { hasText: "Контакты" })).toBeVisible(); // не заголовок: в подвале h-теги ломают иерархию
   await expect(footer.locator(".ftr-addr li")).not.toHaveCount(0);
 });
 

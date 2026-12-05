@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import { Crumbs } from "@/components/JsonLd";
 import Operator, { PdContact } from "@/components/Operator";
@@ -7,7 +8,7 @@ import { getLegal } from "@/lib/store";
 export const metadata: Metadata = {
   title: "Согласие на обработку персональных данных",
   description: "Текст согласия на обработку персональных данных, которое покупатель даёт при оформлении заказа в интернет-магазине Шинтека.",
-  alternates: { canonical: "/soglasie/" },
+  alternates: { canonical: "/soglasie/" }, openGraph: og("/soglasie/"),
 };
 export const dynamic = "force-dynamic";
 

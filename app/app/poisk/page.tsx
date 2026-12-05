@@ -1,4 +1,5 @@
 import { ShMark } from "@/components/Logo";
+import { og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,7 +21,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: q ? `Поиск: ${q}` : "Поиск шин по размеру и модели",
     description: "Поиск шин в Шинтеке по размеру (205/55 R16), бренду или модели.",
-    alternates: { canonical: "/poisk/" },
+    alternates: { canonical: "/poisk/" }, openGraph: og("/poisk/"),
     // страницы поиска не индексируем
     robots: { index: false, follow: true },
   };

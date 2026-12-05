@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import { Crumbs } from "@/components/JsonLd";
 import ZonesMap from "@/components/ZonesMap";
@@ -9,9 +10,9 @@ import { SITE } from "@/lib/site";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Доставка шин по СПб и Ленобласти — цена по зонам, самовывоз",
-  description: "Доставка шин по Санкт-Петербургу и ближайшим районам Ленобласти по фиксированной цене зоны — посмотрите цену на карте. Самовывоз с точек Юнона, Руставели и Янино, оплата при получении.",
-  alternates: { canonical: "/dostavka/" },
+  title: fitTitle("Доставка шин по СПб и Ленобласти — цена по зонам, самовывоз"),
+  description: fitDesc("Доставка шин по Санкт-Петербургу и ближайшим районам Ленобласти по фиксированной цене зоны — посмотрите цену на карте. Самовывоз с точек Юнона, Руставели и Янино, оплата при получении."),
+  alternates: { canonical: "/dostavka/" }, openGraph: og("/dostavka/"),
 };
 
 export default async function Dostavka() {

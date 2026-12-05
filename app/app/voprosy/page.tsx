@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { CATEGORIES, articlePath, listPublished, type Category } from "@/lib/content";
@@ -7,9 +8,9 @@ import { SITE } from "@/lib/site";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Вопросы и ответы о шинах, дисках и шиномонтаже",
-  description: "Короткие ответы на частые вопросы: когда переобуваться, глубина протектора, год выпуска шины, балансировка, параметры дисков. С источниками — законы, ГОСТ, данные производителей.",
-  alternates: { canonical: "/voprosy/" },
+  title: fitTitle("Вопросы и ответы о шинах, дисках и шиномонтаже"),
+  description: fitDesc("Короткие ответы на частые вопросы: когда переобуваться, глубина протектора, год выпуска шины, балансировка, параметры дисков. С источниками — законы, ГОСТ, данные производителей."),
+  alternates: { canonical: "/voprosy/" }, openGraph: og("/voprosy/"),
 };
 
 export default async function Voprosy() {

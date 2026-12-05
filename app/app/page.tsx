@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import Link from "next/link";
 import SizePicker from "@/components/SizePicker";
@@ -16,7 +17,7 @@ import { LEGACY_WINTER, SEASON_CONTENT, homeSeason } from "@/lib/season";
 import type { Metadata } from "next";
 
 // ?season= и utm_* из рекламы меняют акцент главной, но это одна страница
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: og("/") };
 
 const ALL_CATEGORIES: { f: Filter; label: string }[] = [
   { f: { season: "winter", studded: true }, label: "Зимние шипованные" },

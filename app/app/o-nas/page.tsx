@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import { Crumbs } from "@/components/JsonLd";
 import { getActivePoints } from "@/lib/store";
@@ -10,7 +11,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "О магазине — шины и шиномонтаж в СПб и Ленобласти",
   description: "Шинтека — магазин шин со своими точками шиномонтажа в Санкт-Петербурге и Ленобласти. Шиномонтаж в день покупки, оплата при получении, доставка по СПб и Ленобласти.",
-  alternates: { canonical: "/o-nas/" },
+  alternates: { canonical: "/o-nas/" }, openGraph: og("/o-nas/"),
 };
 
 export default async function ONas() {

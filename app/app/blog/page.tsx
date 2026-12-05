@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { CATEGORIES, articlePath, listPublished } from "@/lib/content";
@@ -9,7 +10,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Блог Шинтеки — шины, диски и шиномонтаж в Петербурге",
   description: "Разборы и практика: как петербургская зима влияет на шины, что смотреть при покупке, как не переплатить за шиномонтаж. С источниками и подборками шин.",
-  alternates: { canonical: "/blog/" },
+  alternates: { canonical: "/blog/" }, openGraph: og("/blog/"),
 };
 
 const dateRu = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" });

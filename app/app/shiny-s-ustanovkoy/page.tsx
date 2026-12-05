@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, sizeLabel } from "@/lib/catalog";
@@ -9,9 +10,9 @@ import { getActivePoints, getPrices } from "@/lib/store";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Купить шины с установкой в СПб — монтаж в день покупки",
-  description: "Шины с установкой в Санкт-Петербурге и Ленобласти: выберите шины и точку, монтаж в день покупки на наших точках, оплата при получении. Цены на монтаж за 4 колеса по диаметрам.",
-  alternates: { canonical: "/shiny-s-ustanovkoy/" },
+  title: fitTitle("Купить шины с установкой в СПб — монтаж в день покупки"),
+  description: fitDesc("Шины с установкой в Санкт-Петербурге и Ленобласти: выберите шины и точку, монтаж в день покупки на наших точках, оплата при получении. Цены на монтаж за 4 колеса по диаметрам."),
+  alternates: { canonical: "/shiny-s-ustanovkoy/" }, openGraph: og("/shiny-s-ustanovkoy/"),
 };
 
 // только подтверждённые владельцем факты (docs/texts-audit.md)

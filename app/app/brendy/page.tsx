@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { ALL_BRANDS, BRANDS, CATALOG, filterPath, rub } from "@/lib/catalog";
@@ -7,9 +8,9 @@ import { getBrandTexts } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Бренды шин в Санкт-Петербурге — все производители",
-  description: `Шины ${ALL_BRANDS.map((b) => b.name).join(", ")} в Шинтеке: модели, размеры и цены по каждому бренду, монтаж в день покупки.`,
-  alternates: { canonical: "/brendy/" },
+  title: fitTitle("Бренды шин в Санкт-Петербурге — все производители"),
+  description: fitDesc(`Шины ${ALL_BRANDS.slice(0, 6).map((b) => b.name).join(", ")} и ещё ${ALL_BRANDS.length - 6} брендов: описание, модели, размеры и цены по каждому бренду в Шинтеке.`),
+  alternates: { canonical: "/brendy/" }, openGraph: og("/brendy/"),
 };
 
 export default async function Brands() {

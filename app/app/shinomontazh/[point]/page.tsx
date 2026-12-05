@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import Link from "next/link";
 import { setFull } from "@/lib/prices";
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `Шиномонтаж ${p.name}${street(p.address) ? ` — ${street(p.address)}` : ""}: адрес, цены`,
     description: `Шиномонтаж «Шинтека» ${p.name}: ${p.address}. ${p.hours}. Шиномонтаж R16 — ${rub(setFull(await getPrices(), "car", 16))} за 4 колеса. Ежедневно, живая очередь.`,
-    alternates: { canonical: `/shinomontazh/${p.slug}/` },
+    alternates: { canonical: `/shinomontazh/${p.slug}/` }, openGraph: og(`/shinomontazh/${p.slug}/`),
   };
 }
 

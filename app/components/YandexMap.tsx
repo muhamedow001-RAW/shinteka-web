@@ -26,6 +26,14 @@ interface YMap {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const safeHref = (h?: string) => (h && /^\/[a-z0-9\-/]*$/i.test(h) ? h : "");
 
+/** Карту грузим, только когда блок подходит к экрану (скорость: тяжёлый скрипт карт не мешает первой загрузке) */
+export function whenNear(el: Element, cb: () => void): () => void {
+  if (typeof IntersectionObserver === "undefined") { cb(); return () => {}; }
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); cb(); } }, { rootMargin: "300px" });
+  io.observe(el);
+  return () => io.disconnect();
+}
+
 let loader: Promise<void> | null = null;
 export function loadYmaps(key: string) {
   if (window.ymaps) return Promise.resolve();
@@ -48,7 +56,7 @@ export default function YandexMap({ points, apiKey, height = 420, onPick }: { po
     let map: YMap | null = null;
     let ro: ResizeObserver | null = null;
     let cancelled = false;
-    loadYmaps(apiKey)
+    const start = () => loadYmaps(apiKey)
       .then(() => window.ymaps!.ready(() => {
         if (cancelled || !el.current) return;
         const Y = window.ymaps!;
@@ -78,7 +86,8 @@ export default function YandexMap({ points, apiKey, height = 420, onPick }: { po
         if (onPick) map.events.add("click", (ev) => { const c = ev.get("coords"); onPick(c[0], c[1]); });
       }))
       .catch(() => setFailed(true));
-    return () => { cancelled = true; ro?.disconnect(); map?.destroy(); };
+    const stopWatch = el.current ? whenNear(el.current, () => void start()) : () => {};
+    return () => { cancelled = true; stopWatch(); ro?.disconnect(); map?.destroy(); };
   }, [points, apiKey, onPick]);
 
   if (failed) {

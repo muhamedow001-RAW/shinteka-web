@@ -1,6 +1,7 @@
 // обновление раз в минуту: статьи агента появляются без пересборки
 export const revalidate = 60;
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
@@ -10,7 +11,7 @@ import s from "./sovety.module.css";
 export const metadata: Metadata = {
   title: "Советы по выбору шин и шиномонтажу в СПб",
   description: "Советы Шинтеки: как выбрать зимние и летние шины для Петербурга, прочитать маркировку и год выпуска, когда переобуваться и как хранить шины.",
-  alternates: { canonical: "/sovety/" },
+  alternates: { canonical: "/sovety/" }, openGraph: og("/sovety/"),
 };
 
 export default async function SovetyPage() {

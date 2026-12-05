@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import { Crumbs } from "@/components/JsonLd";
 import Operator, { PdContact } from "@/components/Operator";
@@ -9,7 +10,7 @@ import { smsConfigured } from "@/lib/sms";
 export const metadata: Metadata = {
   title: "Политика обработки персональных данных",
   description: "Как интернет-магазин Шинтека обрабатывает и защищает персональные данные покупателей и посетителей сайта: какие данные, зачем, сколько храним, ваши права.",
-  alternates: { canonical: "/politika/" },
+  alternates: { canonical: "/politika/" }, openGraph: og("/politika/"),
 };
 export const dynamic = "force-dynamic";
 const EDITION = "2 декабря 2026 года";

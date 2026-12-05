@@ -43,8 +43,13 @@ const nextConfig: NextConfig = {
     // SVG из /public next/image отдаёт как есть (unoptimized автоматически для .svg); dangerouslyAllowSVG не включаем
     qualities: [75],
     localPatterns: [{ pathname: "/**" }],
-    remotePatterns: [],
+    // фото шин из фида: сжатие и AVIF/WebP через /_next/image, только с разрешённых хостов (TS или IMAGE_HOSTS)
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 7 * 24 * 3600,
+    remotePatterns: imgHosts.split(" ").filter(Boolean).map((h) => ({ protocol: "https" as const, hostname: h.replace(/^https:\/\//, ""), pathname: "/**" })),
   },
+  // тот же список — компоненту TireImage (решает: сжимать через Next или показывать как есть)
+  env: { NEXT_PUBLIC_IMG_HOSTS: imgHosts },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

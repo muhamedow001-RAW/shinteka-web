@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import { Crumbs } from "@/components/JsonLd";
 
 export const metadata: Metadata = {
   title: "Как мы готовим и проверяем материалы",
   description: "Редакционная политика Шинтеки: откуда берём факты, как проверяем и обновляем материалы о шинах, дисках и шиномонтаже.",
-  alternates: { canonical: "/redakciya/" },
+  alternates: { canonical: "/redakciya/" }, openGraph: og("/redakciya/"),
 };
 
 export default function Redakciya() {

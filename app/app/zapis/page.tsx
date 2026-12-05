@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { bookingOnline } from "@/lib/site";
 import BookingForm from "@/components/BookingForm";
 import { Crumbs } from "@/components/JsonLd";
 import { bookingDays, getActivePoints } from "@/lib/store";
 
-export const metadata: Metadata = { title: "Запись на шиномонтаж онлайн", robots: { index: false, follow: true }, alternates: { canonical: "/zapis/" } };
+export const metadata: Metadata = { title: "Запись на шиномонтаж онлайн", robots: { index: false, follow: true }, alternates: { canonical: "/zapis/" }, openGraph: og("/zapis/") };
 
 export default async function Zapis({ searchParams }: { searchParams: Promise<{ point?: string }> }) {
   if (!bookingOnline()) redirect("/tochki/");

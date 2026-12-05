@@ -11,7 +11,7 @@ export const openCatalog = () => window.dispatchEvent(new Event("shk:catalog"));
 function Col({ title, items, chips }: { title: string; items: MenuLink[]; chips?: boolean }) {
   return (
     <div className="mm-col">
-      <h4>{title}</h4>
+      <p className="mm-h">{title}</p>
       <ul className={chips ? "mm-chips" : undefined}>
         {items.map((x) => <li key={x.href}><Link href={x.href}>{x.label}{x.count !== undefined && <span className="mm-n">{x.count}</span>}</Link></li>)}
       </ul>

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import PartnerForm from "./PartnerForm";
 
 export const metadata: Metadata = {
-  title: "Партнёрам: шины до 17% ниже розницы для шиномонтажей и магазинов",
-  description: "Партнёрская программа Шинтеки для шиномонтажей, мастеров и продавцов шин: цены до 17% ниже розничных, онлайн-панель, заказ от 1–2 комплектов, доставка за 1–2 дня.",
-  alternates: { canonical: "/partneram/" },
+  title: fitTitle("Партнёрам: шины до 17% ниже розницы для шиномонтажей и магазинов"),
+  description: fitDesc("Партнёрская программа Шинтеки для шиномонтажей, мастеров и продавцов шин: цены до 17% ниже розничных, онлайн-панель, заказ от 1–2 комплектов, доставка за 1–2 дня."),
+  alternates: { canonical: "/partneram/" }, openGraph: og("/partneram/"),
 };
 
 const WHO = [

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import PriceSetTable from "@/components/PriceSetTable";
@@ -7,7 +8,7 @@ import { getActivePoints, getPrices } from "@/lib/store";
 export const metadata: Metadata = {
   title: "Шиномонтаж в СПб — цены и адреса",
   description: "Шиномонтаж в Санкт-Петербурге и Янино: цены за комплект R13–R22, монтаж в день покупки, со своими шинами — та же цена. Точки в Санкт-Петербурге и Янино.",
-  alternates: { canonical: "/shinomontazh/" },
+  alternates: { canonical: "/shinomontazh/" }, openGraph: og("/shinomontazh/"),
 };
 
 const FAQ = [

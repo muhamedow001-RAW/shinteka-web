@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import MountCalc from "@/components/MountCalc";
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Цены на шиномонтаж в СПб — калькулятор, R13–R23+",
     description: `Прайс шиномонтажа Шинтеки: полный шиномонтаж от ${rub(car.total1[0])} за колесо (${rub(car.total1[0] * 4)} за 4), низкий профиль и RunFlat, ремонт дисков, хранение шин. Посчитайте цену по своему размеру.`,
-    alternates: { canonical: "/shinomontazh/ceny/" },
+    alternates: { canonical: "/shinomontazh/ceny/" }, openGraph: og("/shinomontazh/ceny/"),
   };
 }
 

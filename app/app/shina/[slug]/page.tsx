@@ -1,4 +1,5 @@
 import { ShMark } from "@/components/Logo";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { setFull, tireKind } from "@/lib/prices";
@@ -20,9 +21,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!t) return {};
   const name = `${t.brand} ${t.model} ${sizeLabel(t)} ${t.loadIndex}${t.speedIndex}`;
   return {
-    title: `${name} — цена ${rub(t.price)}, ${SEASON_NAME[t.season].many.toLowerCase()}`,
-    description: `Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт, ${rub(t.price * 4)} за комплект.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`,
-    alternates: { canonical: `/shina/${t.slug}/` },
+    title: fitTitle(`${name} — цена ${rub(t.price)}, ${SEASON_NAME[t.season].many.toLowerCase()}`),
+    description: fitDesc(`Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт, ${rub(t.price * 4)} за комплект.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`),
+    alternates: { canonical: `/shina/${t.slug}/` }, openGraph: og(`/shina/${t.slug}/`),
   };
 }
 
@@ -72,7 +73,7 @@ export default async function TirePage({ params }: Props) {
             <li><b>Заберите на <Link href="/tochki/">точке</Link></b><span>{pointQty(t) > 0 ? "сегодня" : `через ${SUPPLIER_DAYS}, до точки привезём бесплатно`} или <Link href="/dostavka/">доставка</Link></span></li>
             <li><b>Поставим в день получения</b><span><Link href="/shinomontazh/ceny/">цены на монтаж</Link></span></li>
           </ol>
-          <h3 style={{ marginTop: 8 }}>Наличие</h3>
+          <h2 className="h3" style={{ marginTop: 8 }}>Наличие</h2>
           <table className="t num">
             <thead><tr><th>Где</th><th>Шт</th><th>Когда можно забрать</th></tr></thead>
             <tbody>{t.stock.filter((s) => (s.pointId === "supplier" ? stockWords(s.qty) : s.qty > 0)).map((s) => (

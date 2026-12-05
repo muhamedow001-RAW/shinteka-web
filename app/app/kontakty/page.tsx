@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import YandexMap from "@/components/YandexMap";
 import { Crumbs } from "@/components/JsonLd";
@@ -11,7 +12,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Контакты — телефон и адреса точек в СПб и Янино",
   description: `Контакты Шинтеки: телефон ${SITE.phone}, адреса и часы работы точек выдачи и шиномонтажа в Санкт-Петербурге и Ленобласти на карте.`,
-  alternates: { canonical: "/kontakty/" },
+  alternates: { canonical: "/kontakty/" }, openGraph: og("/kontakty/"),
 };
 
 const tel = (s: string) => `tel:${s.replace(/[^\d+]/g, "")}`;
@@ -31,7 +32,7 @@ export default async function Kontakty() {
       <div className="grid-3" style={{ marginTop: 24 }}>
         {points.map((p) => (
           <div key={p.id} className="card stack">
-            <h3>{p.name}</h3>
+            <h2 className="h3">{p.name}</h2>
             <span>{p.address}</span>
             <span className="small muted">{p.hours}</span>
             <a href={tel(p.phone)}>{p.phone}</a>

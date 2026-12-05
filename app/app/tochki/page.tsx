@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { og } from "@/lib/seo";
 import Link from "next/link";
 import YandexMap from "@/components/YandexMap";
 import { Crumbs } from "@/components/JsonLd";
@@ -8,7 +9,7 @@ import { SITE, ymapsUrl } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Точки шиномонтажа и выдачи шин на карте — СПб и Янино",
   description: "Адреса точек Шинтеки в Санкт-Петербурге и Ленобласти на карте: шиномонтаж, выдача заказов, часы работы и запись онлайн.",
-  alternates: { canonical: "/tochki/" },
+  alternates: { canonical: "/tochki/" }, openGraph: og("/tochki/"),
 };
 
 export default async function Tochki() {
@@ -24,7 +25,7 @@ export default async function Tochki() {
       <div className="grid-3" style={{ marginTop: 24 }}>
         {points.map((p) => (
           <div key={p.id} className="card stack">
-            <h3>{p.name}</h3>
+            <h2 className="h3">{p.name}</h2>
             <span>{p.address}</span>
             <span className="small muted">{p.hours}</span>
             <div className="row">

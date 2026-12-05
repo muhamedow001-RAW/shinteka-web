@@ -9,7 +9,7 @@ export default async function Footer() {
     <footer className="ftr">
       <div className="wrap ftr-grid">
         <div>
-          <h4>Шины</h4>
+          <p className="ftr-h">Шины</p>
           <ul>
             <li><Link href="/shiny/zimnie/">Зимние</Link></li>
             <li><Link href="/shiny/zimnie/shipovannye/">Зимние шипованные</Link></li>
@@ -20,7 +20,7 @@ export default async function Footer() {
           </ul>
         </div>
         <div>
-          <h4>Шиномонтаж</h4>
+          <p className="ftr-h">Шиномонтаж</p>
           <ul>
             <li><Link href="/shinomontazh/ceny/">Цены</Link></li>
             {points.map((p) => <li key={p.id}><Link href={`/shinomontazh/${p.slug}/`}>{p.name}</Link></li>)}
@@ -28,7 +28,7 @@ export default async function Footer() {
           </ul>
         </div>
         <div>
-          <h4>Покупателям</h4>
+          <p className="ftr-h">Покупателям</p>
           <ul>
             <li><Link href="/dostavka/">Доставка и оплата</Link></li>
             <li><Link href="/garantiya/">Гарантия и возврат</Link></li>
@@ -44,7 +44,7 @@ export default async function Footer() {
           </ul>
         </div>
         <div>
-          <h4>Контакты</h4>
+          <p className="ftr-h">Контакты</p>
           <p><a href={SITE.phoneHref} className="ftr-tel">{SITE.phone}</a><br /><a href={SITE.phone2Href} className="ftr-tel">{SITE.phone2}</a></p>
           {/* адреса текстом — для локального поиска; данные из админки */}
           <ul className="ftr-addr">

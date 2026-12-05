@@ -18,8 +18,8 @@ const baseMeta: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: "Шинтека — шины и шиномонтаж в Санкт-Петербурге", template: "%s | Шинтека" },
   description: "Интернет-магазин шин в СПб и Ленобласти: шиномонтаж в день покупки на своих точках, оплата при получении, доставка по СПб и Ленобласти.",
-  icons: { icon: "/brand/icon.svg" },
   openGraph: { siteName: "Шинтека", locale: "ru_RU", type: "website" },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image.png"] },
 };
 
 /** Коды подтверждения Яндекс Вебмастера и Google Search Console — из админки «Интеграции» */
@@ -39,7 +39,7 @@ const orgLd = {
   "@type": "Organization",
   name: SITE.name,
   url: SITE.url,
-  logo: `${SITE.url}/brand/icon.svg`,
+  logo: `${SITE.url}/brand/logo-512.png`,
   telephone: SITE.phone,
 };
 

@@ -101,9 +101,9 @@ export default async function ArticleView({ a }: { a: Article }) {
           url,
           datePublished: a.publishedAt ?? a.createdAt,
           dateModified: updated,
-          image: `${SITE.url}/brand/icon.svg`,
+          image: `${SITE.url}/opengraph-image.png`,
           author: org,
-          publisher: { ...org, logo: { "@type": "ImageObject", url: `${SITE.url}/brand/icon.svg` } },
+          publisher: { ...org, logo: { "@type": "ImageObject", url: `${SITE.url}/brand/logo-512.png` } },
           ...(a.answer ? { abstract: a.answer, speakable: { "@type": "SpeakableSpecification", cssSelector: [".qa-answer p"] } } : {}),
           ...(a.sources?.length ? { citation: a.sources.map((x) => (x.url ? { "@type": "CreativeWork", name: x.title, url: x.url } : x.title)) } : {}),
         }} />

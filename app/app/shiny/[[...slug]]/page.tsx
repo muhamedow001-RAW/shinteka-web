@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -13,7 +14,11 @@ import { brandKey, brandQuick, brandQuickNoStock, brandSummary } from "@/lib/bra
 import { ShMark } from "@/components/Logo";
 import { FRESH_TEXT } from "@/lib/stock";
 
-type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string }> };
+type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string; page?: string }> };
+
+/** Шин на странице листинга: с настоящим каталогом (тысячи позиций) — постранично */
+const PAGE_SIZE = 48;
+const pageOf = (v?: string) => Math.max(1, Math.floor(Number(v)) || 1);
 
 async function resolve(props: Props) {
   const { slug = [] } = await props.params;
@@ -38,18 +43,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     const texts = await getBrandTexts();
     const bt = texts[brandKey(f.brand, texts)];
     return {
-      title: `${title} — бренд, модели и наличие в СПб`,
-      description: `${title}: ${bt?.tagline || "что за бренд"} Наличие в Шинтеке, заказ на сайте, монтаж в день покупки на своих точках, оплата при получении.`,
-      alternates: { canonical },
+      title: fitTitle(`${title} — бренд, модели и наличие в СПб`),
+      description: fitDesc(`${title}: ${bt?.tagline || "что за бренд"} Наличие в Шинтеке, заказ на сайте, монтаж в день покупки на своих точках, оплата при получении.`),
+      alternates: { canonical }, openGraph: og(canonical),
       robots: bt?.about && !(sp.sort || sp.tochka || sp.komplekt) ? undefined : { index: false, follow: true },
     };
   }
   return {
-    title: `${title} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : ""}`,
-    description: `${title}${sizeAlt} в Санкт-Петербурге: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
-    alternates: { canonical },
-    // фильтры с параметрами и тонкие посадочные не индексируем
-    robots: sp.sort || sp.tochka || sp.komplekt || items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
+    title: fitTitle(`${title} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : ""}`),
+    description: fitDesc(`${title}${sizeAlt} в Санкт-Петербурге: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`),
+    alternates: { canonical: pageOf(sp.page) > 1 ? `${canonical}?page=${pageOf(sp.page)}` : canonical }, openGraph: og(canonical),
+    // фильтры с параметрами, страницы 2+ и тонкие посадочные не индексируем (ссылки с них — обходим)
+    robots: sp.sort || sp.tochka || sp.komplekt || pageOf(sp.page) > 1 || items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
   };
 }
 
@@ -131,11 +136,15 @@ export default async function Listing(props: Props) {
   const need = komplekt ? 4 : 1;
   const filtered = items.filter((t) => (tochka ? (t.stock.find((s) => s.pointId === tochka)?.qty ?? 0) >= need : komplekt ? totalQty(t) >= 4 : true));
   const list = sortItems(filtered, sp.sort, f.season ? 0 : monthMsk());
-  const qs = (o: { sort?: string; tochka?: string; komplekt?: boolean }) => {
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const pageN = Math.min(pageOf(sp.page), pages);
+  const shown = list.slice((pageN - 1) * PAGE_SIZE, pageN * PAGE_SIZE);
+  const qs = (o: { sort?: string; tochka?: string; komplekt?: boolean; page?: number }) => {
     const q = new URLSearchParams();
     if (o.sort) q.set("sort", o.sort);
     if (o.tochka) q.set("tochka", o.tochka);
     if (o.komplekt) q.set("komplekt", "1");
+    if (o.page && o.page > 1) q.set("page", String(o.page));
     const s = q.toString();
     return s ? `${canonical}?${s}` : canonical;
   };
@@ -264,12 +273,23 @@ export default async function Listing(props: Props) {
         </nav>
       </div>
       {list.length ? (
-        <div className="grid-4">{list.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
+        <>
+          <div className="grid-4">{shown.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
+          {pages > 1 && (
+            <nav className="pager" aria-label="Страницы">
+              {pageN > 1 && <Link href={qs({ sort: sp.sort, tochka, komplekt, page: pageN - 1 })} rel="prev">← Назад</Link>}
+              {Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - pageN) <= 2).map((n, i, arr) => (
+                <span key={n}>{i > 0 && n - arr[i - 1] > 1 && <span className="muted">… </span>}{n === pageN ? <b aria-current="page">{n}</b> : <Link href={qs({ sort: sp.sort, tochka, komplekt, page: n })}>{n}</Link>}</span>
+              ))}
+              {pageN < pages && <Link href={qs({ sort: sp.sort, tochka, komplekt, page: pageN + 1 })} rel="next">Дальше →</Link>}
+            </nav>
+          )}
+        </>
       ) : (
         <div className="panel row" style={{ gap: 24 }}>
           <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
           <div>
-            <h3>{items.length ? "С такими условиями шин нет" : "Таких шин сейчас нет"}</h3>
+            <h2 className="h3">{items.length ? "С такими условиями шин нет" : "Таких шин сейчас нет"}</h2>
             <div className="row" style={{ alignItems: "center" }}><Link className="btn btn-primary" href="/shiny/">Весь каталог</Link><CallButton variant="link" label="Уточнить наличие" /></div>
           </div>
         </div>
@@ -332,7 +352,7 @@ export default async function Listing(props: Props) {
         "@context": "https://schema.org",
         "@type": "ItemList",
         name: title,
-        itemListElement: list.slice(0, 30).map((t, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE.url}/shina/${t.slug}/` })),
+        itemListElement: shown.slice(0, 30).map((t, i) => ({ "@type": "ListItem", position: (pageN - 1) * PAGE_SIZE + i + 1, url: `${SITE.url}/shina/${t.slug}/` })),
       }} />
     </div>
   );

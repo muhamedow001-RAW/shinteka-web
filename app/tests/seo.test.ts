@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
+import robots from "@/app/robots";
+
+describe("SEO-помощники", () => {
+  it("title: короткий — с суффиксом бренда, длинный — без него и без хвоста", () => {
+    expect(fitTitle("Шины R16")).toBe("Шины R16");
+    expect(fitTitle("Зимние шины шипованные 205/55 R16 купить в СПб — от 6 270 ₽, 4 модели")).toEqual({ absolute: "Зимние шины шипованные 205/55 R16 купить в СПб — от 6 270 ₽, 4 модели" });
+    const t = fitTitle("Зимние шины шипованные Yokohama R16 купить в СПб — от 9 170 ₽, 1 модель");
+    expect(typeof t === "object" && t.absolute.length).toBeLessThanOrEqual(70);
+  });
+  it("description ≤ 160 и не обрывается посередине слова", () => {
+    const d = fitDesc("Слово ".repeat(60));
+    expect(d.length).toBeLessThanOrEqual(161);
+    expect(d.endsWith("…")).toBe(true);
+    expect(fitDesc("Коротко.")).toBe("Коротко.");
+  });
+  it("og: адрес страницы и картинка превью 1200×630", () => {
+    const o = og("/shiny/");
+    expect(o.url).toBe("/shiny/");
+    expect(o.images[0]).toMatchObject({ url: "/opengraph-image.png", width: 1200, height: 630 });
+  });
+  it("robots: картинки, иконки, статика и пагинация открыты; служебное закрыто", () => {
+    const r = robots();
+    const rules = Array.isArray(r.rules) ? r.rules : [r.rules];
+    for (const rule of rules) {
+      const allow = [rule.allow].flat();
+      const dis = [rule.disallow].flat();
+      for (const a of ["/", "/_next/", "/favicon.ico", "/opengraph-image.png", "/apple-icon.png", "/*?page="]) expect(allow).toContain(a);
+      for (const d of ["/admin", "/api", "/korzina", "/zakaz"]) expect(dis).toContain(d);
+      expect(dis).not.toContain("/");
+    }
+    expect([r.sitemap].flat().every((s) => String(s).startsWith("https://"))).toBe(true);
+  });
+});

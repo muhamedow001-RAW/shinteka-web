@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import { Crumbs } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Гарантия и возврат шин — по Закону о защите прав потребителей",
-  description: "Как вернуть шины, купленные в Шинтеке: 7 дней на возврат товара надлежащего качества; заводской брак — замена или возврат денег, рекламацию производителю оформляем сами.",
-  alternates: { canonical: "/garantiya/" },
+  title: fitTitle("Гарантия и возврат шин — по Закону о защите прав потребителей"),
+  description: fitDesc("Как вернуть шины, купленные в Шинтеке: 7 дней на возврат товара надлежащего качества; заводской брак — замена или возврат денег, рекламацию производителю оформляем сами."),
+  alternates: { canonical: "/garantiya/" }, openGraph: og("/garantiya/"),
 };
 
 export default function Garantiya() {
