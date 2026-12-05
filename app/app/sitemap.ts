@@ -1,5 +1,6 @@
+import { SEED_BRANDS, canonicalBrandSlug } from "@/lib/brands-seed";
 import type { MetadataRoute } from "next";
-import { BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { ALL_BRANDS, BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { SECTIONS, articlePath, listPublished } from "@/lib/content";
@@ -67,6 +68,8 @@ export function landingPaths(): string[] {
   ];
   const out = new Set<string>(["/shiny/"]);
   for (const f of filters) if (applyFilter(f).length >= MIN_LANDING) out.add(filterPath(f));
+  // бренды без наличия, но с описанием — тоже индексируются (страница с описанием и короткими ответами)
+  for (const b of ALL_BRANDS) if (!BRANDS.some((x) => x.slug === b.slug) && SEED_BRANDS[canonicalBrandSlug(b.slug)]?.about) out.add(filterPath({ brand: b.slug }));
   return [...out];
 }
 

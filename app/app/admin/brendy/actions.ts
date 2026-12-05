@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { BRANDS } from "@/lib/catalog";
+import { ALL_BRANDS as BRANDS } from "@/lib/catalog";
 import { normalizeBrandTexts } from "@/lib/brands";
 import { saveBrandTexts } from "@/lib/store";
 

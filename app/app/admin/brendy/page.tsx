@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
-import { BRANDS, CATALOG } from "@/lib/catalog";
+import { ALL_BRANDS as BRANDS, CATALOG } from "@/lib/catalog";
 import { brandKey, brandSummary } from "@/lib/brands";
 import { getBrandTexts } from "@/lib/store";
 import BrandsForm from "./BrandsForm";

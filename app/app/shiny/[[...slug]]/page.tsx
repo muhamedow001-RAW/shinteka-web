@@ -5,11 +5,11 @@ import { notFound, permanentRedirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
+import { ALL_BRANDS, BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
 import { getActivePoints, getBrandTexts } from "@/lib/store";
-import { brandKey, brandQuick, brandSummary } from "@/lib/brands";
+import { brandKey, brandQuick, brandQuickNoStock, brandSummary } from "@/lib/brands";
 import { ShMark } from "@/components/Logo";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string }> };
@@ -32,6 +32,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const title = filterTitle(f);
   const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
   const sizeAlt = f.width ? ` (${f.width} ${f.profile} ${f.diameter})` : "";
+  // бренд без наличия: страница с описанием (индексируем, если описание есть)
+  if (f.brand && !items.length && !f.season && !f.width && !f.diameter && f.studded === undefined) {
+    const texts = await getBrandTexts();
+    const bt = texts[brandKey(f.brand, texts)];
+    return {
+      title: `${title} — бренд, модели и наличие в СПб`,
+      description: `${title}: ${bt?.tagline || "что за бренд"} Наличие в Шинтеке, заказ на сайте, монтаж в день покупки на своих точках, оплата при получении.`,
+      alternates: { canonical },
+      robots: bt?.about && !(sp.sort || sp.tochka || sp.komplekt) ? undefined : { index: false, follow: true },
+    };
+  }
   return {
     title: `${title} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : ""}`,
     description: `${title}${sizeAlt} в Санкт-Петербурге: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
@@ -72,6 +83,46 @@ export default async function Listing(props: Props) {
   const bs = isBrand ? brandSummary(CATALOG, f.brand!) : null;
   const bt = isBrand ? texts[brandKey(f.brand!, texts)] : undefined;
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
+  // бренд из списка сайта, которого сейчас нет в наличии
+  const noStockBrand = isBrand && !bs && !f.season && f.studded === undefined ? ALL_BRANDS.find((b) => b.slug === f.brand) : undefined;
+  if (noStockBrand) {
+    const nt = texts[brandKey(noStockBrand.slug, texts)];
+    const nq = brandQuickNoStock(noStockBrand.name, nt?.about, points.map((p) => p.name));
+    const others = BRANDS.filter((b) => b.slug !== noStockBrand.slug).slice(0, 8);
+    return (
+      <div className="wrap">
+        <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "Бренды", href: "/brendy/" }, { name: noStockBrand.name }]} />
+        <section className="section-tight brand-hero">
+          <div>
+            <h1>Шины {noStockBrand.name}</h1>
+            {nt?.tagline && <p className="lead">{nt.tagline}</p>}
+            {nt?.about && nt.about.split(/\n{2,}/).map((p, i) => <p key={i} className="brand-about">{p}</p>)}
+          </div>
+          <div className="brand-card" aria-label={`${noStockBrand.name}: наличие`}>
+            <div className="brand-name"><span className="logo-sh"><ShMark size={18} /></span>{noStockBrand.name}</div>
+            <p className="small" style={{ color: "#cbd2d9", margin: "0 0 16px" }}>Сейчас нет в наличии — ассортимент обновляется каждый месяц.</p>
+            <div className="row"><Link className="btn btn-primary" href="/shiny/">Шины в наличии</Link><CallButton variant="link" label="Уточнить наличие" /></div>
+          </div>
+        </section>
+        <section className="section-tight brand-quick" aria-labelledby="brand-quick-h">
+          <h2 id="brand-quick-h">Коротко о {noStockBrand.name}</h2>
+          <dl>{nq.map((x) => <div key={x.q}><dt>{x.q}</dt><dd>{x.a}</dd></div>)}</dl>
+          <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: nq.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })) }} />
+        </section>
+        <section className="section-tight">
+          <h2>Подобрать шины по размеру</h2>
+          <SizePicker />
+        </section>
+        {others.length > 0 && (
+          <section className="section-tight">
+            <h2>Бренды в наличии</h2>
+            <div className="row">{others.map((b) => <Link key={b.slug} className="chip" href={filterPath({ brand: b.slug })}>{b.name}</Link>)}</div>
+            <p style={{ marginTop: 12 }}><Link href="/brendy/">Все бренды →</Link></p>
+          </section>
+        )}
+      </div>
+    );
+  }
   // «Коротко о бренде» — только на главной странице бренда (без сезона), чтобы не дублировать ответы
   const quick = bs && !f.season ? brandQuick(bs, bt?.about, points.map((p) => p.name)) : [];
   // «забрать сегодня на точке» и «есть комплект 4 шт» — параметры (noindex), не посадочные

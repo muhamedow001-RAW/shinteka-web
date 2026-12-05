@@ -260,6 +260,22 @@ export const SEED_BRANDS: BrandTexts = {
     "Китайский бренд шин.",
     "Kapsen — бренд китайской компании Shandong Huasheng Rubber. Шины для легковых автомобилей и кроссоверов.",
   ),
+  compasal: b(
+    "Китайский бренд шин из провинции Шаньдун.",
+    "Compasal — бренд китайской компании Shandong Haohua Tire (город Вэйфан, провинция Шаньдун). Шины для легковых автомобилей, кроссоверов и лёгкого коммерческого транспорта.",
+  ),
+  armstrong: b(
+    "Бренд с американской историей, сейчас — компании ZAFCO.",
+    "Armstrong — шинный бренд с американской историей. С 2012 года права на него принадлежат компании ZAFCO (ОАЭ), которая перезапустила бренд в 2017 году.",
+  ),
+  roadx: b(
+    "Бренд китайской Sailun Group.",
+    "RoadX — бренд китайской Sailun Group. Шины для легковых автомобилей и кроссоверов.",
+  ),
+  satoya: b(
+    "Шины Satoya — страна производства в карточке каждой шины.",
+    "Satoya — бренд шин. Страна производства, сезон и индексы указаны в карточке каждой шины.",
+  ),
   grenlander: b(
     "Китайский бренд шин.",
     "Grenlander — китайский бренд шин для легковых автомобилей и кроссоверов.",
@@ -278,6 +294,21 @@ const ALIASES: Record<string, string> = {
   "giti-tire": "giti",
   "gtradial": "gt-radial",
   "b-f-goodrich": "bfgoodrich",
+  "бриджстоун": "bridgestone",
+  "пирелли": "pirelli",
+  "pirelli-formula": "formula",
+  "формула": "formula",
+  "laufen": "laufenn",
+  "road-x": "roadx",
+  "good-year": "goodyear",
+  "гудиер": "goodyear",
+  "кумхо": "kumho",
+  "йокохама": "yokohama",
+  "ханкук": "hankook",
+  "нексен": "nexen",
+  "кордиант": "cordiant",
+  "виатти": "viatti",
+  "nokian-nordman": "nordman",
 };
 
 /** Ключ описания для slug бренда из каталога */
@@ -286,3 +317,6 @@ export function brandKey(slug: string, texts: BrandTexts): string {
   if (ALIASES[slug]) return ALIASES[slug];
   return slug.replace(/-(tyres|tires|tire|tyre|rubber)$/, "");
 }
+
+/** Каноничный slug бренда для URL: «IKON TYRES» → ikon, «PIRELLI FORMULA» → formula, «БРИДЖСТОУН» → bridgestone */
+export const canonicalBrandSlug = (slug: string) => brandKey(slug, SEED_BRANDS);

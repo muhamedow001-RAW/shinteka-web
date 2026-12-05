@@ -1,3 +1,4 @@
+import { canonicalBrandSlug } from "../brands-seed";
 // Маппинг Tires Sync → типы сайта. Чистые функции без ввода-вывода (тесты — дорожка D).
 import type { Season, StockLine, Tire } from "../types";
 import type { CartLineInput, CreateOrderRequest } from "../tires-sync/contract";
@@ -56,7 +57,7 @@ export function mapOffer(t: TsTire, points: Record<number, string>, today: strin
     id: t.id,
     slug: tireSlug(brand, model, t.width, t.profile, diameter, t.loadIndex, t.speedIndex, t.id),
     brand,
-    brandSlug: slugify(brand),
+    brandSlug: canonicalBrandSlug(slugify(brand)),
     model,
     width: t.width,
     profile: t.profile,

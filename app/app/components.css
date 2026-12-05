@@ -285,3 +285,5 @@
 .brand-quick dl > div { background: #fff; border: 1px solid #e6e9ed; border-left: 3px solid var(--c-accent); border-radius: 0 var(--r-md) var(--r-md) 0; padding: var(--s-3) var(--s-4); box-shadow: var(--shadow-1); }
 .brand-quick dt { font-weight: 600; margin-bottom: 4px; }
 .brand-quick dd { margin: 0; color: var(--c-muted); line-height: 1.45; }
+
+.brand-card .call-link { color: #fff; }

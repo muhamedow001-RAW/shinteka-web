@@ -122,3 +122,14 @@ export function brandQuick(bs: BrandSummary, about: string | undefined, points: 
   out.push({ q: `Где купить шины ${bs.name} в Петербурге?`, a: `В Шинтеке: оформите заказ на сайте, ${where}. Оплата при получении, монтаж — в день покупки.` });
   return out;
 }
+
+/** Короткие ответы для бренда, которого сейчас нет в наличии: только описание и подтверждённые факты магазина */
+export function brandQuickNoStock(name: string, about: string | undefined, points: string[]): QuickAnswer[] {
+  const out: QuickAnswer[] = [];
+  const first = (about ?? "").split(/\n{2,}/)[0]?.match(/^.+?[.!?](?=\s|$)/)?.[0];
+  if (first) out.push({ q: `Что за бренд ${name}?`, a: first });
+  out.push({ q: `Есть ли шины ${name} в наличии?`, a: `Сейчас шин ${name} в наличии нет: ассортимент обновляется каждый месяц. Посмотрите шины нужного размера в каталоге или позвоните — подскажем по наличию.` });
+  const where = points.length ? `заберите на точке (${points.join(", ")}) или закажите доставку по СПб и Ленинградской области` : "закажите доставку по СПб и Ленинградской области";
+  out.push({ q: `Где купить шины в Петербурге?`, a: `В Шинтеке: оформите заказ на сайте, ${where}. Оплата при получении, монтаж — в день покупки.` });
+  return out;
+}

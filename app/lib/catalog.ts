@@ -1,3 +1,5 @@
+import { canonicalBrandSlug } from "./brands-seed";
+import { SITE_BRANDS } from "./brand-list";
 import type { Season, Tire } from "./types";
 
 // Демо-каталог: детерминированный, ~70 позиций. Заменится на API Tires Sync.
@@ -66,7 +68,7 @@ function buildCatalog(): Tire[] {
         id,
         slug: `${slugify(m.brand)}-${slugify(m.model)}-${size}-${li}${si2.toLowerCase()}-${id.toLowerCase()}`,
         brand: m.brand,
-        brandSlug: slugify(m.brand),
+        brandSlug: canonicalBrandSlug(slugify(m.brand)),
         model: m.model,
         width,
         profile,
@@ -120,9 +122,11 @@ export function parseSegments(segs: string[]): Filter | null {
     else if (s === "neshipovannye") f.studded = false;
     else if (size) Object.assign(f, { width: +size[1], profile: +size[2], diameter: +size[3] });
     else if (diam) f.diameter = +diam[1];
-    else if (BRANDS.some((b) => b.slug === s)) f.brand = s;
+    else if (ALL_BRANDS.some((b) => b.slug === s)) f.brand = s;
     else return null;
   }
+  // бренд без наличия — только его главная страница, без сезонов и размеров
+  if (f.brand && !BRANDS.some((b) => b.slug === f.brand) && (f.season || f.width || f.diameter || f.studded !== undefined)) return null;
   return f;
 }
 
@@ -152,12 +156,14 @@ export function applyFilter(f: Filter, list: Tire[] = CATALOG): Tire[] {
 export function filterTitle(f: Filter): string {
   const season = f.season ? SEASON_NAME[f.season].many + " шины" : "Шины";
   const studs = f.studded === true ? " шипованные" : f.studded === false ? " нешипованные" : "";
-  const brand = f.brand ? " " + (BRANDS.find((b) => b.slug === f.brand)?.name ?? "") : "";
+  const brand = f.brand ? " " + (ALL_BRANDS.find((b) => b.slug === f.brand)?.name ?? "") : "";
   const size = f.width ? " " + sizeLabel(f as Required<Filter>) : f.diameter ? ` R${f.diameter}` : "";
   return `${season}${studs}${brand}${size}`;
 }
 
 export const BRANDS = Array.from(new Map(CATALOG.map((t) => [t.brandSlug, { slug: t.brandSlug, name: t.brand }])).values());
+/** Все бренды со страницей: из каталога + постоянный список сайта (lib/brand-list.ts) */
+export const ALL_BRANDS = [...BRANDS, ...SITE_BRANDS.filter((x) => !BRANDS.some((b) => b.slug === x.slug))];
 export const SIZES_LIST = Array.from(new Set(CATALOG.map((t) => sizeSlug(t.width, t.profile, t.diameter)))).map((s) => {
   const m = s.match(/^(\d+)-(\d+)-r(\d+)$/)!;
   return { slug: s, width: +m[1], profile: +m[2], diameter: +m[3] };
