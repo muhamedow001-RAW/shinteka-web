@@ -11,6 +11,7 @@ import { SITE } from "@/lib/site";
 import { getActivePoints, getBrandTexts } from "@/lib/store";
 import { brandKey, brandQuick, brandQuickNoStock, brandSummary } from "@/lib/brands";
 import { ShMark } from "@/components/Logo";
+import { FRESH_TEXT } from "@/lib/stock";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string }> };
 
@@ -70,7 +71,6 @@ function sortItems(items: Tire[], sort?: string, month = 0) {
     return s.sort((a, b) => rank(a) - rank(b) || a.price - b.price);
   }
   if (sort === "price-desc") return s.sort((a, b) => b.price - a.price);
-  if (sort === "new") return s.sort((a, b) => b.dotYear - a.dotYear || a.price - b.price);
   return s.sort((a, b) => a.price - b.price);
 }
 
@@ -182,7 +182,7 @@ export default async function Listing(props: Props) {
       ) : (
         <section className="section-tight">
           <h1>{title} в Санкт-Петербурге</h1>
-          <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : "Сейчас нет в наличии. "}Год производства указан на каждой шине, монтаж — на точках в СПб и Янино.</p>
+          <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
         </section>
       )}
       {quick.length > 0 && (
@@ -261,7 +261,6 @@ export default async function Listing(props: Props) {
           <span className="muted">Сортировка:</span>
           <Link href={qs({ tochka, komplekt })} aria-current={!sp.sort ? "page" : undefined}>дешевле</Link>
           <Link href={qs({ sort: "price-desc", tochka, komplekt })} rel="nofollow">дороже</Link>
-          <Link href={qs({ sort: "new", tochka, komplekt })} rel="nofollow">свежее DOT</Link>
         </nav>
       </div>
       {list.length ? (
@@ -298,7 +297,7 @@ export default async function Listing(props: Props) {
             <h2>Вопросы о шинах {bs.name}</h2>
             {bs.countries.length > 0 && <details className="faq"><summary>Где производят шины {bs.name}, которые вы продаёте?</summary><p>Страна производства указана в карточке каждой шины. Сейчас в наличии шины {bs.name} производства: {bs.countries.join(", ")}.</p></details>}
             <details className="faq"><summary>Сколько стоит купить {bs.name} с установкой?</summary><p>Шины — от {rub(bs.min)} за штуку. Монтаж комплекта считается по диаметру — <Link href="/shinomontazh/ceny/">цены на шиномонтаж</Link>; итог «шины + монтаж» видно в корзине до заказа.</p></details>
-            <details className="faq"><summary>Какого года будут шины {bs.name}?</summary><p>Год производства (DOT) указан в карточке каждой шины — до заказа.</p></details>
+            <details className="faq"><summary>Какого года будут шины {bs.name}?</summary><p>{FRESH_TEXT}</p></details>
             <details className="faq"><summary>Как выбрать модель {bs.name}?</summary><p>Выберите сезон вкладками выше и размер в поиске — останутся только подходящие шины {bs.name}.</p></details>
           </section>
         </>
@@ -325,7 +324,7 @@ export default async function Listing(props: Props) {
           <h2>Вопросы о шинах {sizeLabel(f as Required<Filter>)}</h2>
           <details className="faq"><summary>Как ещё пишут этот размер?</summary><p>{f.width}/{f.profile} R{f.diameter}, {f.width} {f.profile} {f.diameter}, {f.width}/{f.profile}/{f.diameter}: ширина {f.width} мм, высота профиля {f.profile}% от ширины, посадочный диаметр {f.diameter} дюймов.</p></details>
           <details className="faq"><summary>Сколько стоит монтаж R{f.diameter}?</summary><p>Цены за комплект из 4 колёс — на странице <Link href="/shinomontazh/ceny/">цен на шиномонтаж</Link>. Сумма «шины + монтаж» видна в корзине до заказа.</p></details>
-          <details className="faq"><summary>Какого года будут шины?</summary><p>Год производства (DOT) указан в карточке каждой шины.</p></details>
+          <details className="faq"><summary>Какого года будут шины?</summary><p>{FRESH_TEXT}</p></details>
         </section>
       )}
 

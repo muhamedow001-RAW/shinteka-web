@@ -17,7 +17,7 @@ export interface Tire {
   season: Season;
   studded: boolean;
   runflat: boolean;
-  dotYear: number; // год производства — показываем всегда
+  dotYear: number; // год производства из фида, если есть; на сайте НЕ показываем (данных по каждой шине нет, владелец 05.12)
   price: number; // ₽ за 1 шт
   euGrip: "A" | "B" | "C" | "D" | "E";
   euNoise: number; // дБ
@@ -84,4 +84,12 @@ export interface Order {
   createdAt: string;
   /** статус как в Tires Sync; синхронизация — docs/integration-tires-sync.md */
   status: "new" | "sent_to_ts" | "confirmed" | "at_point" | "issued" | "cancelled";
+  /** секрет ссылки на страницу заказа /zakaz/<id>/<token>/ (без регистрации) */
+  token?: string;
+  /** история статусов для покупателя: что и когда (lib/order-status.ts) */
+  history?: { s: import("./order-status").CustomerStatus; at: string }[];
+  /** подписки на уведомления: id чата Telegram / пользователя Макс (удаляются после выдачи или отмены) */
+  subs?: { tg?: number; max?: number };
+  /** журнал уведомлений покупателю: канал, статус, доставлено ли, когда */
+  notices?: { ch: "sms" | "tg" | "max" | "call"; s: string; ok: boolean; at: string }[];
 }

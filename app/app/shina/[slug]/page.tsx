@@ -7,7 +7,8 @@ import TireImage from "@/components/TireImage";
 import TireCard, { SeasonBadge, StockBadge } from "@/components/TireCard";
 import { AddToCart } from "@/components/cart";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { CATALOG, SEASON_NAME, filterPath, getTire, rub, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
+import { CATALOG, SEASON_NAME, filterPath, getTire, pointQty, rub, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
+import { FRESH_TEXT, SUPPLIER_DAYS, stockWords } from "@/lib/stock";
 import { getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { loadKg, loadText, speedKmh, speedText } from "@/lib/indexes";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = `${t.brand} ${t.model} ${sizeLabel(t)} ${t.loadIndex}${t.speedIndex}`;
   return {
     title: `${name} — цена ${rub(t.price)}, ${SEASON_NAME[t.season].many.toLowerCase()}`,
-    description: `Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт, ${rub(t.price * 4)} за комплект. Год производства ${t.dotYear}.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`,
+    description: `Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт, ${rub(t.price * 4)} за комплект.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`,
     alternates: { canonical: `/shina/${t.slug}/` },
   };
 }
@@ -56,7 +57,6 @@ export default async function TirePage({ params }: Props) {
           <div className="row" style={{ gap: 6 }}>
             <SeasonBadge t={t} />
             {t.studded && <span className="badge b-all">Шипы</span>}
-            <span className="badge b-dot">DOT {t.dotYear}</span>
             <StockBadge t={t} />
           </div>
           <div className="pdp-buy">
@@ -69,16 +69,17 @@ export default async function TirePage({ params }: Props) {
           </div>
           <ol className="next-steps" aria-label="Как получить">
             <li><b>Оформите заказ</b><span>оплата при получении</span></li>
-            <li><b>Заберите на <Link href="/tochki/">точке</Link></b><span>или <Link href="/dostavka/">доставка</Link> по СПб и ЛО</span></li>
+            <li><b>Заберите на <Link href="/tochki/">точке</Link></b><span>{pointQty(t) > 0 ? "сегодня" : `через ${SUPPLIER_DAYS}, до точки привезём бесплатно`} или <Link href="/dostavka/">доставка</Link></span></li>
             <li><b>Поставим в день покупки</b><span><Link href="/shinomontazh/ceny/">цены на монтаж</Link></span></li>
           </ol>
           <h3 style={{ marginTop: 8 }}>Наличие</h3>
           <table className="t num">
             <thead><tr><th>Где</th><th>Шт</th><th>Когда можно забрать</th></tr></thead>
-            <tbody>{t.stock.map((s) => (
-              <tr key={s.pointId}><td>{pName(s.pointId)}</td><td>{s.qty > 20 ? ">20" : s.qty}</td><td>{s.pointId === "supplier" ? `на точке ${new Date(s.readyDate).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}` : "сегодня"}</td></tr>
+            <tbody>{t.stock.filter((s) => (s.pointId === "supplier" ? stockWords(s.qty) : s.qty > 0)).map((s) => (
+              <tr key={s.pointId}><td>{s.pointId === "supplier" ? "Склад" : pName(s.pointId)}</td><td>{s.pointId === "supplier" ? stockWords(s.qty) : s.qty}</td><td>{s.pointId === "supplier" ? `через ${SUPPLIER_DAYS} на любой точке` : "сегодня"}</td></tr>
             ))}</tbody>
           </table>
+          <p className="small muted">Со склада заказ готовим к выдаче {SUPPLIER_DAYS} и бесплатно привозим на выбранную точку. Когда заказ будет готов, придёт уведомление или позвонит менеджер.</p>
         </div>
       </div>
 
@@ -91,7 +92,6 @@ export default async function TirePage({ params }: Props) {
               <tr><th>Индекс нагрузки</th><td>{loadText(t.loadIndex)}</td></tr>
               <tr><th>Индекс скорости</th><td>{speedText(t.speedIndex)}</td></tr>
               <tr><th>Сезон</th><td>{SEASON_NAME[t.season].many}{t.season === "winter" ? (t.studded ? ", шипованные" : ", нешипованные") : ""}</td></tr>
-              <tr><th>Год производства (DOT)</th><td>{t.dotYear}</td></tr>
               <tr><th>Евроэтикетка</th><td>Сцепление на мокрой дороге {t.euGrip}, шум {t.euNoise} дБ</td></tr>
               <tr><th>Страна производства</th><td>{t.country}</td></tr>
               <tr><th>RunFlat</th><td>{t.runflat ? "Да" : "Нет"}</td></tr>
@@ -113,7 +113,7 @@ export default async function TirePage({ params }: Props) {
           </>)}
           <div className="advice" style={{ marginTop: 24 }}>
             <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
-            <p className="small">Год производства — последние четыре цифры кода DOT на боковине: неделя и год. Например, 2524 — 25-я неделя 2024 года.</p>
+            <p className="small">{FRESH_TEXT}</p>
           </div>
         </div>
       </section>
@@ -143,7 +143,6 @@ export default async function TirePage({ params }: Props) {
         },
         additionalProperty: [
           { "@type": "PropertyValue", name: "Размер", value: sizeSlug(t.width, t.profile, t.diameter) },
-          { "@type": "PropertyValue", name: "Год производства", value: t.dotYear },
         ],
       }} />
     </div>

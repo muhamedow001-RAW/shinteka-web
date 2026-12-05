@@ -14,11 +14,14 @@ export function maxIncoming(u: unknown): { userId: number; text: string } | null
   const x = u as {
     update_type?: string;
     user?: { user_id?: unknown };
+    payload?: unknown;
     message?: { sender?: { user_id?: unknown }; recipient?: { chat_type?: string }; body?: { text?: unknown } };
   };
   if (x.update_type === "bot_started") {
     const id = x.user?.user_id;
-    return typeof id === "number" ? { userId: id, text: "/start" } : null;
+    // ссылка max.ru/<бот>?start=<payload> — payload приходит в bot_started (до 128 символов)
+    const p = typeof x.payload === "string" ? x.payload.trim().slice(0, 128) : "";
+    return typeof id === "number" ? { userId: id, text: p ? `/start ${p}` : "/start" } : null;
   }
   if (x.update_type !== "message_created") return null;
   const m = x.message;

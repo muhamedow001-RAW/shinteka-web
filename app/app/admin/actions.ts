@@ -2,9 +2,11 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { refreshCustomerStatus } from "@/lib/order-notify";
 import { z } from "zod";
 import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth";
-import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints } from "@/lib/store";
+import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints, transaction } from "@/lib/store";
 import { isLeadStatus } from "@/lib/partners";
 import { clean, rateLimit } from "@/lib/security";
 import type { Booking, Order, Point } from "@/lib/types";
@@ -104,5 +106,20 @@ export async function setOrderStatus(id: string, status: Order["status"]) {
   if (!ORDER_STATUS.includes(status)) return;
   const list = await getOrders();
   await saveOrders(list.map((o) => (o.id === id ? { ...o, status } : o)));
+  // покупателю: история статусов с датой и временем + уведомления (Telegram, Макс, SMS)
+  after(() => refreshCustomerStatus(id));
+  revalidatePath("/admin/zakazy/");
+}
+
+/** Менеджер сообщил клиенту по телефону (например, что заказ готов к выдаче) — отметка в журнале */
+export async function markOrderCalled(id: string) {
+  await requireAdmin();
+  await transaction(async () => {
+    const list = await getOrders();
+    const o = list.find((x) => x.id === id);
+    if (!o) return;
+    o.notices = [...(o.notices ?? []), { ch: "call", s: o.history?.at(-1)?.s ?? "", ok: true, at: new Date().toISOString() }];
+    await saveOrders(list);
+  });
   revalidatePath("/admin/zakazy/");
 }

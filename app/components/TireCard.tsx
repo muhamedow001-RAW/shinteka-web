@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Tire } from "@/lib/types";
 import { SEASON_NAME, pointQty, rub, sizeLabel, totalQty } from "@/lib/catalog";
+import { SUPPLIER_DAYS, stockWords } from "@/lib/stock";
 import { AddToCart } from "./cart";
 import TireImage from "./TireImage";
 
@@ -10,20 +11,22 @@ export function SeasonBadge({ t }: { t: Pick<Tire, "season"> }) {
 }
 
 export function StockBadge({ t }: { t: Tire }) {
-  if (pointQty(t) >= 4) return <span className="badge b-ok">В наличии · сегодня</span>;
+  if (pointQty(t) > 0) return <span className="badge b-ok">Есть на точке · сегодня</span>;
+  return <span className="badge b-wait">К выдаче через {SUPPLIER_DAYS}</span>;
+}
+
+/** Общий остаток со склада — словами (точное число не показываем) */
+export function SupplierStock({ t }: { t: Tire }) {
   const sup = t.stock.find((s) => s.pointId === "supplier");
-  if (sup && totalQty(t) >= 4) {
-    const d = new Date(sup.readyDate).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
-    return <span className="badge b-wait">Привезём {d}</span>;
-  }
-  return <span className="badge b-all">Мало: {totalQty(t)} шт</span>;
+  const w = sup ? stockWords(sup.qty) : null;
+  return w ? <div className="small muted">На складе: <b>{w}</b></div> : null;
 }
 
 /** Остаток по своим точкам: «Юнона 4 · Руставели >20»; names — id точки → название (только активные) */
 export function PointStock({ t, names }: { t: Tire; names: Record<string, string> }) {
   const rows = t.stock.filter((s) => s.pointId !== "supplier" && s.qty > 0 && names[s.pointId]);
   if (!rows.length) return null;
-  return <div className="small tc-points">Сегодня на точках: {rows.map((s, i) => <span key={s.pointId}>{i > 0 && " · "}{names[s.pointId]} <b className="num">{s.qty > 20 ? ">20" : s.qty}</b></span>)}</div>;
+  return <div className="small tc-points">Сегодня на точках: {rows.map((s, i) => <span key={s.pointId}>{i > 0 && " · "}{names[s.pointId]} <b className="num">{s.qty} шт</b></span>)}</div>;
 }
 
 export default function TireCard({ t, names }: { t: Tire; names?: Record<string, string> }) {
@@ -40,7 +43,6 @@ export default function TireCard({ t, names }: { t: Tire; names?: Record<string,
         <SeasonBadge t={t} />
         {t.studded && <span className="badge b-all">Шипы</span>}
         {t.season === "winter" && !t.studded && <span className="badge b-all">Липучка</span>}
-        <span className="badge b-dot" title="Год производства">DOT {t.dotYear}</span>
       </div>
       <div className="small muted">Сцепление {t.euGrip} · Шум {t.euNoise} дБ</div>
       <div>
@@ -49,6 +51,7 @@ export default function TireCard({ t, names }: { t: Tire; names?: Record<string,
       </div>
       <StockBadge t={t} />
       {names && <PointStock t={t} names={names} />}
+      <SupplierStock t={t} />
       <AddToCart tireId={t.id} max={max} compact />
     </article>
   );

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { SITEMAP_IDS } from "./sitemap";
 
-const DISALLOW = ["/korzina", "/oformlenie", "/zapis", "/admin", "/api", "/poisk", "/*?sort=", "/*?"];
+const DISALLOW = ["/korzina", "/zakaz", "/oformlenie", "/zapis", "/admin", "/api", "/poisk", "/*?sort=", "/*?"];
 
 export default function robots(): MetadataRoute.Robots {
   return {

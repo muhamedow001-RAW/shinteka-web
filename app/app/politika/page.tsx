@@ -4,6 +4,7 @@ import { Crumbs } from "@/components/JsonLd";
 import Operator, { PdContact } from "@/components/Operator";
 import CookieReset from "@/components/CookieReset";
 import { getIntegrations, getLegal } from "@/lib/store";
+import { smsConfigured } from "@/lib/sms";
 
 export const metadata: Metadata = {
   title: "Политика обработки персональных данных",
@@ -55,6 +56,8 @@ export default async function Politika() {
       <ul>
         <li>Если заказ доставляет сторонняя служба — ей передаём имя, телефон и адрес в объёме, нужном для доставки.</li>
         <li>Государственным органам — только когда этого требует закон.</li>
+        {smsConfigured() && <li>Для SMS о статусе заказа — номер телефона оператору SMS-рассылки SMS.ru (Россия); в тексте SMS только номер заказа и статус.</li>}
+        <li>Если вы сами нажали «Следить в Telegram» или «Следить в Макс», бот присылает туда номер и статус заказа, без имени и телефона. Отписаться — написать боту «стоп»; после выдачи или отмены заказа подписка удаляется.</li>
         {stats && <li>Сервисам статистики ({counters.join(", ")}) — только после вашего согласия в баннере cookie.</li>}
         {i.ga4Id && <li>При согласии на статистику данные о посещениях передаются Google LLC (США), то есть за рубеж.</li>}
       </ul>

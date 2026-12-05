@@ -1,4 +1,5 @@
 import "server-only";
+import { refreshCustomerStatus } from "../order-notify";
 import type { TsEvent } from "../tires-sync/types";
 import { deltaSync, errText, markOffersUnavailable, readCatalogFile, upsertPoint } from "./catalog";
 import { journal, setSeen } from "./events";
@@ -35,6 +36,7 @@ export async function applyWebhookEvent(e: TsEvent): Promise<ApplyOutcome> {
       case "order.updated":
       case "order.cancelled": {
         const r = await applyTsOrder(e.data);
+        if (r === "applied" && e.data.siteOrderId) void refreshCustomerStatus(e.data.siteOrderId).catch(() => undefined);
         outcome = r === "applied" ? "applied" : "ignored";
         detail = `заказ ${e.data.siteOrderId || e.data.id} v${e.data.version} ${e.data.stage.code}${r === "stale" ? " (старая версия)" : ""}`;
         break;

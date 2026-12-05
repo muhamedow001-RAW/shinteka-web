@@ -27,7 +27,9 @@ export default defineConfig({
     url: URL,
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,
-    env: { NEXT_PUBLIC_SITE_URL: URL },
+    // внешние каналы в тестах выключены: пустые значения не перекрываются .env.local —
+    // тестовые заказы не шлют владельцу Telegram, покупателю SMS и сообщения ботов
+    env: { NEXT_PUBLIC_SITE_URL: URL, TELEGRAM_BOT_TOKEN: "", TELEGRAM_CHAT_ID: "", TELEGRAM_SHOP_BOT_TOKEN: "", MAX_BOT_TOKEN: "", SMS_RU_API_ID: "" },
     stdout: "ignore",
     stderr: "pipe",
   },

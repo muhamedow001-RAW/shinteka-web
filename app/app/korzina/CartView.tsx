@@ -38,15 +38,29 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
         <div className="ok-box"><b>Спасибо!</b> {state.message}</div>
         <h2>Что дальше</h2>
         <ol className="next-steps">
-          <li><b>Ждите звонка</b><span>подтвердим заказ по телефону</span></li>
+          <li><b>Готовим заказ 1–2 дня</b><span>{how === "pickup" ? "и бесплатно привозим шины на выбранную точку" : "и передаём в доставку"}</span></li>
+          <li><b>Сообщим, когда готов</b><span>уведомление или звонок менеджера — гадать и ждать не нужно</span></li>
           {how === "pickup" && p ? (
-            <li><b>Приезжайте: {p.name}</b><span>{p.address} · {p.hours.toLowerCase()} · <a href={`https://yandex.ru/maps/?rtext=~${p.lat},${p.lng}`} target="_blank" rel="noopener">маршрут</a></span></li>
+            <li><b>Заберите: {p.name}</b><span>{p.address} · {p.hours.toLowerCase()} · <a href={`https://yandex.ru/maps/?rtext=~${p.lat},${p.lng}`} target="_blank" rel="noopener">маршрут</a> · оплата при получении</span></li>
           ) : (
-            <li><b>Доставка</b><span>детали и время уточним при звонке</span></li>
+            <li><b>Доставка</b><span>время согласуем по телефону · оплата при получении</span></li>
           )}
-          <li><b>Оплата при получении</b><span>{how === "pickup" && svc !== "none" ? "шиномонтаж — в тот же день" : "предоплата не нужна"}</span></li>
         </ol>
-        <Link href="/shiny/" className="btn btn-quiet">Вернуться в каталог</Link>
+        {state.url && (
+          <div className="order-follow">
+            <p><b>Статус заказа</b> — на <Link href={state.url}>странице заказа</Link>. Сохраните ссылку: регистрация не нужна.</p>
+            {(state.follow?.tg || state.follow?.max) && (
+              <div className="row">
+                {state.follow.tg && <a className="btn btn-secondary" href={state.follow.tg} target="_blank" rel="noopener noreferrer">Следить в Telegram</a>}
+                {state.follow.max && <a className="btn btn-secondary" href={state.follow.max} target="_blank" rel="noopener noreferrer">Следить в Макс</a>}
+              </div>
+            )}
+          </div>
+        )}
+        <div className="row">
+          {state.url && <Link href={state.url} className="btn btn-primary">Открыть страницу заказа</Link>}
+          <Link href="/shiny/" className="btn btn-quiet">Вернуться в каталог</Link>
+        </div>
       </div>
     );
   }
@@ -62,7 +76,7 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
       <div className="stack">
         {rows.map((r) => (
           <div key={r.tireId} className="card cart-row">
-            <div><Link href={`/shina/${r.t.slug}/`}><b>{r.t.name}</b></Link><div className="small muted">{r.t.size} · DOT {r.t.dot} · {rub(r.t.price)} за шт</div></div>
+            <div><Link href={`/shina/${r.t.slug}/`}><b>{r.t.name}</b></Link><div className="small muted">{r.t.size} · {rub(r.t.price)} за шт</div></div>
             <div className="row" style={{ gap: 6 }}>
               <button className="btn btn-quiet btn-sm" aria-label="Меньше" onClick={() => set(r.tireId, r.qty - 1)}>−</button>
               <span className="num" style={{ minWidth: 24, textAlign: "center" }}>{r.qty}</span>

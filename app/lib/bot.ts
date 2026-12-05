@@ -105,13 +105,14 @@ function sizeReply(s: string, size: NonNullable<ReturnType<typeof parseSize>>, d
   const top = [...list].sort((a, b) => a.price - b.price).slice(0, MAX_OFFERS);
   const lines = top.map((t) => {
     const here = pointQty(t);
-    const where = here > 0 ? `на точках ${here >= 4 ? "есть комплект" : `${here} шт`}` : "под заказ со склада";
+    const where = here > 0 ? `на точках ${here >= 4 ? "есть комплект" : `${here} шт`}` : "со склада — 1–2 дня";
     return `• ${t.brand} ${t.model} ${t.loadIndex}${t.speedIndex}${t.studded ? ", шипы" : ""} — ${rub(t.price)}/шт, комплект ${rub(t.price * 4)}; ${where}`;
   });
   const mount = setFull(d.prices, "car", size.diameter!);
+  const fromStock = top.some((t) => pointQty(t) === 0) ? "\nСо склада готовим к выдаче 1–2 дня и бесплатно привозим на выбранную точку; когда будет готово — сообщим." : "";
   const more = list.length > top.length ? `\nВсего моделей: ${list.length} — остальные на сайте.` : "";
   return {
-    text: `${note}${title} в наличии, от дешёвых:\n${lines.join("\n")}${more}\n\nШиномонтаж R${size.diameter}, легковой, комплект: ${rub(mount)} — поставим в день покупки. Оплата при получении.`,
+    text: `${note}${title} в наличии, от дешёвых:\n${lines.join("\n")}${fromStock}${more}\n\nШиномонтаж R${size.diameter}, легковой, комплект: ${rub(mount)} — поставим в день покупки. Оплата при получении.`,
     buttons: [
       { text: `Все: ${title}`, url: landing },
       ...top.slice(0, 2).map((t) => ({ text: `${t.brand} ${t.model}`, url: url(`/shina/${t.slug}/`) })),

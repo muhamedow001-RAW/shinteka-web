@@ -161,6 +161,10 @@ describe("createOrder", () => {
     expect(o.total).toBe(tire.price * 4 + mount);
     expect(o.phone).toBe("+79211234567");
     expect(o.status).toBe("new");
+    // страница заказа по личной ссылке и история статусов с датой
+    expect(o.token).toMatch(/^[a-f0-9]{16}$/);
+    expect(r.url).toBe(`/zakaz/${o.id}/${o.token}/`);
+    expect(o.history?.[0].s).toBe("accepted");
   });
 
   it("без монтажа — монтаж 0; монтаж считается по каждому колесу своего диаметра", async () => {

@@ -1,3 +1,4 @@
+import { STOCK_MIN_SHOW } from "../stock";
 import { canonicalBrandSlug } from "../brands-seed";
 // Маппинг Tires Sync → типы сайта. Чистые функции без ввода-вывода (тесты — дорожка D).
 import type { Season, StockLine, Tire } from "../types";
@@ -49,7 +50,8 @@ export function mapOffer(t: TsTire, points: Record<number, string>, today: strin
       stock.push({ pointId: "supplier", qty: s.qty, readyDate: s.readyDate ?? addDays(today, 2) });
     }
   }
-  if (stock.length === 0) return null;
+  // меньше STOCK_MIN_SHOW штук всего — не показываем (тот же порог — в настройках выгрузки на сайт в TS)
+  if (stock.reduce((a, x) => a + x.qty, 0) < STOCK_MIN_SHOW) return null;
   const brand = t.brand.trim() || "Без бренда";
   const model = t.model.trim() || t.title.replace(new RegExp(`^${escapeRe(brand)}\\s*`, "i"), "").trim() || t.article;
   const diameter = t.diameter;
@@ -98,10 +100,10 @@ export function mapCatalog(items: TsTire[], points: TsPoint[], today: string): T
 
 /** Статус TS для админки сайта */
 export const STATUS_NAME: Record<SiteOrderStatus, string> = {
-  accepted: "Принят",
-  placed: "Оформлен у поставщика",
+  accepted: "Принят (новый, не обработан)",
+  placed: "Заказ оформлен",
   in_transit: "В пути",
-  ready: "Готов к выдаче",
+  ready: "На точке (ждём клиента)",
   shipped: "Отправлен в ТК",
   done: "Выполнен",
   cancelled: "Отменён",

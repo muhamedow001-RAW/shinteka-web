@@ -9,9 +9,11 @@ import { bookingOnline } from "@/lib/site";
 import type { Order } from "@/lib/types";
 import { catalogSource, enqueueOrder, flushOutbox } from "@/lib/sync";
 import { buildNotice, notify, notifyConfigured } from "@/lib/notify";
+import { followLinks, newOrderToken, notifyCreated, orderPath } from "@/lib/order-notify";
+import { smsConfigured } from "@/lib/sms";
 import { SITE } from "@/lib/site";
 
-export type FormState = { ok: boolean; message: string; id?: string; errors?: Record<string, string> };
+export type FormState = { ok: boolean; message: string; id?: string; errors?: Record<string, string>; url?: string; follow?: { tg: string; max: string } };
 
 
 const BookingSchema = z.object({
@@ -111,6 +113,7 @@ export async function createOrder(input: unknown): Promise<FormState> {
     id: newId("W"), lines, pointId: point.id, withMounting: o.withMounting, ...(o.withMounting ? { mountingService: service } : {}), mountingPrice, ...(delivery ? { delivery } : {}), total,
     name: clean(o.name, 60), phone, comment: o.comment ? clean(o.comment, 500) : undefined,
     createdAt: new Date().toISOString(), status: "new",
+    token: newOrderToken(), history: [{ s: "accepted", at: new Date().toISOString() }],
   };
   await transaction(async () => {
     const all = await getOrders();
@@ -125,7 +128,9 @@ export async function createOrder(input: unknown): Promise<FormState> {
   }
   // уведомление владельцу — после ответа клиенту, без имени и телефона
   if (notifyConfigured()) after(() => notify(buildNotice("order", order.id, `${total.toLocaleString("ru-RU")} ₽ · ${delivery ? `доставка, ${delivery.zoneName}` : point.name}${o.withMounting ? " · с монтажом" : ""}`, SITE.url)));
-  return { ok: true, id: order.id, message: `Заказ ${order.id} принят. Сумма ${total.toLocaleString("ru-RU")} ₽. Мы свяжемся с вами по указанному телефону.` };
+  // покупателю — SMS «принят» со ссылкой на заказ (если SMS подключены)
+  if (smsConfigured()) after(() => notifyCreated(order.id));
+  return { ok: true, id: order.id, message: `Заказ ${order.id} принят. Сумма ${total.toLocaleString("ru-RU")} ₽.`, url: orderPath(order), follow: followLinks(order) };
 }
 
 export async function getBusy(pointId: string, date: string): Promise<string[]> {

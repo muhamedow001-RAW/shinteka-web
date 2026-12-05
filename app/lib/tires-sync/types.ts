@@ -154,7 +154,7 @@ export type TsStageCode =
 /** Статус для клиента (shop_cart.STATUS) */
 export type SiteOrderStatus =
   | "accepted" // Принят
-  | "placed" // Оформлен у поставщика
+  | "placed" // Заказ оформлен (у поставщика)
   | "in_transit" // В пути
   | "ready" // Готов к выдаче
   | "shipped" // Отправлен в ТК

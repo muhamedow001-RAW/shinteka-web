@@ -1,4 +1,5 @@
 import "server-only";
+import { refreshCustomerStatus } from "../order-notify";
 import { revalidatePath } from "next/cache";
 import { CATALOG } from "../catalog";
 import type { Tire } from "../types";
@@ -193,7 +194,7 @@ export async function syncOrders(): Promise<{ rev: number; applied: number }> {
     let applied = 0;
     for (let page = 0; page < 100; page++) {
       const r = await ts.orderChanges(rev);
-      for (const o of r.orders) if ((await applyTsOrder(o)) === "applied") applied++;
+      for (const o of r.orders) if ((await applyTsOrder(o)) === "applied") { applied++; if (o.siteOrderId) void refreshCustomerStatus(o.siteOrderId).catch(() => undefined); }
       if (r.rev <= rev || r.orders.length < LIMITS.pageMax) {
         rev = Math.max(rev, r.rev);
         break;

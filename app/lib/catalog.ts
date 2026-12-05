@@ -1,3 +1,4 @@
+import { STOCK_MIN_SHOW } from "./stock";
 import { canonicalBrandSlug } from "./brands-seed";
 import { SITE_BRANDS } from "./brand-list";
 import type { Season, Tire } from "./types";
@@ -91,7 +92,8 @@ function buildCatalog(): Tire[] {
   return out;
 }
 
-export const CATALOG: Tire[] = buildCatalog();
+/** Меньше STOCK_MIN_SHOW штук всего — на сайте не показываем (владелец 05.12) */
+export const CATALOG: Tire[] = buildCatalog().filter((t) => t.stock.reduce((a, x) => a + x.qty, 0) >= STOCK_MIN_SHOW);
 
 export const SEASON_SLUG: Record<string, Season> = { zimnie: "winter", letnie: "summer", vsesezonnye: "allseason" };
 export const SEASON_NAME: Record<Season, { one: string; many: string; slug: string }> = {

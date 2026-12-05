@@ -1,4 +1,5 @@
 import "server-only";
+import { refreshCustomerStatus } from "../order-notify";
 import { randomUUID } from "node:crypto";
 import { RETRY_DELAYS_S, type CancelOrderRequest, type CreateOrderRequest } from "../tires-sync/contract";
 import type { CreateBookingRequest } from "../tires-sync/contract";
@@ -147,6 +148,7 @@ async function deliver(item: OutboxItem): Promise<void> {
       // повторы внутри вызова — 1 (короткие), дальше повторяет очередь по расписанию
       const r = await ts.createOrder(item.body as CreateOrderRequest, item.idempotencyKey, 1);
       await applyTsOrder(r.order);
+      if (r.order.siteOrderId) void refreshCustomerStatus(r.order.siteOrderId).catch(() => undefined);
       return;
     }
     case "order.cancel": {
@@ -154,6 +156,7 @@ async function deliver(item: OutboxItem): Promise<void> {
       if (!st?.tsId) throw new TsApiError(0, "network", "заказ ещё не передан в TS — отмена позже"); // повторяемая
       const r = await ts.cancelOrder(st.tsId, item.body as CancelOrderRequest, item.idempotencyKey, 1);
       await applyTsOrder(r.order);
+      if (r.order.siteOrderId) void refreshCustomerStatus(r.order.siteOrderId).catch(() => undefined);
       return;
     }
     case "booking.create": {
