@@ -36,7 +36,7 @@ export default async function Brands() {
       {rest.length > 0 && (
         <section className="section-tight">
           <h2>Другие бренды</h2>
-          <p className="muted">Сейчас не в наличии — ассортимент обновляется каждый месяц.</p>
+          <p className="muted">Сейчас не в наличии — ассортимент обновляется каждую неделю.</p>
           <div className="brand-models brand-index">
             {rest.map((b) => (
               <Link key={b.slug} href={filterPath({ brand: b.slug })} className="brand-model">

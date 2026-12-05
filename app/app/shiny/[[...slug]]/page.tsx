@@ -100,7 +100,7 @@ export default async function Listing(props: Props) {
           </div>
           <div className="brand-card" aria-label={`${noStockBrand.name}: наличие`}>
             <div className="brand-name"><span className="logo-sh"><ShMark size={18} /></span>{noStockBrand.name}</div>
-            <p className="small" style={{ color: "#cbd2d9", margin: "0 0 16px" }}>Сейчас нет в наличии — ассортимент обновляется каждый месяц.</p>
+            <p className="small" style={{ color: "#cbd2d9", margin: "0 0 16px" }}>Сейчас нет в наличии — ассортимент обновляется каждую неделю.</p>
             <div className="row"><Link className="btn btn-primary" href="/shiny/">Шины в наличии</Link><CallButton variant="link" label="Уточнить наличие" /></div>
           </div>
         </section>
