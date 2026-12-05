@@ -12,7 +12,8 @@ import { SITE } from "@/lib/site";
 import Analytics from "@/components/Analytics";
 import { getIntegrations } from "@/lib/store";
 
-const golos = Golos_Text({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600", "700"], variable: "--font-golos", display: "swap" });
+// latin-ext — в нём «₽» (U+20BD): без предзагрузки файл приходит последним и вызывает лишнюю перекладку страницы
+const golos = Golos_Text({ subsets: ["latin", "latin-ext", "cyrillic"], weight: ["400", "500", "600", "700"], variable: "--font-golos", display: "swap" });
 
 const baseMeta: Metadata = {
   metadataBase: new URL(SITE.url),
