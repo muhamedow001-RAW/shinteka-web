@@ -38,6 +38,10 @@ const nextConfig: NextConfig = {
   // с true сборка падала: страницы читают JSON-файлы/params вне Suspense (решение тимлида)
   cacheComponents: false,
   poweredByHeader: false,
+  // Роботам — title/description/canonical сразу в <head>, без потоковой отдачи метаданных.
+  // По умолчанию Next стримит их Googlebot-у, и под нагрузкой они уезжали в <body> (аудит 05.12).
+  // Список заменяет стандартный, поэтому здесь и превью соцсетей и мессенджеров.
+  htmlLimitedBots: /bot|crawl|spider|slurp|yandex|google|bing|mail\.ru|facebookexternalhit|vkshare|telegram|whatsapp|viber|skype|slack|discord|pinterest|embedly|preview|lighthouse|pagespeed/i,
   trailingSlash: true, // все внутренние ссылки со слэшем: /shiny/zimnie/
   images: {
     // SVG из /public next/image отдаёт как есть (unoptimized автоматически для .svg); dangerouslyAllowSVG не включаем

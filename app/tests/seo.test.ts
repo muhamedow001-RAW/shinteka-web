@@ -33,3 +33,18 @@ describe("SEO-помощники", () => {
     expect([r.sitemap].flat().every((s) => String(s).startsWith("https://"))).toBe(true);
   });
 });
+
+describe("метаданные роботам — сразу в <head> (htmlLimitedBots)", async () => {
+  const re = (await import("../next.config")).default.htmlLimitedBots as RegExp;
+  it.each([
+    "Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)",
+    "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+    "Mozilla/5.0 (compatible; Mail.RU_Bot/2.0; +http://go.mail.ru/help/robots)",
+    "facebookexternalhit/1.1",
+    "TelegramBot (like TwitterBot)",
+    "Mozilla/5.0 (compatible; vkShare; +http://vk.com/dev/Share)",
+    "WhatsApp/2.23",
+  ])("%s", (ua) => expect(re.test(ua)).toBe(true));
+  it("обычный браузер — потоковая отдача", () => expect(re.test("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1")).toBe(false));
+});
