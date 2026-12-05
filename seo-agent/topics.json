@@ -998,18 +998,6 @@
       "category": "shiny"
     },
     {
-      "slug": "vsesezonki-zimoy-v-spb",
-      "keyword": "всесезонные шины спб",
-      "title": "Всесезонные шины в Петербурге: когда это разумно",
-      "angle": "закон: снежинка, ограничения",
-      "priority": 2,
-      "links": [
-        "/shiny/"
-      ],
-      "section": "blog",
-      "category": "shiny"
-    },
-    {
       "slug": "davlenie-i-rashod-topliva",
       "keyword": "давление и расход",
       "title": "Давление в шинах и расход топлива: как они связаны",
@@ -1054,18 +1042,6 @@
       "priority": 2,
       "links": [
         "/shinomontazh/ceny/"
-      ],
-      "section": "blog",
-      "category": "shiny"
-    },
-    {
-      "slug": "god-vypuska-pri-pokupke",
-      "keyword": "год выпуска при покупке",
-      "title": "Год выпуска шины при покупке: на что обращать внимание",
-      "angle": "DOT, хранение",
-      "priority": 2,
-      "links": [
-        "/shiny/"
       ],
       "section": "blog",
       "category": "shiny"
