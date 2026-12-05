@@ -7,7 +7,7 @@ test("покупка: подбор 205/55 R16 зима → карточка → 
   await page.locator(".pdp-buy").getByRole("button", { name: /В корзину · 4 шт/ }).click();
   await expect(page.locator(".pdp-buy .buy-next")).toContainText("В корзине 4 шт");
   await expect(page.locator(".pdp-buy").getByRole("link", { name: /Оформить заказ/ })).toHaveAttribute("href", "/korzina/");
-  await expect(page.locator(".next-steps")).toContainText("Поставим в день покупки");
+  await expect(page.locator(".next-steps")).toContainText("Поставим в день получения");
   await expect(page.locator(".hdr-count")).toHaveText("4");
 
   await page.goto("/korzina/");
