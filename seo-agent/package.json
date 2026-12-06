@@ -4,7 +4,9 @@
   "private": true,
   "description": "SEO-конвейер Шинтеки: тема → статья через Claude API → автопроверки → черновик/публикация в app/content",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "once": "tsx --env-file-if-exists=.env src/cli.ts once",
     "batch": "tsx --env-file-if-exists=.env src/cli.ts batch",
@@ -13,7 +15,8 @@
     "brief": "tsx src/manual.ts brief",
     "ingest": "tsx src/manual.ts ingest",
     "selftest": "tsx src/selftest.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "refresh": "node src/refresh.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
