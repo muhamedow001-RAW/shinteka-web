@@ -2,6 +2,7 @@ import { ShMark } from "@/components/Logo";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
+import CallbackButton from "@/components/CallbackButton";
 import { setFull, tireKind } from "@/lib/prices";
 import { notFound } from "next/navigation";
 import TireImage from "@/components/TireImage";
@@ -73,6 +74,7 @@ export default async function TirePage({ params }: Props) {
             <li><b>Заберите на <Link href="/tochki/">точке</Link></b><span>{pointQty(t) > 0 ? "сегодня" : `через ${SUPPLIER_DAYS}, до точки привезём бесплатно`} или <Link href="/dostavka/">доставка</Link></span></li>
             <li><b>Поставим в день получения</b><span><Link href="/shinomontazh/ceny/">цены на монтаж</Link></span></li>
           </ol>
+          <p className="small muted pdp-ask">Сомневаетесь, подойдёт ли шина? <CallbackButton label="Перезвоните мне" /> — подскажем по размеру и монтажу.</p>
           <h2 className="h3" style={{ marginTop: 8 }}>Наличие</h2>
           <table className="t num">
             <thead><tr><th>Где</th><th>Шт</th><th>Когда можно забрать</th></tr></thead>

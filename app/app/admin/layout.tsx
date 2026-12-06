@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
-import { getLeads, getOrders } from "@/lib/store";
+import { getCallbacks, getLeads, getOrders } from "@/lib/store";
 import { logout } from "./actions";
 import "./admin.css";
 
@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: "Админка", robots: { index: fa
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const ok = await isAdmin();
   // счётчики новых — чтобы заказ или заявка не потерялись
-  const [orders, leads] = ok ? await Promise.all([getOrders(), getLeads()]) : [[], []];
+  const [orders, leads, calls] = ok ? await Promise.all([getOrders(), getLeads(), getCallbacks()]) : [[], [], []];
+  const newCalls = calls.filter((c) => c.status === "new").length;
   const newOrders = orders.filter((o) => o.status === "new").length;
   const newLeads = leads.filter((l) => l.status === "new").length;
   return (
@@ -24,6 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin/ceny/">Цены</Link>
           <Link href="/admin/dostavka/">Доставка</Link>
           <Link href="/admin/zakazy/">Заказы{newOrders > 0 && <span className="adm-badge" aria-label={`новых: ${newOrders}`}>{newOrders}</span>}</Link>
+          <Link href="/admin/zvonki/">Звонки{newCalls > 0 && <span className="adm-badge" aria-label={`новых: ${newCalls}`}>{newCalls}</span>}</Link>
           <Link href="/admin/partnery/">Партнёры{newLeads > 0 && <span className="adm-badge" aria-label={`новых: ${newLeads}`}>{newLeads}</span>}</Link>
           <Link href="/admin/integracii/">Интеграции</Link>
           <Link href="/admin/rekvizity/">Реквизиты</Link>

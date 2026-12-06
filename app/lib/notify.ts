@@ -10,9 +10,14 @@ export function notifyConfigured(): boolean {
   return Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
 }
 
-export function buildNotice(kind: "order" | "lead", id: string, extra: string, siteUrl: string): string {
-  const what = kind === "order" ? "Новый заказ" : "Новая заявка партнёра";
-  const path = kind === "order" ? "/admin/zakazy/" : "/admin/partnery/";
+const NOTICE = {
+  order: ["Новый заказ", "/admin/zakazy/"],
+  lead: ["Новая заявка партнёра", "/admin/partnery/"],
+  callback: ["Заявка на звонок", "/admin/zvonki/"],
+} as const;
+
+export function buildNotice(kind: keyof typeof NOTICE, id: string, extra: string, siteUrl: string): string {
+  const [what, path] = NOTICE[kind];
   return `${what} ${id}${extra ? ` · ${extra}` : ""}\n${siteUrl.replace(/\/$/, "")}${path}`;
 }
 

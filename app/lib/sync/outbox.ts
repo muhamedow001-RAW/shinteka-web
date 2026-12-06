@@ -2,7 +2,8 @@ import "server-only";
 import { refreshCustomerStatus } from "../order-notify";
 import { randomUUID } from "node:crypto";
 import { RETRY_DELAYS_S, type CancelOrderRequest, type CreateOrderRequest, type OrderNotice, type OrderNoticesRequest } from "../tires-sync/contract";
-import type { CreateBookingRequest } from "../tires-sync/contract";
+import type { CallbackCreateRequest, CreateBookingRequest } from "../tires-sync/contract";
+import { getCallbacks, saveCallbacks, transaction } from "../store";
 import { TsApiError, ts } from "../tires-sync/client";
 import { getTsPoints } from "./catalog";
 import { journal } from "./events";
@@ -13,7 +14,7 @@ import { applyTsBooking, applyTsOrder, getTsOrderState, setOrderLink } from "./o
 // Исходящая очередь сайт → TS (app/data/ts-outbox.json). Статусы: pending → sent → acked | failed.
 // Повторы: RETRY_DELAYS_S (1 м … 24 ч) с джиттером; Idempotency-Key живёт в записи — повтор не создаст дубль в TS.
 
-export type OutboxKind = "order.create" | "order.cancel" | "order.notices" | "booking.create";
+export type OutboxKind = "order.create" | "order.cancel" | "order.notices" | "callback.create" | "booking.create";
 export type OutboxStatus = "pending" | "sent" | "acked" | "failed";
 
 export interface OutboxItem {
@@ -75,6 +76,19 @@ export async function enqueueNotices(siteOrderId: string, notices: OrderNotice[]
   if (!notices.length) return null;
   const body: OrderNoticesRequest = { siteOrderId, notices };
   return enqueue("order.notices", `${siteOrderId}@${notices.map((n) => n.channel + n.at).join(",")}`, body);
+}
+
+/** Заявка на звонок → задача в панели TS */
+async function setCallbackTsId(siteId: string, tsId: number) {
+  await transaction(async () => {
+    const all = await getCallbacks();
+    const c = all.find((x) => x.id === siteId);
+    if (c && c.tsId !== tsId) { c.tsId = tsId; await saveCallbacks(all); }
+  });
+}
+
+export async function enqueueCallback(req: CallbackCreateRequest): Promise<OutboxItem> {
+  return enqueue("callback.create", req.siteId, req);
 }
 
 export async function enqueueBooking(req: CreateBookingRequest): Promise<OutboxItem> {
@@ -170,6 +184,11 @@ async function deliver(item: OutboxItem): Promise<void> {
       const st = await getTsOrderState((item.body as OrderNoticesRequest).siteOrderId);
       if (!st?.tsId) throw new TsApiError(0, "network", "заказ ещё не передан в TS — журнал позже"); // повторяемая
       await ts.addOrderNotices(st.tsId, item.body as OrderNoticesRequest, item.idempotencyKey, 1);
+      return;
+    }
+    case "callback.create": {
+      const r = await ts.createCallback(item.body as CallbackCreateRequest, item.idempotencyKey, 1);
+      await setCallbackTsId(item.ref, r.id);
       return;
     }
     case "booking.create": {

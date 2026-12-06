@@ -9,6 +9,7 @@ import {
   TS_ENDPOINTS,
   type CancelOrderRequest,
   type OrderNoticesRequest,
+  type CallbackCreateRequest,
   type CatalogChangesQuery,
   type CatalogQuery,
   type ConfirmChangeRequest,
@@ -35,6 +36,7 @@ import {
   OrderChangesSchema,
   OrderEnvelopeSchema,
   OrderNoticesSchema,
+  CallbackCreateSchema,
   PointRespSchema,
   PointsSchema,
   QuoteSchema,
@@ -243,6 +245,10 @@ export const ts = {
   /** журнал уведомлений покупателю → панель TS */
   addOrderNotices: (id: number, req: OrderNoticesRequest, idempotencyKey?: string, retries?: number) =>
     call("orderNotices", OrderNoticesSchema, { params: { id }, body: req, idempotencyKey, retries }),
+
+  /** заявка «Перезвоните мне» → задача менеджеру в панели TS */
+  createCallback: (req: CallbackCreateRequest, idempotencyKey?: string, retries?: number) =>
+    call("callbackCreate", CallbackCreateSchema, { body: req, idempotencyKey, retries }),
 
   confirmChange: (id: number, req: ConfirmChangeRequest, idempotencyKey?: string) =>
     call("orderConfirmChange", OrderEnvelopeSchema, { params: { id }, body: req, idempotencyKey }),

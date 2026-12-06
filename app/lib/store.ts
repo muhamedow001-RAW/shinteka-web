@@ -9,6 +9,7 @@ import { SEED_HOME, type HomeBlock } from "./home";
 import { SEED_BRANDS, type BrandTexts } from "./brands";
 import { EMPTY_LEGAL, type Legal } from "./legal";
 import type { PartnerLead } from "./partners";
+import type { CallbackRequest } from "./callbacks";
 import { isSeasonMode, type SeasonMode } from "./season";
 import { EMPTY_INTEGRATIONS, type Integrations } from "./integrations";
 
@@ -129,6 +130,8 @@ export const getOrders = () => read<Order[]>("orders.json", []);
 export const getLeads = () => read<PartnerLead[]>("partners.json", []);
 export const saveLeads = (l: PartnerLead[]) => write("partners.json", l);
 export const saveOrders = (o: Order[]) => write("orders.json", o);
+export const getCallbacks = () => read<CallbackRequest[]>("callbacks.json", []);
+export const saveCallbacks = (c: CallbackRequest[]) => write("callbacks.json", c);
 
 /** Номер заказа/записи: префикс + 10 символов из криптослучайных байт (без 0/O/1/I для диктовки по телефону) */
 const ALPH = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";

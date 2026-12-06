@@ -4,6 +4,7 @@
 import { z } from "zod";
 import type {
   OrderNoticesResponse,
+  CallbackCreateResponse,
   CancelOrderResponse,
   CatalogChangesResponse,
   CatalogResponse,
@@ -220,6 +221,7 @@ export const QuoteSchema: z.ZodType<QuoteResponse> = z.object({
 export const CreateOrderSchema: z.ZodType<CreateOrderResponse> = z.object({ order: TsOrderSchema, replayed: z.boolean() });
 export const UpdateOrderSchema: z.ZodType<UpdateOrderResponse> = z.object({ order: TsOrderSchema, pendingManager: z.boolean() });
 export const CancelOrderSchema: z.ZodType<CancelOrderResponse> = z.object({ order: TsOrderSchema });
+export const CallbackCreateSchema: z.ZodType<CallbackCreateResponse> = z.object({ ok: z.literal(true), id: z.number().int().positive() });
 export const OrderNoticesSchema: z.ZodType<OrderNoticesResponse> = z.object({ ok: z.literal(true), count: z.number().int().nonnegative() });
 export const OrderEnvelopeSchema = z.object({ order: TsOrderSchema });
 export const BookingRespSchema: z.ZodType<BookingResponse> = z.object({ booking: TsBookingSchema, replayed: z.boolean().optional() });

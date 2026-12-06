@@ -8,6 +8,8 @@ import { z } from "zod";
 import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth";
 import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints, transaction } from "@/lib/store";
 import { isLeadStatus } from "@/lib/partners";
+import { isCallbackStatus } from "@/lib/callbacks";
+import { getCallbacks, saveCallbacks } from "@/lib/store";
 import { clean, rateLimit } from "@/lib/security";
 import type { Booking, Order, Point } from "@/lib/types";
 
@@ -98,6 +100,16 @@ export async function setLeadStatus(id: string, status: string) {
   const list = await getLeads();
   await saveLeads(list.map((l) => (l.id === id ? { ...l, status } : l)));
   revalidatePath("/admin/partnery/");
+}
+
+export async function setCallbackStatus(id: string, status: string) {
+  await requireAdmin();
+  if (!isCallbackStatus(status)) return;
+  await transaction(async () => {
+    const list = await getCallbacks();
+    await saveCallbacks(list.map((c) => (c.id === id ? { ...c, status } : c)));
+  });
+  revalidatePath("/admin/zvonki/");
 }
 
 const ORDER_STATUS = ["new", "sent_to_ts", "confirmed", "at_point", "issued", "cancelled"] as const;

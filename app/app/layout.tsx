@@ -6,6 +6,7 @@ import "./components.css";
 import Header from "@/components/Header";
 import SectionsBar from "@/components/SectionsBar";
 import Footer from "@/components/Footer";
+import CallbackRoot from "@/components/CallbackRoot";
 import TabBar from "@/components/TabBar";
 import { CartProvider } from "@/components/cart";
 import { SITE } from "@/lib/site";
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Footer />
           <TabBar phoneHref={SITE.phoneHref} />
         </CartProvider>
+        <CallbackRoot />
         <Analytics cfg={integrations} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
       </body>

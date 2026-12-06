@@ -39,6 +39,8 @@ export const TS_ENDPOINTS = {
   orderConfirmChange: { method: "POST", path: "/orders/:id/confirm-change" },
   // журнал уведомлений покупателю (SMS, Telegram, Макс, звонок менеджера) — виден в панели TS (владелец 05.12)
   orderNotices: { method: "POST", path: "/orders/:id/notices" },
+  // заявка «Перезвоните мне» → задача менеджеру в панели TS (владелец 07.12)
+  callbackCreate: { method: "POST", path: "/callbacks" },
   bookingCreate: { method: "POST", path: "/bookings" },
   bookingUpdate: { method: "PATCH", path: "/bookings/:id" },
   bookingDelete: { method: "DELETE", path: "/bookings/:id" },
@@ -247,6 +249,25 @@ export interface OrderNotice {
   status: string;
   delivered: boolean;
   at: string; // ISO
+}
+/** Заявка на обратный звонок: в панели TS — задача менеджеру с уведомлением */
+export interface CallbackCreateRequest {
+  siteId: string;
+  phone: string;
+  name?: string;
+  /** что хотел уточнить клиент */
+  comment?: string;
+  /** когда удобно: asap | morning | day | evening */
+  when: string;
+  /** оставлена ночью — перезвонить утром */
+  night: boolean;
+  page?: string;
+  createdAt: string; // ISO
+}
+export interface CallbackCreateResponse {
+  ok: true;
+  /** номер задачи в TS; повтор с тем же siteId возвращает ту же задачу */
+  id: number;
 }
 export interface OrderNoticesRequest {
   siteOrderId: string;

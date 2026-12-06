@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
+import CallbackButton from "@/components/CallbackButton";
 import Link from "next/link";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
@@ -66,7 +67,7 @@ export default async function Home({ searchParams }: Props) {
               <aside className="hero-side" aria-label="Коротко о Шинтеке">
                 <div className="hero-side-head"><span className="logo-sh"><ShMark size={22} /></span><b>Не знаете размер?</b></div>
                 <p>Он написан на боковине шины — например, 205/55 R16. Не нашли — спросите мастера.</p>
-                <CallButton variant="primary" />
+                <div className="row" style={{ gap: 12, flexWrap: "wrap" }}><CallButton variant="primary" /><CallbackButton variant="link" className="cb-on-dark" /></div>
                 <div className="hero-facts">
                   {mountR16 > 0 && <Link href="/shinomontazh/ceny/"><b className="num">{rubs(mountR16)}</b>шиномонтаж R16, 4 колеса</Link>}
                   <Link href="/dostavka/"><b className="num">от {rubs(shipFrom)}</b>доставка по СПб</Link>

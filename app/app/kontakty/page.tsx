@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { og } from "@/lib/seo";
 import Link from "next/link";
+import CallbackButton from "@/components/CallbackButton";
 import YandexMap from "@/components/YandexMap";
 import { Crumbs } from "@/components/JsonLd";
 import { getActivePoints } from "@/lib/store";
@@ -24,7 +25,8 @@ export default async function Kontakty() {
       <Crumbs items={[{ name: "Контакты" }]} />
       <section className="section-tight">
         <h1>Контакты</h1>
-        <p className="lead">Общий телефон: <a href={SITE.phoneHref}><b>{SITE.phone}</b></a>. Подскажем по размеру, наличию и дате производства, подтвердим заказ.</p>
+        <p className="lead">Общий телефон: <a href={SITE.phoneHref}><b>{SITE.phone}</b></a>. Подскажем по размеру и наличию, подтвердим заказ.</p>
+        <p><CallbackButton variant="quiet" label="Перезвоните мне" /> <span className="small muted">— оставьте номер и вопрос, перезвоним с ответом</span></p>
       </section>
 
       <YandexMap apiKey={SITE.ymapsKey} points={points.map((p) => ({ ...p, href: `/shinomontazh/${p.slug}/` }))} height={420} />

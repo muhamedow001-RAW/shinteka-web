@@ -1,5 +1,6 @@
 import Logo from "./Logo";
 import Link from "next/link";
+import CallbackButton from "./CallbackButton";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
@@ -46,6 +47,7 @@ export default async function Footer() {
         <div>
           <p className="ftr-h">Контакты</p>
           <p><a href={SITE.phoneHref} className="ftr-tel">{SITE.phone}</a><br /><a href={SITE.phone2Href} className="ftr-tel">{SITE.phone2}</a></p>
+          <p><CallbackButton className="ftr-cb" /></p>
           {/* адреса текстом — для локального поиска; данные из админки */}
           <ul className="ftr-addr">
             {points.map((p) => <li key={p.id}><b>{p.name}</b><span className="ftr-dim">{p.address}{p.hours ? ` · ${p.hours}` : ""}</span></li>)}

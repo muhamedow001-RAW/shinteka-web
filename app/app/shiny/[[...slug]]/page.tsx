@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
+import CallbackButton from "@/components/CallbackButton";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
@@ -106,7 +107,7 @@ export default async function Listing(props: Props) {
           <div className="brand-card" aria-label={`${noStockBrand.name}: наличие`}>
             <div className="brand-name"><span className="logo-sh"><ShMark size={18} /></span>{noStockBrand.name}</div>
             <p className="small" style={{ color: "#cbd2d9", margin: "0 0 16px" }}>Сейчас нет в наличии — ассортимент обновляется каждую неделю.</p>
-            <div className="row"><Link className="btn btn-primary" href="/shiny/">Шины в наличии</Link><CallButton variant="link" label="Уточнить наличие" /></div>
+            <div className="row"><Link className="btn btn-primary" href="/shiny/">Шины в наличии</Link><CallButton variant="link" label="Уточнить наличие" /><CallbackButton label="Перезвоните мне" /></div>
           </div>
         </section>
         <section className="section-tight brand-quick" aria-labelledby="brand-quick-h">
@@ -290,7 +291,7 @@ export default async function Listing(props: Props) {
           <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
           <div>
             <h2 className="h3">{items.length ? "С такими условиями шин нет" : "Таких шин сейчас нет"}</h2>
-            <div className="row" style={{ alignItems: "center" }}><Link className="btn btn-primary" href="/shiny/">Весь каталог</Link><CallButton variant="link" label="Уточнить наличие" /></div>
+            <div className="row" style={{ alignItems: "center" }}><Link className="btn btn-primary" href="/shiny/">Весь каталог</Link><CallButton variant="link" label="Уточнить наличие" /><CallbackButton label="Перезвоните мне" /></div>
           </div>
         </div>
       )}

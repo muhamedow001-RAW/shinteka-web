@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CallbackButton from "./CallbackButton";
 import { CartLink } from "./cart";
 import CatalogMenu from "./CatalogMenu";
 import Logo from "./Logo";
@@ -26,6 +27,7 @@ export default async function Header() {
             <Link href="/partneram/">Партнёрам</Link>
           </nav>
           <a href={SITE.phoneHref} className="hdr-tel">{SITE.phone}</a>
+          <CallbackButton className="hdr-cb" />
         </div>
       </div>
       <div className="wrap hdr-in">

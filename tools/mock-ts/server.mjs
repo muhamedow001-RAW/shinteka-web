@@ -65,6 +65,7 @@ const points = [
 
 let rev = 1;
 const items = new Map(); // id → TsTire
+const callbacks = new Map(); // id → заявка на звонок
 const removedLog = []; // {id, rev}
 {
   let n = 0;
@@ -373,6 +374,13 @@ async function api(req, res, path, q) {
     if (!o.cancellable) return remember(409, { error: "in_work", message: "заказ уже оформлен у поставщика" });
     setStage(o, "cancel", { cancelReason: String(body.reason ?? "отменил клиент") });
     return remember(200, { order: pub(o) });
+  }
+  if (m === "POST" && path === "/callbacks") {
+    // заявка «Перезвоните мне» → задача менеджеру (в панели TS — с уведомлением); повтор по siteId — та же задача
+    if (!body.siteId || !body.phone) return err(res, 400, "invalid", "нужны siteId и phone");
+    let t = [...callbacks.values()].find((x) => x.siteId === body.siteId);
+    if (!t) { t = { id: callbacks.size + 1, ...body, status: "new", receivedAt: nowIso() }; callbacks.set(t.id, t); log("задача: перезвонить", t.id, body.when, body.night ? "(ночью)" : ""); }
+    return remember(200, { ok: true, id: t.id });
   }
   if (m === "POST" && (mm = /^\/orders\/(\d+)\/notices$/.exec(path))) {
     // журнал уведомлений покупателю: показывается в карточке заказа панели TS

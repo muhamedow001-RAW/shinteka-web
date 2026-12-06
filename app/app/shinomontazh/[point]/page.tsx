@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
+import CallbackButton from "@/components/CallbackButton";
 import Link from "next/link";
 import { setFull } from "@/lib/prices";
 import { notFound } from "next/navigation";
@@ -64,6 +65,7 @@ export default async function PointPage({ params }: Props) {
           <h2>Как попасть на монтаж</h2>
           <p>Приезжайте в часы работы: {p.hours}. Машины обслуживаем в порядке живой очереди.</p>
           <CallButton />
+          <CallbackButton />
         </section>
       )}
       <JsonLd data={{
