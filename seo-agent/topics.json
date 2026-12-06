@@ -14,18 +14,6 @@
       ]
     },
     {
-      "slug": "vsesezonnye-shiny-v-spb",
-      "keyword": "всесезонные шины",
-      "title": "Всесезонные шины в Петербурге: кому подходят",
-      "angle": "плюсы и минусы для климата СПб, маркировка 3PMSF, законность зимой",
-      "priority": 1,
-      "links": [
-        "/shiny/vsesezonnye/",
-        "/shiny/zimnie/",
-        "/shiny/letnie/"
-      ]
-    },
-    {
       "slug": "shiny-205-55-r16-kakie-vybrat",
       "keyword": "шины 205/55 R16",
       "title": "Шины 205/55 R16: какие выбрать и на какие машины",
@@ -114,39 +102,6 @@
       ]
     },
     {
-      "slug": "indeks-nagruzki-i-skorosti-shin",
-      "keyword": "индекс нагрузки и скорости",
-      "title": "Индекс нагрузки и скорости шин: таблица и правила",
-      "angle": "что означают цифры и буквы, можно ли ниже заводского",
-      "priority": 1,
-      "links": [
-        "/shiny/",
-        "/sovety/markirovka-shin-i-god-vypuska/"
-      ]
-    },
-    {
-      "slug": "davlenie-v-shinah-zimoy",
-      "keyword": "давление в шинах зимой",
-      "title": "Давление в шинах зимой: сколько качать и как часто",
-      "angle": "падение давления на холоде, табличка на авто, проверка",
-      "priority": 1,
-      "links": [
-        "/shinomontazh/",
-        "/shiny/zimnie/"
-      ]
-    },
-    {
-      "slug": "kak-hranit-shiny",
-      "keyword": "как хранить шины",
-      "title": "Как хранить шины между сезонами",
-      "angle": "с дисками и без, место, подготовка, ошибки",
-      "priority": 1,
-      "links": [
-        "/shinomontazh/",
-        "/tochki/"
-      ]
-    },
-    {
       "slug": "hranenie-koles-na-diskah",
       "keyword": "хранение колёс на дисках",
       "title": "Хранение колёс на дисках: стопкой или подвесом",
@@ -157,43 +112,10 @@
       ]
     },
     {
-      "slug": "obkatka-shipovannyh-shin",
-      "keyword": "обкатка шипованных шин",
-      "title": "Обкатка шипованных шин: зачем и как",
-      "angle": "первые сотни км, манера езды, почему выпадают шипы",
-      "priority": 1,
-      "links": [
-        "/shiny/zimnie/shipovannye/",
-        "/shinomontazh/"
-      ]
-    },
-    {
-      "slug": "skolko-stoit-shinomontazh-v-spb",
-      "keyword": "сколько стоит шиномонтаж",
-      "title": "Сколько стоит шиномонтаж в СПб и что входит в цену",
-      "angle": "цена за комплект по диаметрам (из прайса сайта)",
-      "priority": 1,
-      "links": [
-        "/shinomontazh/",
-        "/tochki/"
-      ]
-    },
-    {
       "slug": "chto-vhodit-v-shinomontazh",
       "keyword": "что входит в шиномонтаж",
       "title": "Что входит в шиномонтаж: этапы переобувки",
       "angle": "снятие, демонтаж, монтаж, балансировка, ниппели, затяжка",
-      "priority": 2,
-      "links": [
-        "/shinomontazh/",
-        "/tochki/"
-      ]
-    },
-    {
-      "slug": "balansirovka-koles",
-      "keyword": "балансировка колёс",
-      "title": "Балансировка колёс: когда нужна и как понять",
-      "angle": "биение руля, вибрация, каждый сезон",
       "priority": 2,
       "links": [
         "/shinomontazh/",
@@ -245,17 +167,6 @@
       ]
     },
     {
-      "slug": "raznye-shiny-na-osyah",
-      "keyword": "разные шины на осях",
-      "title": "Можно ли ставить разные шины на оси",
-      "angle": "требования к одной оси, шипы на все колёса",
-      "priority": 2,
-      "links": [
-        "/shiny/",
-        "/shinomontazh/"
-      ]
-    },
-    {
       "slug": "minimalnaya-glubina-protektora",
       "keyword": "глубина протектора",
       "title": "Минимальная глубина протектора зимой и летом",
@@ -267,17 +178,6 @@
       ]
     },
     {
-      "slug": "srok-sluzhby-shin",
-      "keyword": "срок службы шин",
-      "title": "Срок службы шин: когда менять по возрасту и износу",
-      "angle": "DOT, трещины, хранение, признаки замены",
-      "priority": 2,
-      "links": [
-        "/shiny/",
-        "/sovety/markirovka-shin-i-god-vypuska/"
-      ]
-    },
-    {
       "slug": "zimnie-shiny-dlya-krossovera",
       "keyword": "зимние шины для кроссовера",
       "title": "Зимние шины для кроссовера: что учесть",
@@ -286,28 +186,6 @@
       "links": [
         "/shiny/zimnie/",
         "/shiny/zimnie/235-55-r18/"
-      ]
-    },
-    {
-      "slug": "evroetiketka-shin",
-      "keyword": "евроэтикетка шин",
-      "title": "Евроэтикетка шин: как читать классы",
-      "angle": "сцепление на мокром, топливная эффективность, шум, значки снег/лёд",
-      "priority": 3,
-      "links": [
-        "/shiny/",
-        "/shiny/letnie/"
-      ]
-    },
-    {
-      "slug": "shiny-runflat",
-      "keyword": "шины RunFlat",
-      "title": "Шины RunFlat: как работают и кому нужны",
-      "angle": "обозначения, ограничения, монтаж",
-      "priority": 3,
-      "links": [
-        "/shiny/",
-        "/shinomontazh/"
       ]
     },
     {
@@ -353,39 +231,6 @@
       ]
     },
     {
-      "slug": "pochemu-shumyat-shiny",
-      "keyword": "шумят шины",
-      "title": "Почему шумят шины и что с этим делать",
-      "angle": "тип протектора, шипы, износ, давление",
-      "priority": 3,
-      "links": [
-        "/shiny/zimnie/neshipovannye/",
-        "/shiny/letnie/"
-      ]
-    },
-    {
-      "slug": "gryzha-na-shine",
-      "keyword": "грыжа на шине",
-      "title": "Грыжа на шине: можно ли ездить",
-      "angle": "причины, опасность, замена парой",
-      "priority": 2,
-      "links": [
-        "/shiny/",
-        "/shinomontazh/"
-      ]
-    },
-    {
-      "slug": "prokol-shiny-chto-delat",
-      "keyword": "прокол шины",
-      "title": "Прокол шины: что делать в дороге",
-      "angle": "запаска, докатка, ремонт, когда ремонт невозможен",
-      "priority": 2,
-      "links": [
-        "/shinomontazh/",
-        "/tochki/"
-      ]
-    },
-    {
       "slug": "zimnie-shiny-r15",
       "keyword": "зимние шины R15",
       "title": "Зимние шины R15: шипы или липучка для небольших машин",
@@ -416,17 +261,6 @@
       "links": [
         "/shiny/",
         "/shinomontazh/"
-      ]
-    },
-    {
-      "slug": "shinomontazh-bez-ocheredi",
-      "keyword": "шиномонтаж без очереди",
-      "title": "Шиномонтаж без очереди в СПб: как успеть к сезону",
-      "angle": "когда переобуваться, пиковые дни, что взять с собой",
-      "priority": 1,
-      "links": [
-        "/shinomontazh/",
-        "/tochki/"
       ]
     },
     {
@@ -463,19 +297,6 @@
       "links": [
         "/shiny/letnie/",
         "/shinomontazh/"
-      ],
-      "section": "voprosy",
-      "category": "shiny"
-    },
-    {
-      "slug": "shipy-ili-lipuchka-dlya-goroda",
-      "keyword": "шипы или липучка",
-      "title": "Что лучше для города — шипы или липучка?",
-      "angle": "без «лучший»: сценарии город/область",
-      "priority": 1,
-      "links": [
-        "/shiny/zimnie/",
-        "/shiny/"
       ],
       "section": "voprosy",
       "category": "shiny"
@@ -714,18 +535,6 @@
       "keyword": "литые или штампованные диски",
       "title": "Литые или штампованные диски — что выбрать на зиму?",
       "angle": "ремонт, вес, реагенты; без «лучше»",
-      "priority": 2,
-      "links": [
-        "/shinomontazh/ceny/"
-      ],
-      "section": "voprosy",
-      "category": "diski"
-    },
-    {
-      "slug": "mozhno-li-vypravit-litoy-disk",
-      "keyword": "правка литого диска",
-      "title": "Можно ли выправить литой диск?",
-      "angle": "что ремонтируют, что нет",
       "priority": 2,
       "links": [
         "/shinomontazh/ceny/"
@@ -1052,18 +861,6 @@
       "category": "shiny"
     },
     {
-      "slug": "kak-mojut-shiny-pered-hraneniem",
-      "keyword": "подготовка шин к хранению",
-      "title": "Как подготовить шины к хранению после сезона",
-      "angle": "мойка, маркировка",
-      "priority": 2,
-      "links": [
-        "/shinomontazh/ceny/"
-      ],
-      "section": "blog",
-      "category": "shiny"
-    },
-    {
       "slug": "kak-vybrat-diski-zimoy",
       "keyword": "диски на зиму",
       "title": "Диски на зиму: что учесть в петербургских условиях",
@@ -1084,18 +881,6 @@
       "links": [
         "/shinomontazh/ceny/",
         "/tochki/"
-      ],
-      "section": "blog",
-      "category": "shinomontazh"
-    },
-    {
-      "slug": "chto-takoe-balansirovka",
-      "keyword": "балансировка колес",
-      "title": "Балансировка колёс простыми словами",
-      "angle": "статическая/динамическая",
-      "priority": 2,
-      "links": [
-        "/shinomontazh/ceny/"
       ],
       "section": "blog",
       "category": "shinomontazh"
@@ -1171,6 +956,56 @@
         "Чем XL отличается от обычной шины?",
         "Нужно ли накачивать XL-шины сильнее?",
         "Можно ли ставить XL на легковой автомобиль?"
+      ]
+    },
+    {
+      "slug": "skolko-kachat-kolesa",
+      "keyword": "сколько качать колеса",
+      "title": "Сколько качать колёса на машине?",
+      "angle": "норма по табличке автопроизводителя, где её найти, бар и атмосферы, полная загрузка, как мерить на холодных шинах",
+      "priority": 1,
+      "links": [
+        "/voprosy/kakoe-davlenie-v-shinah-zimoy/",
+        "/shinomontazh/"
+      ],
+      "section": "voprosy",
+      "category": "shiny",
+      "demand": {
+        "ru": 4126,
+        "peak": [],
+        "checked": "2026-12-07"
+      },
+      "questions": [
+        "Сколько качать колёса на легковой машине?",
+        "Где посмотреть давление в шинах для своей машины?",
+        "Нужно ли качать сильнее при полной загрузке?",
+        "Какое давление в шинах R16?"
+      ]
+    },
+    {
+      "slug": "doshipovka-shin",
+      "keyword": "дошиповка шин",
+      "title": "Дошиповка шин: стоит ли делать?",
+      "angle": "когда шипы выпали, что говорит производитель шины, ремонтные шипы, плюсы и ограничения",
+      "priority": 2,
+      "links": [
+        "/shiny/zimnie/shipovannye/",
+        "/voprosy/nuzhna-li-obkatka-shipov/"
+      ],
+      "section": "voprosy",
+      "category": "shiny",
+      "demand": {
+        "ru": 498,
+        "peak": [
+          10,
+          11
+        ],
+        "checked": "2026-12-07"
+      },
+      "questions": [
+        "Стоит ли делать дошиповку шин?",
+        "Сколько шипов может выпасть?",
+        "Можно ли дошиповать любые шины?"
       ]
     }
   ]
