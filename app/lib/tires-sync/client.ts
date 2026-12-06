@@ -10,6 +10,7 @@ import {
   type CancelOrderRequest,
   type OrderNoticesRequest,
   type CallbackCreateRequest,
+  type LeadCreateRequest,
   type CatalogChangesQuery,
   type CatalogQuery,
   type ConfirmChangeRequest,
@@ -249,6 +250,10 @@ export const ts = {
   /** заявка «Перезвоните мне» → задача менеджеру в панели TS */
   createCallback: (req: CallbackCreateRequest, idempotencyKey?: string, retries?: number) =>
     call("callbackCreate", CallbackCreateSchema, { body: req, idempotencyKey, retries }),
+
+  /** заявка партнёра → лид в «B2B-клиенты»; ответ того же вида, что у /callbacks: { ok, id } */
+  createLead: (req: LeadCreateRequest, idempotencyKey?: string, retries?: number) =>
+    call("leadCreate", CallbackCreateSchema, { body: req, idempotencyKey, retries }),
 
   confirmChange: (id: number, req: ConfirmChangeRequest, idempotencyKey?: string) =>
     call("orderConfirmChange", OrderEnvelopeSchema, { params: { id }, body: req, idempotencyKey }),

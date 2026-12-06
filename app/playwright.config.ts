@@ -29,7 +29,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     // внешние каналы в тестах выключены: пустые значения не перекрываются .env.local —
     // тестовые заказы не шлют владельцу Telegram, покупателю SMS и сообщения ботов
-    env: { NEXT_PUBLIC_SITE_URL: URL, TELEGRAM_BOT_TOKEN: "", TELEGRAM_CHAT_ID: "", TELEGRAM_SHOP_BOT_TOKEN: "", MAX_BOT_TOKEN: "", SMS_RU_API_ID: "" },
+    env: { NEXT_DIST_DIR: ".next-e2e", NEXT_PUBLIC_SITE_URL: URL, TELEGRAM_BOT_TOKEN: "", TELEGRAM_CHAT_ID: "", TELEGRAM_SHOP_BOT_TOKEN: "", MAX_BOT_TOKEN: "", SMS_RU_API_ID: "" },
     stdout: "ignore",
     stderr: "pipe",
   },

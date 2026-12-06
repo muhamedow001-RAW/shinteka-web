@@ -12,3 +12,4 @@ npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 .claude/worktrees/
+app/.next-e2e/

@@ -41,6 +41,8 @@ export const TS_ENDPOINTS = {
   orderNotices: { method: "POST", path: "/orders/:id/notices" },
   // заявка «Перезвоните мне» → задача менеджеру в панели TS (владелец 07.12)
   callbackCreate: { method: "POST", path: "/callbacks" },
+  // заявка «Стать партнёром» → лид в панели «B2B-клиенты» (бриф владельца 07.12)
+  leadCreate: { method: "POST", path: "/leads" },
   bookingCreate: { method: "POST", path: "/bookings" },
   bookingUpdate: { method: "PATCH", path: "/bookings/:id" },
   bookingDelete: { method: "DELETE", path: "/bookings/:id" },
@@ -262,6 +264,18 @@ export interface CallbackCreateRequest {
   /** оставлена ночью — перезвонить утром */
   night: boolean;
   page?: string;
+  createdAt: string; // ISO
+}
+/** Заявка партнёра: лид в «B2B-клиенты» */
+export interface LeadCreateRequest {
+  siteId: string;
+  name: string;
+  phone: string;
+  /** название точки и адрес */
+  address: string;
+  /** sell — продаёт без склада, pickup — пункт выдачи, refer — передаёт клиентов */
+  formats: string[];
+  comment?: string;
   createdAt: string; // ISO
 }
 export interface CallbackCreateResponse {

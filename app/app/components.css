@@ -345,3 +345,24 @@ h2.h3 { font: var(--t-h3); margin-bottom: var(--s-2); }
 .cb-ok { width: 48px; height: 48px; border-radius: 999px; display: inline-grid; place-items: center; background: #E9F6EC; color: #1E7B34; font-size: 24px; }
 @media (max-width: 1100px) { .hdr-cb { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cb-dlg[open] { animation: none; } }
+
+/* «Партнёрам»: три формата (бриф 07.12) */
+.pf { border-top: 1px solid var(--c-border); }
+.pf .eyebrow { margin-bottom: 4px; }
+.pf h2 { margin-top: 0; }
+.pf-lead { max-width: 62ch; margin: 0 0 var(--s-4); }
+.pf-benefits { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px var(--s-5); }
+.pf-benefits li { position: relative; padding-left: 26px; }
+.pf-benefits li::before { content: ""; position: absolute; left: 0; top: .45em; width: 14px; height: 8px; border-left: 2.5px solid var(--c-accent); border-bottom: 2.5px solid var(--c-accent); transform: rotate(-45deg); }
+.pf-tiers { max-width: 420px; margin-bottom: var(--s-4); }
+.pf-tiers caption { text-align: left; caption-side: top; padding-bottom: 6px; }
+.pf-more { border: 1px solid var(--c-border); border-radius: var(--r-md); background: #fff; padding: 0 var(--s-5); max-width: 760px; }
+.pf-more summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.pf-more summary::-webkit-details-marker { display: none; }
+.pf-more summary::after { content: "+"; font-size: 22px; line-height: 1; color: var(--c-muted); }
+.pf-more[open] summary::after { content: "–"; }
+.pf-steps { margin: 0 0 var(--s-4); padding-left: 1.3em; display: grid; gap: 8px; }
+.pf-steps li::marker { font-weight: 700; color: var(--c-ink); }
+.pf-example { background: #FFF8E1; border-left: 3px solid var(--c-accent); padding: 12px 14px; border-radius: 0 8px 8px 0; margin: 0 0 var(--s-4); }
+.pf-jump { color: #fff; text-decoration-color: rgba(255, 255, 255, .4); }
+@media (max-width: 760px) { .pf-benefits { grid-template-columns: 1fr; } }

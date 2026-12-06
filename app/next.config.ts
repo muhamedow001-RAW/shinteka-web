@@ -37,6 +37,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // с true сборка падала: страницы читают JSON-файлы/params вне Suspense (решение тимлида)
   cacheComponents: false,
+  // e2e собирает сайт в свою папку (NEXT_DIST_DIR=.next-e2e) — рабочая сборка владельца (ярлык, порт 3000) не перезаписывается тестовой с адресом localhost
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // Роботам — title/description/canonical сразу в <head>, без потоковой отдачи метаданных.
   // По умолчанию Next стримит их Googlebot-у, и под нагрузкой они уезжали в <body> (аудит 05.12).

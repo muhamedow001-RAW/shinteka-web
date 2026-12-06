@@ -66,6 +66,7 @@ const points = [
 let rev = 1;
 const items = new Map(); // id → TsTire
 const callbacks = new Map(); // id → заявка на звонок
+const leads = new Map(); // id → заявка партнёра (B2B-лид)
 const removedLog = []; // {id, rev}
 {
   let n = 0;
@@ -374,6 +375,13 @@ async function api(req, res, path, q) {
     if (!o.cancellable) return remember(409, { error: "in_work", message: "заказ уже оформлен у поставщика" });
     setStage(o, "cancel", { cancelReason: String(body.reason ?? "отменил клиент") });
     return remember(200, { order: pub(o) });
+  }
+  if (m === "POST" && path === "/leads") {
+    // заявка «Стать партнёром» → лид в «B2B-клиенты»; повтор по siteId — тот же лид
+    if (!body.siteId || !body.phone || !Array.isArray(body.formats)) return err(res, 400, "invalid", "нужны siteId, phone, formats");
+    let l = [...leads.values()].find((x) => x.siteId === body.siteId);
+    if (!l) { l = { id: leads.size + 1, ...body, status: "lead", receivedAt: nowIso() }; leads.set(l.id, l); log("B2B-лид", l.id, body.formats.join("+")); }
+    return remember(200, { ok: true, id: l.id });
   }
   if (m === "POST" && path === "/callbacks") {
     // заявка «Перезвоните мне» → задача менеджеру (в панели TS — с уведомлением); повтор по siteId — та же задача

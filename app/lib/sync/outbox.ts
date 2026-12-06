@@ -2,8 +2,8 @@ import "server-only";
 import { refreshCustomerStatus } from "../order-notify";
 import { randomUUID } from "node:crypto";
 import { RETRY_DELAYS_S, type CancelOrderRequest, type CreateOrderRequest, type OrderNotice, type OrderNoticesRequest } from "../tires-sync/contract";
-import type { CallbackCreateRequest, CreateBookingRequest } from "../tires-sync/contract";
-import { getCallbacks, saveCallbacks, transaction } from "../store";
+import type { CallbackCreateRequest, CreateBookingRequest, LeadCreateRequest } from "../tires-sync/contract";
+import { getCallbacks, getLeads, saveCallbacks, saveLeads, transaction } from "../store";
 import { TsApiError, ts } from "../tires-sync/client";
 import { getTsPoints } from "./catalog";
 import { journal } from "./events";
@@ -14,7 +14,7 @@ import { applyTsBooking, applyTsOrder, getTsOrderState, setOrderLink } from "./o
 // Исходящая очередь сайт → TS (app/data/ts-outbox.json). Статусы: pending → sent → acked | failed.
 // Повторы: RETRY_DELAYS_S (1 м … 24 ч) с джиттером; Idempotency-Key живёт в записи — повтор не создаст дубль в TS.
 
-export type OutboxKind = "order.create" | "order.cancel" | "order.notices" | "callback.create" | "booking.create";
+export type OutboxKind = "order.create" | "order.cancel" | "order.notices" | "callback.create" | "lead.create" | "booking.create";
 export type OutboxStatus = "pending" | "sent" | "acked" | "failed";
 
 export interface OutboxItem {
@@ -84,6 +84,18 @@ async function setCallbackTsId(siteId: string, tsId: number) {
     const all = await getCallbacks();
     const c = all.find((x) => x.id === siteId);
     if (c && c.tsId !== tsId) { c.tsId = tsId; await saveCallbacks(all); }
+  });
+}
+
+/** Заявка партнёра → лид в «B2B-клиенты» TS */
+export async function enqueueLead(req: LeadCreateRequest): Promise<OutboxItem> {
+  return enqueue("lead.create", req.siteId, req);
+}
+async function setLeadTsId(siteId: string, tsId: number) {
+  await transaction(async () => {
+    const all = await getLeads();
+    const l = all.find((x) => x.id === siteId);
+    if (l && l.tsId !== tsId) { l.tsId = tsId; await saveLeads(all); }
   });
 }
 
@@ -189,6 +201,11 @@ async function deliver(item: OutboxItem): Promise<void> {
     case "callback.create": {
       const r = await ts.createCallback(item.body as CallbackCreateRequest, item.idempotencyKey, 1);
       await setCallbackTsId(item.ref, r.id);
+      return;
+    }
+    case "lead.create": {
+      const r = await ts.createLead(item.body as LeadCreateRequest, item.idempotencyKey, 1);
+      await setLeadTsId(item.ref, r.id);
       return;
     }
     case "booking.create": {

@@ -13,12 +13,28 @@ export type PartnerKind = keyof typeof PARTNER_KINDS;
 export const LEAD_STATUS = { new: "Новая", contacted: "Связались", approved: "Подключён", declined: "Отказ" } as const;
 export type LeadStatus = keyof typeof LEAD_STATUS;
 
+/** Форматы партнёрства (бриф владельца 07.12), можно совмещать */
+export const PARTNER_FORMATS = {
+  sell: "Продаю шины без склада",
+  pickup: "Пункт выдачи шин",
+  refer: "Передаю клиентов",
+} as const;
+export type PartnerFormat = keyof typeof PARTNER_FORMATS;
+export const isFormat = (v: unknown): v is PartnerFormat => typeof v === "string" && v in PARTNER_FORMATS;
+
 export interface PartnerLead {
   id: string;
-  kind: PartnerKind;
+  /** старые заявки (до 07.12): кто вы */
+  kind?: PartnerKind;
+  /** выбранные форматы */
+  formats?: PartnerFormat[];
+  /** название точки и адрес */
+  address?: string;
+  /** номер лида в панели Tires Sync («B2B-клиенты») */
+  tsId?: number;
   name: string;
   company?: string;
-  city: string;
+  city?: string;
   phone: string;
   /** сколько точек или постов, свободным текстом */
   points?: string;

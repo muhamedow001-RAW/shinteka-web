@@ -111,17 +111,23 @@ test("152-ФЗ: политика и согласие открываются из
   await expect(page.locator("main")).toContainText("Срок и отзыв");
 });
 
-test("партнёрам: страница из шапки, заявка шиномонтажа принимается", async ({ page }) => {
+test("партнёрам: три формата с «Подробнее», заявка с несколькими форматами принимается", async ({ page }) => {
   await page.goto("/");
   await page.locator(".hdr-links").getByRole("link", { name: "Партнёрам" }).click();
   await expect(page).toHaveURL(/\/partneram\/$/);
-  await expect(page.locator("h1")).toContainText("до 17% ниже розницы");
+  for (const h of ["Продавайте шины без склада", "Пункт выдачи шин", "Передавайте клиентов"]) await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+  const more = page.locator("#punkt-vydachi details.pf-more");
+  await more.locator("summary").click();
+  await expect(more).toContainText("1,25%");
+  await expect(page.locator("main")).not.toContainText("17%");
   const f = page.locator("form.partner-form");
-  await f.getByLabel("Шиномонтаж (владелец точки)").check();
+  await f.getByRole("button", { name: "Отправить заявку" }).click(); // без формата браузер не отправит — поля required
+  await f.getByLabel("Продаю шины без склада").check();
+  await f.getByLabel("Пункт выдачи шин").check();
   await f.getByLabel("Имя").fill("Тест Партнёр");
   await f.getByLabel("Телефон").fill("+7 911 000-00-00");
-  await f.getByLabel("Город").fill("Санкт-Петербург");
-  await f.getByRole("checkbox").check();
+  await f.getByLabel("Точка и адрес").fill("Шиномонтаж, СПб, ул. Тестовая, 1");
+  await f.getByLabel(/Согласен/).check();
   await f.getByRole("button", { name: "Отправить заявку" }).click();
   await expect(page.getByRole("status")).toContainText("принята");
 });
@@ -137,11 +143,11 @@ test("главная по сезону: из рекламы ?season=letnie — �
 
 test("партнёрам: подсказка про фокус на СПб при вводе другого города", async ({ page }) => {
   await page.goto("/partneram/");
-  const city = page.locator("#pg");
+  const city = page.locator("#pa");
   await city.focus();
   await expect(page.locator(".city-hint")).toContainText("фокус сейчас — Санкт-Петербург");
-  await city.fill("Казань");
+  await city.fill("Казань, ул. Баумана, 1");
   await expect(page.locator(".city-hint.on")).toContainText("пока только в Санкт-Петербурге");
-  await city.fill("Санкт-Петербург");
+  await city.fill("Санкт-Петербург, ул. Руставели, 5");
   await expect(page.locator(".city-hint.on")).toHaveCount(0);
 });
