@@ -1124,6 +1124,54 @@
       ],
       "section": "blog",
       "category": "shiny"
+    },
+    {
+      "slug": "pochemu-spuskaet-koleso",
+      "keyword": "спускает колесо",
+      "title": "Почему спускает колесо на машине и что делать?",
+      "angle": "прокол, ниппель, борт и диск, давление в холод; как найти утечку; когда к мастеру",
+      "priority": 1,
+      "links": [
+        "/shinomontazh/ceny/",
+        "/tochki/"
+      ],
+      "section": "voprosy",
+      "category": "shinomontazh",
+      "demand": {
+        "ru": 3518,
+        "peak": [],
+        "checked": "2026-12-07"
+      },
+      "questions": [
+        "Почему спускает колесо без прокола?",
+        "Почему колесо спускает зимой?",
+        "Как найти, где спускает колесо?",
+        "Можно ли ездить, если колесо медленно спускает?"
+      ]
+    },
+    {
+      "slug": "chto-oznachaet-xl-na-shinah",
+      "keyword": "xl на шинах",
+      "title": "Что означает XL на шинах?",
+      "angle": "усиленная шина: индекс нагрузки, давление, когда нужна",
+      "priority": 1,
+      "links": [
+        "/voprosy/chto-oznachaet-indeks-nagruzki/",
+        "/shiny/"
+      ],
+      "section": "voprosy",
+      "category": "shiny",
+      "demand": {
+        "ru": 4774,
+        "peak": [],
+        "checked": "2026-12-07"
+      },
+      "questions": [
+        "Что значит XL на шинах?",
+        "Чем XL отличается от обычной шины?",
+        "Нужно ли накачивать XL-шины сильнее?",
+        "Можно ли ставить XL на легковой автомобиль?"
+      ]
     }
   ]
 }
