@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 import { getCallbacks, newId, saveCallbacks, transaction } from "@/lib/store";
 import { clean, normPhone, rateLimit } from "@/lib/security";
 import { CALLBACK_WHEN, isNight, isWhen, type CallbackRequest } from "@/lib/callbacks";
-import { catalogSource } from "@/lib/sync/catalog";
+import { tsConfig } from "@/lib/tires-sync/client";
 import { enqueueCallback, flushOutbox } from "@/lib/sync/outbox";
 
 export type CallbackState = { ok: boolean; message: string; errors?: Record<string, string>; n?: number };
@@ -37,7 +37,8 @@ export async function createCallback(_: CallbackState, fd: FormData): Promise<Ca
   });
   // в Telegram — без имени, телефона и комментария (персональные данные остаются у нас)
   if (notifyConfigured()) after(() => notify(buildNotice("callback", cb.id, `${CALLBACK_WHEN[cb.when]}${night ? " · оставлена ночью" : ""}`, SITE.url)));
-  if (catalogSource() === "ts")
+  // задача в панели TS — как только прописан адрес и ключ API (этап 1 TS), не дожидаясь каталога из TS
+  if (tsConfig())
     after(async () => {
       await enqueueCallback({ siteId: cb.id, phone: cb.phone, name: cb.name, comment: cb.comment, when: cb.when, night: Boolean(cb.night), page: cb.page, createdAt: cb.createdAt });
       await flushOutbox().catch(() => undefined);
