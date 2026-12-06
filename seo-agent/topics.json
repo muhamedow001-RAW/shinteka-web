@@ -962,15 +962,32 @@
     },
     {
       "slug": "datchiki-davleniya-tpms",
-      "keyword": "датчики давления",
+      "keyword": "датчики давления в шинах",
       "title": "Датчики давления в шинах: что важно знать при шиномонтаже",
       "angle": "TPMS",
-      "priority": 3,
+      "priority": 1,
       "links": [
         "/shinomontazh/ceny/"
       ],
       "section": "blog",
-      "category": "shinomontazh"
+      "category": "shinomontazh",
+      "demand": {
+        "spb": 229,
+        "ru": 2828,
+        "peak": [
+          3,
+          4,
+          10,
+          11
+        ],
+        "checked": "2026-12-07"
+      },
+      "questions": [
+        "Как работают датчики давления в шинах?",
+        "Как заменить батарейку в датчике давления?",
+        "Какие датчики давления выбрать: штатные или универсальные?",
+        "Что делать с датчиками при шиномонтаже и смене колёс?"
+      ]
     },
     {
       "slug": "nizkoprofilnye-shiny-v-gorode",

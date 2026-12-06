@@ -97,7 +97,9 @@ export function buildPrompt(topic: Topic, ctx: GenContext): string {
 
 Тема: ${topic.title}
 Главный ключ: ${topic.keyword}
-Угол подачи: ${topic.angle || "на твоё усмотрение, практично"}
+Угол подачи: ${topic.angle || "на твоё усмотрение, практично"}${topic.questions?.length ? `
+Вопросы, которые реально задают в поиске (закрой их подзаголовками h2 и в faq, своими словами):
+${topic.questions.map((q) => `- ${q}`).join("\n")}` : ""}
 slug: ${topic.slug}
 Желательные ссылки: ${topic.links.join(", ") || "подбери сам из списка"}
 

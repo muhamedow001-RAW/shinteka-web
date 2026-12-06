@@ -16,6 +16,17 @@ export const TopicSchema = z.object({
   /** рубрика: советы (гайд), вопросы-ответы, блог */
   section: z.enum(["sovety", "voprosy", "blog"]).default("sovety"),
   category: z.enum(["shiny", "diski", "shinomontazh"]).optional(),
+  /** Спрос по исследованию (скилл topic-research): Вордстат, подсказки Яндекса/Google, тренды */
+  demand: z.object({
+    /** точная частотность «!слово» в месяц: СПб+ЛО и вся Россия */
+    spb: z.number().int().min(0).optional(),
+    ru: z.number().int().min(0).optional(),
+    /** месяцы пика (1–12) по графику Вордстата / Google Trends */
+    peak: z.array(z.number().int().min(1).max(12)).default([]),
+    checked: z.string().optional(),
+  }).optional(),
+  /** Вопросы из поиска (подсказки, «похожие запросы») — закрыть в h2 и FAQ */
+  questions: z.array(z.string()).default([]),
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
@@ -88,7 +99,11 @@ export function pickTopics(n: number, existing: Article[], plan = loadPlan(), qu
   const taken = new Set(existing.map((a) => a.slug));
   const covered = (t: Topic) =>
     taken.has(t.slug) || existing.some((a) => a.keywords.some((k) => k.toLowerCase() === t.keyword.toLowerCase()));
-  const pool = [...topicsFromQueries(queries, existing), ...[...plan].sort((a, b) => a.priority - b.priority)];
+  // приоритет → тема в сезон (месяц пика сейчас или следующий) → частотность СПб/РФ
+  const m = new Date().getMonth() + 1, next = (m % 12) + 1;
+  const inSeason = (t: Topic) => (t.demand?.peak.some((x) => x === m || x === next) ? 1 : 0);
+  const vol = (t: Topic) => t.demand?.spb ?? Math.round((t.demand?.ru ?? 0) / 20);
+  const pool = [...topicsFromQueries(queries, existing), ...[...plan].sort((a, b) => a.priority - b.priority || inSeason(b) - inSeason(a) || vol(b) - vol(a))];
   const out: Topic[] = [];
   for (const t of pool) {
     if (out.length >= n) break;
