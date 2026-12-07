@@ -1,7 +1,9 @@
 import { requireAdmin } from "@/lib/auth";
 import { getOrders, getPoints } from "@/lib/store";
 import { catalog, rub, sizeLabel } from "@/lib/catalog";
-import StatusSelect from "../StatusSelect";
+import QuickStatus from "../_shell/QuickStatus";
+import ListFilters from "../_shell/ListFilters";
+import { NEXT_ORDER_STEP, ORDER_STATUS_LABEL, countBy, isOrderStatus, orderMatches } from "@/lib/admin-stats";
 import { catalogSource, getTsOrderState } from "@/lib/sync";
 import { CUSTOMER_LABEL, customerStatus, mskTime, type CustomerStatus } from "@/lib/order-status";
 import { orderPath } from "@/lib/order-notify";
@@ -9,15 +11,21 @@ import CalledButton from "./CalledButton";
 
 const CH: Record<string, string> = { sms: "SMS", tg: "Telegram", max: "Макс", call: "Звонок менеджера" };
 
-export default async function AdminOrders() {
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   await requireAdmin();
-  const [orders, points] = await Promise.all([getOrders(), getPoints()]);
+  const [all, points, sp] = await Promise.all([getOrders(), getPoints(), searchParams]);
+  const status = isOrderStatus(sp.status) ? sp.status : undefined;
+  const q = (sp.q ?? "").slice(0, 60);
+  const found = all.filter((o) => orderMatches(o, q));
+  const orders = found.filter((o) => !status || o.status === status);
   const ts = catalogSource() === "ts" ? new Map(await Promise.all(orders.map(async (o) => [o.id, await getTsOrderState(o.id)] as const))) : null;
   return (
     <>
       <h1>Заказы</h1>
-      <p className="muted" style={{ marginBottom: 16 }}>После подключения Tires Sync заказы уходят туда автоматически, статусы приходят обратно. Покупатель видит статус на странице заказа (ссылка «Страница клиента»), подписавшимся приходят сообщения в Telegram / Макс, SMS — на шагах «Принят», «Готов к выдаче», «Передан в доставку», «Отменён». Когда заказ на точке и клиенту позвонили — нажмите «Позвонили».</p>
-      <table className="t num">
+      <p className="muted" style={{ marginBottom: 16 }}>Заказы уходят в Tires Sync автоматически, статусы приходят обратно. Кнопка рядом со статусом — следующий шаг в один клик; покупателю об этом придёт сообщение (Telegram / Макс, SMS на «Принят», «Готов к выдаче», «Передан в доставку», «Отменён»). Когда заказ на точке и клиенту позвонили — «Позвонили».</p>
+      <ListFilters base="/admin/zakazy/" status={status} q={q} options={ORDER_STATUS_LABEL} counts={countBy(found)} total={found.length} />
+      <div className="table-scroll">
+      <table className="t num adm-orders">
         <thead><tr><th>№, когда</th><th>Клиент</th><th>Состав</th><th>Точка</th><th>Сумма</th><th>Статус</th><th>Клиент видит / уведомления</th></tr></thead>
         <tbody>{orders.slice().reverse().map((o) => (
           <tr key={o.id} id={`order-${o.id}`}>
@@ -26,7 +34,7 @@ export default async function AdminOrders() {
             <td>{o.lines.map((l) => { const t = catalog().find((x) => x.id === l.tireId); return <div key={l.tireId}>{t ? `${t.brand} ${t.model} ${sizeLabel(t)}` : l.tireId} × {l.qty} · {rub(l.price)}</div>; })}{o.withMounting && <div className="small">+ {o.mountingService === "assemble" ? "сборка колёс" : "шиномонтаж"} {rub(o.mountingPrice)}</div>}{o.delivery && <div className="small">+ доставка, {o.delivery.zoneName} {rub(o.delivery.price)}: {o.delivery.address}</div>}</td>
             <td>{points.find((p) => p.id === o.pointId)?.name ?? o.pointId}</td>
             <td><b>{rub(o.total)}</b></td>
-            <td><StatusSelect kind="order" id={o.id} value={o.status} />{ts && (() => { const st = ts.get(o.id); return <div className="small muted" style={{ marginTop: 4 }}>TS: {st ? `${st.link}${st.tsId ? ` #${st.tsId}` : ""}${st.stageName ? ` · ${st.stageName}` : ""}` : "не передан"}</div>; })()}</td>
+            <td><QuickStatus kind="order" id={o.id} value={o.status} options={ORDER_STATUS_LABEL} quick={[NEXT_ORDER_STEP[o.status]].filter((x) => !!x)} />{ts && (() => { const st = ts.get(o.id); return <div className="small muted" style={{ marginTop: 4 }}>TS: {st ? `${st.link}${st.tsId ? ` #${st.tsId}` : ""}${st.stageName ? ` · ${st.stageName}` : ""}` : "не передан"}</div>; })()}</td>
             <td className="small">{(() => {
               const cur: CustomerStatus = customerStatus(o.status, ts?.get(o.id)?.status);
               return <>
@@ -45,7 +53,8 @@ export default async function AdminOrders() {
           </tr>
         ))}</tbody>
       </table>
-      {!orders.length && <p className="muted" style={{ marginTop: 12 }}>Заказов пока нет.</p>}
+      </div>
+      {!orders.length && <p className="muted" style={{ marginTop: 12 }}>{all.length ? "По этому фильтру заказов нет." : "Заказов пока нет."}</p>}
     </>
   );
 }

@@ -1,21 +1,20 @@
 "use client";
 import { useTransition } from "react";
-import { setBookingStatus, setOrderStatus } from "./actions";
-import type { Booking, Order } from "@/lib/types";
+import { setBookingStatus } from "./actions";
+import type { Booking } from "@/lib/types";
 
+// Только для записей на монтаж (раздел скрыт: онлайн-записи нет, решение 01.12). Заказы, звонки, заявки — _shell/QuickStatus.
 const BOOKING: Record<Booking["status"], string> = { new: "Новая", confirmed: "Подтверждена", done: "Выполнена", cancelled: "Отменена" };
-const ORDER: Record<Order["status"], string> = { new: "Новый (не обработан)", sent_to_ts: "Передан в Tires Sync", confirmed: "Заказ оформлен", at_point: "На точке (ждём клиента)", issued: "Выдан", cancelled: "Отменён" };
 
-export default function StatusSelect({ kind, id, value }: { kind: "booking" | "order"; id: string; value: string }) {
+export default function StatusSelect({ id, value }: { kind?: "booking"; id: string; value: string }) {
   const [pending, start] = useTransition();
-  const opts = kind === "booking" ? BOOKING : ORDER;
   return (
-    <select aria-label="Статус" defaultValue={value} disabled={pending} style={{ height: 36, borderRadius: 6, border: "1px solid var(--c-border)", padding: "0 8px" }}
+    <select aria-label="Статус" defaultValue={value} disabled={pending} className="adm-select"
       onChange={(e) => {
-        const v = e.target.value;
-        start(() => (kind === "booking" ? setBookingStatus(id, v as Booking["status"]) : setOrderStatus(id, v as Order["status"])));
+        const v = e.target.value as Booking["status"];
+        start(() => setBookingStatus(id, v));
       }}>
-      {Object.entries(opts).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+      {Object.entries(BOOKING).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
     </select>
   );
 }

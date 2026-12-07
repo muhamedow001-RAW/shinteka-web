@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "./icons";
 import { NAV_ITEMS } from "./nav";
+import { phoneHas } from "@/lib/admin-stats";
 
 export type SearchKind = "section" | "order" | "call" | "lead" | "brand" | "size";
 
@@ -31,7 +32,6 @@ const PER_KIND = 6;
 
 const SECTIONS: SearchEntry[] = NAV_ITEMS.map((i) => ({ kind: "section", label: i.label, href: i.href, text: `${i.label} ${i.keywords ?? ""}`.toLowerCase() }));
 
-const digits = (s: string) => s.replace(/\D/g, "");
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, "е").trim();
 
 /** Основа слова без окончания: «доставки» → «достав», «заказов» → «заказ» (короткие слова — целиком) */
@@ -42,8 +42,7 @@ export function matchEntry(e: SearchEntry, q: string): boolean {
   const words = norm(q).split(/\s+/).filter(Boolean);
   if (!words.length) return e.kind === "section";
   const text = norm(e.text);
-  const d = digits(q);
-  if (d.length >= 3 && digits(e.text).includes(d)) return true;
+  if (phoneHas(e.text, q)) return true;
   return words.every((w) => text.includes(stem(w)));
 }
 

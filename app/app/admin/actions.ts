@@ -7,8 +7,9 @@ import { pushNoticesToTs, refreshCustomerStatus } from "@/lib/order-notify";
 import { z } from "zod";
 import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth";
 import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints, transaction } from "@/lib/store";
-import { isLeadStatus } from "@/lib/partners";
-import { isCallbackStatus } from "@/lib/callbacks";
+import { LEAD_STATUS, isLeadStatus } from "@/lib/partners";
+import { CALLBACK_STATUS, isCallbackStatus } from "@/lib/callbacks";
+import { ORDER_STATUS_LABEL, isOrderStatus } from "@/lib/admin-stats";
 import { getCallbacks, isBackupFile, restoreBackup, saveCallbacks } from "@/lib/store";
 import { clean, rateLimit } from "@/lib/security";
 import type { Booking, Order, Point } from "@/lib/types";
@@ -94,33 +95,46 @@ export async function setBookingStatus(id: string, status: Booking["status"]) {
   revalidatePath("/admin/zapisi/");
 }
 
-export async function setLeadStatus(id: string, status: string) {
+export async function setLeadStatus(id: string, status: string): Promise<AdminState> {
   await requireAdmin();
-  if (!isLeadStatus(status)) return;
-  const list = await getLeads();
-  await saveLeads(list.map((l) => (l.id === id ? { ...l, status } : l)));
-  revalidatePath("/admin/partnery/");
+  if (!isLeadStatus(status)) return { ok: false, message: "Неизвестный статус" };
+  let found = false;
+  await transaction(async () => {
+    const list = await getLeads();
+    found = list.some((l) => l.id === id);
+    await saveLeads(list.map((l) => (l.id === id ? { ...l, status } : l)));
+  });
+  revalidatePath("/admin", "layout");
+  return found ? { ok: true, message: `Заявка ${id}: «${LEAD_STATUS[status]}»` } : { ok: false, message: "Заявка не найдена — обновите страницу" };
 }
 
-export async function setCallbackStatus(id: string, status: string) {
+export async function setCallbackStatus(id: string, status: string): Promise<AdminState> {
   await requireAdmin();
-  if (!isCallbackStatus(status)) return;
+  if (!isCallbackStatus(status)) return { ok: false, message: "Неизвестный статус" };
+  let found = false;
   await transaction(async () => {
     const list = await getCallbacks();
+    found = list.some((c) => c.id === id);
     await saveCallbacks(list.map((c) => (c.id === id ? { ...c, status } : c)));
   });
-  revalidatePath("/admin/zvonki/");
+  revalidatePath("/admin", "layout");
+  return found ? { ok: true, message: `Заявка ${id}: «${CALLBACK_STATUS[status]}»` } : { ok: false, message: "Заявка не найдена — обновите страницу" };
 }
 
-const ORDER_STATUS = ["new", "sent_to_ts", "confirmed", "at_point", "issued", "cancelled"] as const;
-export async function setOrderStatus(id: string, status: Order["status"]) {
+export async function setOrderStatus(id: string, status: Order["status"]): Promise<AdminState> {
   await requireAdmin();
-  if (!ORDER_STATUS.includes(status)) return;
-  const list = await getOrders();
-  await saveOrders(list.map((o) => (o.id === id ? { ...o, status } : o)));
+  if (!isOrderStatus(status)) return { ok: false, message: "Неизвестный статус" };
+  let found = false;
+  await transaction(async () => {
+    const list = await getOrders();
+    found = list.some((o) => o.id === id);
+    await saveOrders(list.map((o) => (o.id === id ? { ...o, status } : o)));
+  });
+  if (!found) return { ok: false, message: "Заказ не найден — обновите страницу" };
   // покупателю: история статусов с датой и временем + уведомления (Telegram, Макс, SMS)
   after(() => refreshCustomerStatus(id));
-  revalidatePath("/admin/zakazy/");
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: `Заказ ${id}: «${ORDER_STATUS_LABEL[status]}»` };
 }
 
 /** Менеджер сообщил клиенту по телефону (например, что заказ готов к выдаче) — отметка в журнале */

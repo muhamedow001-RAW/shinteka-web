@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openWinterCard } from "./helpers";
 
 // Каркас админки (этап 1 редизайна): своё приложение без шапки сайта, меню по группам, поиск Ctrl+K, телефон.
 // Вход один на весь файл: у входа лимит 5 попыток за 15 минут.
@@ -124,6 +125,47 @@ test("цены: сумма операций на лету, расхождени�
   await expect(total).toHaveValue(String(was));
   await expect(cell).toHaveValue(String(v));
   await expect(page.locator(".adm-mis")).toHaveCount(before);
+});
+
+test("сводка и заказы: новый заказ в «Требует внимания», фильтр, поиск по телефону, следующий шаг в один клик", async ({ browser }) => {
+  // покупатель оформляет заказ на сайте (отдельная вкладка без входа в админку)
+  const shop = await browser.newPage();
+  await openWinterCard(shop);
+  await shop.locator(".pdp-buy").getByRole("button", { name: /В корзину · 4 шт/ }).click();
+  await shop.goto("/korzina/");
+  await shop.locator("#cn").fill("Админ Проверка");
+  await shop.locator("#ct").fill("+7 921 777-66-55");
+  await shop.getByLabel("Согласен на обработку персональных данных").check();
+  await shop.getByRole("button", { name: /Оформить заказ/ }).click();
+  const id = (await shop.getByRole("status").textContent())!.match(/Заказ (W[0-9A-Z]+)/)![1];
+  await shop.close();
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/");
+  await expect(page.locator(".adm-kpi").filter({ hasText: "Новые заказы" })).toHaveClass(/warn/);
+  const todo = page.locator(".adm-todo").getByRole("link", { name: new RegExp(`Заказ ${id}`) });
+  await expect(todo).toBeVisible();
+  await expect(page.locator(".adm-healths")).toContainText("Tires Sync");
+  await todo.click();
+  await expect(page).toHaveURL((u) => u.pathname === "/admin/zakazy/" && u.search === "?status=new" && u.hash === `#order-${id}`);
+  await expect(page.locator(`#order-${id}`)).toBeVisible();
+
+  // поиск по последним цифрам телефона, с «8» вместо «+7»
+  await page.goto("/admin/zakazy/");
+  await page.getByRole("searchbox", { name: "Поиск по списку" }).fill("8 921 777");
+  await page.getByRole("button", { name: "Найти" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  const row = page.locator(`#order-${id}`);
+  await expect(row).toContainText("Админ Проверка");
+
+  // один клик — следующий шаг; статус и счётчик в меню обновились
+  await row.getByRole("button", { name: "Оформлен" }).click();
+  await expect(page.getByRole("status").filter({ hasText: `Заказ ${id}: «Заказ оформлен»` })).toBeVisible();
+  await expect(row.getByRole("combobox", { name: "Статус" })).toHaveValue("confirmed");
+  await expect(row.getByRole("button", { name: "Привезли на точку" })).toBeVisible();
+  await page.goto("/admin/zakazy/?status=confirmed");
+  await expect(page.locator(`#order-${id}`)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Заказ оформлен/ })).toHaveAttribute("aria-current", "true");
 });
 
 test("выход возвращает на страницу входа", async () => {

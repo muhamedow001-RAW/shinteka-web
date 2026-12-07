@@ -159,3 +159,49 @@
 .adm-versions { margin-top: 24px; }
 .adm-versions summary { cursor: pointer; }
 .adm-versions table { margin-top: 12px; }
+
+/* сводка */
+.adm-h2 { font: 600 18px/26px var(--font); margin-bottom: 12px; }
+.adm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.adm-kpi { position: relative; display: grid; gap: 2px; padding: 16px 16px 14px 64px; min-height: 92px; background: #fff; border: 1px solid var(--c-border); border-radius: var(--r-md); color: inherit; text-decoration: none; }
+a.adm-kpi:hover { border-color: var(--c-subtle); box-shadow: var(--shadow-1); }
+.adm-kpi-ic { position: absolute; left: 16px; top: 16px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--c-bg); color: var(--c-muted); }
+.adm-kpi.warn { border-color: var(--c-accent); background: linear-gradient(180deg, #fff, var(--c-accent-soft)); }
+.adm-kpi.warn .adm-kpi-ic { background: var(--c-accent); color: var(--c-ink); }
+.adm-kpi-label { font: 500 13px/18px var(--font); color: var(--c-muted); }
+.adm-kpi-value { font: 700 26px/32px var(--font); }
+.adm-kpi-hint { font-size: 12px; color: var(--c-muted); }
+.adm-grid2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+.adm-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.adm-todo li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--c-bg); }
+.adm-todo li.urgent { background: #FDE8E8; }
+.adm-todo a { text-decoration: none; color: var(--c-ink); font-weight: 500; }
+.adm-todo a:hover { text-decoration: underline; }
+.adm-healths { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.adm-health { display: flex; gap: 10px; align-items: baseline; }
+.adm-health .adm-dot { position: relative; top: 1px; }
+.adm-health.off .adm-dot { background: #B8C1CC; box-shadow: 0 0 0 3px rgba(184,193,204,.25); }
+.adm-health.bad .adm-dot { background: #F05252; box-shadow: 0 0 0 3px rgba(240,82,82,.2); }
+@media (max-width: 1100px) { .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .adm-grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .adm-kpis { grid-template-columns: 1fr; } }
+
+/* статусы в списках */
+.pill.st-new { background: var(--c-accent-soft); color: var(--c-summer); }
+.pill.st-sent_to_ts, .pill.st-confirmed { background: var(--c-winter-bg); color: var(--c-winter); }
+.pill.st-at_point { background: #EDE7FB; color: #5B3FB0; }
+.pill.st-issued { background: var(--c-success-bg); color: var(--c-success); }
+.pill.st-cancelled { background: var(--c-disabled); color: var(--c-muted); }
+.adm-select { height: 36px; max-width: 220px; padding: 0 8px; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: #fff; font: 500 13px var(--font); }
+.adm-select.st-new { border-color: var(--c-accent); background: var(--c-accent-soft); }
+.adm-qs { display: grid; gap: 6px; justify-items: start; }
+.adm-qs-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* фильтры списков */
+.adm-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.adm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-chips .chip { text-decoration: none; }
+.adm-chip-n { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: rgba(31,41,51,.08); font: 600 11px/18px var(--font); text-align: center; }
+.chip.on .adm-chip-n { background: rgba(255,255,255,.25); }
+.adm-find { display: flex; gap: 6px; align-items: center; }
+.adm-find input { height: 36px; width: 240px; max-width: 60vw; padding: 0 10px; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: #fff; }
+@media (max-width: 900px) { .adm-find { width: 100%; } .adm-find input { flex: 1; max-width: none; } }
