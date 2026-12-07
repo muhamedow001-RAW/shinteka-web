@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CallButton from "@/components/CallButton";
-import { CATALOG, rub, sizeLabel } from "@/lib/catalog";
+import { catalog, rub, sizeLabel } from "@/lib/catalog";
 import { getPoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { followLinks, currentStatus, orderByToken } from "@/lib/order-notify";
@@ -27,7 +27,7 @@ export default async function OrderPage({ params }: Props) {
   const curIdx = steps.indexOf(status);
   const follow = followLinks(o);
   const text = statusText(status, { pointName: point?.name ?? "точка", hours: point?.hours ?? "Ежедневно 9:00–20:00", delivery, phone: SITE.phone });
-  const tire = (tid: string) => CATALOG.find((t) => t.id === tid);
+  const tire = (tid: string) => catalog().find((t) => t.id === tid);
 
   return (
     <div className="wrap order-page">

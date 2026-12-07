@@ -5,28 +5,41 @@ import type { Season, StockLine, Tire } from "../types";
 import type { CartLineInput, CreateOrderRequest } from "../tires-sync/contract";
 import type { SiteOrderStatus, TsPoint, TsSeason, TsTire } from "../tires-sync/types";
 
+const TR: Record<string, string> = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
+
+/** Адрес только латиницей: «Бизнес CW-2» → «biznes-cw-2» (кириллица в URL ломается при кодировании и хуже в выдаче) */
 export const slugify = (s: string) =>
   s
     .toLowerCase()
+    .replace(/[а-яё]/g, (ch) => TR[ch] ?? "")
     .replace(/\*/g, "")
-    .replace(/[^a-z0-9а-яё]+/gi, "-")
+    .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
 export function mapSeason(s: TsSeason): Season | null {
   return s === "winter" ? "winter" : s === "summer" ? "summer" : s === "all" ? "allseason" : null;
 }
 
-/** id точки TS → id точки сайта (по site.slug; пусто — "ts-<id>") */
-export function pointIdMap(points: TsPoint[]): Record<number, string> {
+export type SitePointRef = { id: string; name: string };
+const norm = (s: string) => s.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, "");
+
+/** Точка TS → id точки сайта: site.slug из TS; пусто — точка сайта с тем же названием («Юнона» = «Юнона»); иначе "ts-<id>" */
+function siteIdOf(p: TsPoint, site: SitePointRef[]): string {
+  if (p.site.slug) return p.site.slug;
+  const hit = site.find((s) => norm(s.name) === norm(p.name));
+  return hit?.id ?? `ts-${p.id}`;
+}
+
+/** id точки TS → id точки сайта */
+export function pointIdMap(points: TsPoint[], site: SitePointRef[] = []): Record<number, string> {
   const m: Record<number, string> = {};
-  for (const p of points) m[p.id] = p.site.slug || `ts-${p.id}`;
+  for (const p of points) m[p.id] = siteIdOf(p, site);
   return m;
 }
 
 /** id точки сайта → id точки TS */
-export function sitePointToTs(points: TsPoint[], sitePointId: string): number | undefined {
-  const hit = points.find((p) => (p.site.slug || `ts-${p.id}`) === sitePointId);
-  return hit?.id;
+export function sitePointToTs(points: TsPoint[], sitePointId: string, site: SitePointRef[] = []): number | undefined {
+  return points.find((p) => siteIdOf(p, site) === sitePointId)?.id;
 }
 
 const addDays = (today: string, d: number) => new Date(Date.parse(today + "T00:00:00Z") + d * 864e5).toISOString().slice(0, 10);
@@ -73,11 +86,15 @@ export function mapOffer(t: TsTire, points: Record<number, string>, today: strin
     price: t.offer.price,
     euGrip: undefined as unknown as Tire["euGrip"],
     euNoise: undefined as unknown as Tire["euNoise"],
-    country: t.country,
+    country: prettyCountry(t.country),
     ...(firstImage(t.images) ? { image: firstImage(t.images) } : {}),
     stock,
   };
 }
+
+/** «ГЕРМАНИЯ» → «Германия», «южная корея» → «Южная Корея» (в фиде страна бывает капсом) */
+export const prettyCountry = (c: string) =>
+  c.trim().toLowerCase().replace(/(^|[\s-])([a-zа-яё])/g, (_, p: string, ch: string) => p + ch.toUpperCase());
 
 /** Первое фото по https — остальное не показываем (смешанный контент, javascript: и т.п.) */
 export const firstImage = (imgs: string[] | undefined) => (imgs ?? []).find((u) => /^https:\/\/[^\s"'<>]+$/i.test(u));
@@ -87,15 +104,25 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const tireSlug = (brand: string, model: string, w: number, p: number, d: number, li: string, si: string, id: string) =>
   `${slugify(brand)}-${slugify(model)}-${w}-${p}-r${d}-${slugify(li + si)}-${slugify(id)}`;
 
-/** Весь каталог TS → список Tire (сортировка стабильная по id) */
-export function mapCatalog(items: TsTire[], points: TsPoint[], today: string): Tire[] {
-  const pm = pointIdMap(points);
-  const out: Tire[] = [];
+const qty = (t: Tire) => t.stock.reduce((a, x) => a + x.qty, 0);
+const sameTireKey = (t: Tire) => [t.brandSlug, slugify(t.model), t.width, t.profile, t.diameter, t.loadIndex, t.speedIndex, t.studded].join("|");
+
+/**
+ * Весь каталог TS → список Tire (сортировка стабильная по id).
+ * Одна и та же шина у поставщика бывает под двумя id — показываем одну карточку: дешевле, при равной цене — с бо́льшим остатком
+ * (иначе две страницы с одинаковым title и description — дубли для поисковиков).
+ */
+export function mapCatalog(items: TsTire[], points: TsPoint[], today: string, site: SitePointRef[] = []): Tire[] {
+  const pm = pointIdMap(points, site);
+  const best = new Map<string, Tire>();
   for (const t of [...items].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     const m = mapOffer(t, pm, today);
-    if (m) out.push(m);
+    if (!m) continue;
+    const k = sameTireKey(m);
+    const cur = best.get(k);
+    if (!cur || m.price < cur.price || (m.price === cur.price && qty(m) > qty(cur))) best.set(k, m);
   }
-  return out;
+  return [...best.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 /** Статус TS для админки сайта */
@@ -127,9 +154,9 @@ export interface SiteOrderLike {
  * Заказ сайта → запрос POST /orders. expectedTotal — только товары (монтаж — услуга сайта, в TS не продаётся).
  * test=true — заказ не уходит поставщику (до решения владельца об автоотправке).
  */
-export function orderToTsRequest(o: SiteOrderLike, points: TsPoint[], test: boolean): CreateOrderRequest {
+export function orderToTsRequest(o: SiteOrderLike, points: TsPoint[], test: boolean, site: SitePointRef[] = []): CreateOrderRequest {
   const lines: CartLineInput[] = o.lines.map((l) => ({ goodsId: l.tireId, qty: l.qty }));
-  const pointId = sitePointToTs(points, o.pointId);
+  const pointId = sitePointToTs(points, o.pointId, site);
   const note = pointId === undefined ? `Точка сайта: ${o.pointId} (нет в TS)` : "";
   return {
     siteOrderId: o.id,

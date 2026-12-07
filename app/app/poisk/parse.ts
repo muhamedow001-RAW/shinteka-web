@@ -1,4 +1,4 @@
-import { BRANDS, CATALOG, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { brandsInStock, catalog, applyFilter, filterPath, type Filter } from "@/lib/catalog";
 import type { Season, Tire } from "@/lib/types";
 
 // Русские написания брендов → slug каталога (люди часто пишут кириллицей)
@@ -36,8 +36,8 @@ export function parseSize(q: string): Pick<Filter, "width" | "profile" | "diamet
 function parseBrand(q: string): string | undefined {
   const tokens = words(q).split(" ");
   for (const t of tokens) {
-    const slug = BRANDS.some((b) => b.slug === t) ? t : BRAND_ALIASES[t];
-    if (slug && BRANDS.some((b) => b.slug === slug)) return slug;
+    const slug = brandsInStock().some((b) => b.slug === t) ? t : BRAND_ALIASES[t];
+    if (slug && brandsInStock().some((b) => b.slug === slug)) return slug;
   }
   return undefined;
 }
@@ -72,7 +72,7 @@ export function searchText(q: string): Tire[] {
   const brand = parseBrand(q);
   const rest = words(q).split(" ").filter((w) => w && w !== brand && !BRAND_ALIASES[w]);
   if (!brand && !rest.length) return [];
-  return CATALOG.filter((t) => {
+  return catalog().filter((t) => {
     if (brand && t.brandSlug !== brand) return false;
     const hay = words(`${t.brand} ${t.model}`);
     const compact = hay.replace(/ /g, "");

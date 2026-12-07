@@ -1,14 +1,13 @@
 import "server-only";
 import { refreshCustomerStatus } from "../order-notify";
 import { revalidatePath } from "next/cache";
-import { CATALOG } from "../catalog";
+import { catalog } from "../catalog";
 import type { Tire } from "../types";
 import { LIMITS } from "../tires-sync/contract";
 import { ts } from "../tires-sync/client";
 import type { TsPoint, TsTire } from "../tires-sync/types";
 import { journal } from "./events";
 import { FILES, readJson, updateJson, withLock, writeJson } from "./files";
-import { mapCatalog } from "./map";
 import { applyTsOrder } from "./orders";
 
 // Локальная копия каталога TS (app/data/ts-catalog.json + rev) и переключатель источника CATALOG_SOURCE=demo|ts.
@@ -38,18 +37,10 @@ export const readCatalogFile = () => readJson<CatalogFile>(FILES.catalog, EMPTY)
 export const getTsPoints = () => readJson<TsPoint[]>(FILES.points, []);
 const readState = () => readJson<StateFile>(FILES.state, { ordersRev: 0, ordersAt: null });
 
-const mskToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 
-/** Каталог для страниц: demo → lib/catalog; ts → локальная копия TS (кэш Next, тег ts-catalog). */
+/** Каталог для страниц: demo → lib/catalog; ts → локальная копия TS (lib/catalog-source.ts) */
 export async function getCatalog(): Promise<Tire[]> {
-  if (catalogSource() !== "ts") return CATALOG;
-  return cachedTsCatalog();
-}
-
-// Без cacheComponents: читаем локальную копию каталога (файл) на каждый рендер; страницы обновляются через revalidatePath после синка.
-async function cachedTsCatalog(): Promise<Tire[]> {
-  const [file, points] = await Promise.all([readCatalogFile(), getTsPoints()]);
-  return mapCatalog(Object.values(file.items), points, mskToday());
+  return catalog();
 }
 
 function revalidate(tag: string) {

@@ -7,7 +7,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { ALL_BRANDS, BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
 import { getActivePoints, getBrandTexts } from "@/lib/store";
@@ -86,15 +86,15 @@ export default async function Listing(props: Props) {
   const [points, texts] = await Promise.all([getActivePoints(), getBrandTexts()]);
   // страница бренда: бренд без размера и диаметра (сезон/шипы — вкладки бренда)
   const isBrand = !!f.brand && !f.width && !f.diameter;
-  const bs = isBrand ? brandSummary(CATALOG, f.brand!) : null;
+  const bs = isBrand ? brandSummary(catalog(), f.brand!) : null;
   const bt = isBrand ? texts[brandKey(f.brand!, texts)] : undefined;
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
   // бренд из списка сайта, которого сейчас нет в наличии
-  const noStockBrand = isBrand && !bs && !f.season && f.studded === undefined ? ALL_BRANDS.find((b) => b.slug === f.brand) : undefined;
+  const noStockBrand = isBrand && !bs && !f.season && f.studded === undefined ? allBrands().find((b) => b.slug === f.brand) : undefined;
   if (noStockBrand) {
     const nt = texts[brandKey(noStockBrand.slug, texts)];
     const nq = brandQuickNoStock(noStockBrand.name, nt?.about, points.map((p) => p.name));
-    const others = BRANDS.filter((b) => b.slug !== noStockBrand.slug).slice(0, 8);
+    const others = brandsInStock().filter((b) => b.slug !== noStockBrand.slug).slice(0, 8);
     return (
       <div className="wrap">
         <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "Бренды", href: "/brendy/" }, { name: noStockBrand.name }]} />
@@ -159,11 +159,11 @@ export default async function Listing(props: Props) {
   const base: Filter = { ...f };
 
   // соседние размеры для перелинковки
-  const near = f.width ? SIZES_LIST.filter((s) => s.diameter === f.diameter && !(s.width === f.width && s.profile === f.profile)).slice(0, 6) : [];
+  const near = f.width ? sizesList().filter((s) => s.diameter === f.diameter && !(s.width === f.width && s.profile === f.profile)).slice(0, 6) : [];
   // «чем заменить»: размеры с наружным диаметром в пределах ±3% (research §5 п.5)
   const outer = (w: number, p: number, d: number) => d * 25.4 + (2 * w * p) / 100;
   const swap = f.width && f.profile && f.diameter
-    ? SIZES_LIST.filter((s) => !(s.width === f.width && s.profile === f.profile && s.diameter === f.diameter))
+    ? sizesList().filter((s) => !(s.width === f.width && s.profile === f.profile && s.diameter === f.diameter))
         .map((s) => ({ ...s, diff: (outer(s.width, s.profile, s.diameter) / outer(f.width!, f.profile!, f.diameter!) - 1) * 100 }))
         .filter((s) => Math.abs(s.diff) <= 3).slice(0, 6)
     : [];
@@ -210,7 +210,7 @@ export default async function Listing(props: Props) {
       )}
       {bs && (() => {
         // плитки бренда: сезон/шипы и диаметры — только непустые, с числом шин и ценой «от»
-        const own = CATALOG.filter((t) => t.brandSlug === f.brand);
+        const own = catalog().filter((t) => t.brandSlug === f.brand);
         const tile = (label: string, nf: Filter, sub?: string) => {
           const list = applyFilter(nf);
           if (!list.length) return null;
@@ -257,7 +257,7 @@ export default async function Listing(props: Props) {
       </div>
       <div className="row" style={{ marginTop: 12 }}>
         <span className="small muted">Бренд:</span>
-        {BRANDS.map((b) => chip(b.name, { ...base, brand: f.brand === b.slug ? undefined : b.slug }, f.brand === b.slug))}
+        {brandsInStock().map((b) => chip(b.name, { ...base, brand: f.brand === b.slug ? undefined : b.slug }, f.brand === b.slug))}
       </div>
       <div className="row" style={{ marginTop: 12 }}>
         <span className="small muted">Забрать сегодня:</span>

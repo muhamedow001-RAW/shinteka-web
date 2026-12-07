@@ -2,7 +2,7 @@ import { ShMark } from "@/components/Logo";
 import CallButton from "@/components/CallButton";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SIZES_LIST, filterPath, sizeLabel } from "@/lib/catalog";
+import { sizesList, filterPath, sizeLabel } from "@/lib/catalog";
 
 // Next отдаёт not-found со статусом 404; noindex — на случай мягких 404 из стриминга
 export const metadata: Metadata = {
@@ -34,7 +34,7 @@ export default function NotFound() {
       </div>
       <section className="section-tight">
         <h2>Популярные размеры</h2>
-        <div className="row">{SIZES_LIST.map((s) => <Link key={s.slug} className="chip" href={filterPath({ width: s.width, profile: s.profile, diameter: s.diameter })}>{sizeLabel(s)}</Link>)}</div>
+        <div className="row">{sizesList().map((s) => <Link key={s.slug} className="chip" href={filterPath({ width: s.width, profile: s.profile, diameter: s.diameter })}>{sizeLabel(s)}</Link>)}</div>
       </section>
     </div>
   );

@@ -14,7 +14,8 @@ import { isSeasonMode, type SeasonMode } from "./season";
 import { EMPTY_INTEGRATIONS, type Integrations } from "./integrations";
 
 // Прототип: хранение в JSON-файлах app/data/*.json. На запуске — база (Postgres) + синхронизация с Tires Sync.
-const DIR = path.join(process.cwd(), "data");
+// SHINTEKA_DATA_DIR — своя папка данных для e2e, чтобы тесты не стирали рабочие данные сайта
+const DIR = path.join(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data");
 
 const SEED_POINTS: Point[] = [
   {

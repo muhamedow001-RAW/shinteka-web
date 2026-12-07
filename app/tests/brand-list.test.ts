@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_BRANDS, BRANDS, parseSegments } from "@/lib/catalog";
+import { allBrands, brandsInStock, parseSegments } from "@/lib/catalog";
 import { SITE_BRANDS } from "@/lib/brand-list";
 import { SEED_BRANDS, canonicalBrandSlug } from "@/lib/brands-seed";
 import { brandQuickNoStock } from "@/lib/brands";
@@ -16,10 +16,10 @@ describe("бренды сайта", () => {
     expect(canonicalBrandSlug("laufen")).toBe("laufenn");
   });
   it("в списке брендов нет дублей", () => {
-    expect(new Set(ALL_BRANDS.map((b) => b.slug)).size).toBe(ALL_BRANDS.length);
+    expect(new Set(allBrands().map((b) => b.slug)).size).toBe(allBrands().length);
   });
   it("бренд без наличия — только главная страница бренда", () => {
-    const extra = ALL_BRANDS.find((b) => !BRANDS.some((x) => x.slug === b.slug))!;
+    const extra = allBrands().find((b) => !brandsInStock().some((x) => x.slug === b.slug))!;
     expect(parseSegments([extra.slug])).toEqual({ brand: extra.slug });
     expect(parseSegments(["zimnie", extra.slug])).toBeNull();
     expect(parseSegments([extra.slug, "205-55-r16"])).toBeNull();

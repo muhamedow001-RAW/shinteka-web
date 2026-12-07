@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, sizeLabel } from "@/lib/catalog";
+import { catalog, MIN_LANDING, sizesList, applyFilter, filterPath, sizeLabel } from "@/lib/catalog";
 import PriceSetTable from "@/components/PriceSetTable";
 import { getActivePoints, getPrices } from "@/lib/store";
 
@@ -26,8 +26,8 @@ const FAQ: [string, string][] = [
 
 export default async function TiresWithFitting() {
   const [points, prices] = await Promise.all([getActivePoints(), getPrices()]);
-  const winterSizes = SIZES_LIST.filter((s) => applyFilter({ season: "winter", width: s.width, profile: s.profile, diameter: s.diameter }).length > 0);
-  const diameters = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b).filter((d) => applyFilter({ season: "winter", diameter: d }).length >= MIN_LANDING);
+  const winterSizes = sizesList().filter((s) => applyFilter({ season: "winter", width: s.width, profile: s.profile, diameter: s.diameter }).length > 0);
+  const diameters = Array.from(new Set(catalog().map((t) => t.diameter))).sort((a, b) => a - b).filter((d) => applyFilter({ season: "winter", diameter: d }).length >= MIN_LANDING);
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "Шины с установкой" }]} />

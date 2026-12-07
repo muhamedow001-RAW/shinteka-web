@@ -3,7 +3,7 @@ import { refreshCustomerStatus } from "../order-notify";
 import { randomUUID } from "node:crypto";
 import { RETRY_DELAYS_S, type CancelOrderRequest, type CreateOrderRequest, type OrderNotice, type OrderNoticesRequest } from "../tires-sync/contract";
 import type { CallbackCreateRequest, CreateBookingRequest, LeadCreateRequest } from "../tires-sync/contract";
-import { getCallbacks, getLeads, saveCallbacks, saveLeads, transaction } from "../store";
+import { getCallbacks, getLeads, getPoints, saveCallbacks, saveLeads, transaction } from "../store";
 import { TsApiError, ts } from "../tires-sync/client";
 import { getTsPoints } from "./catalog";
 import { journal } from "./events";
@@ -58,7 +58,7 @@ async function enqueue(kind: OutboxKind, ref: string, body: unknown): Promise<Ou
 
 /** Поставить заказ сайта в очередь на передачу в TS. Заказ сразу получает статус связи «pending_ts». */
 export async function enqueueOrder(order: SiteOrderLike): Promise<OutboxItem> {
-  const req: CreateOrderRequest = orderToTsRequest(order, await getTsPoints(), !ordersLive());
+  const req: CreateOrderRequest = orderToTsRequest(order, await getTsPoints(), !ordersLive(), await getPoints());
   await setOrderLink(order.id, "pending_ts");
   const item = await enqueue("order.create", order.id, req);
   await journal({ kind: "outbox", type: "order.create", ref: order.id, result: "queued" });

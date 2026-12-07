@@ -3,7 +3,7 @@ import { og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
-import { CATALOG } from "@/lib/catalog";
+import { catalog } from "@/lib/catalog";
 import { DEFAULT_A, DEFAULT_B, defaultRim, parseRim, parseSize, type CatalogSize } from "@/lib/tirecalc";
 import Calculator from "./Calculator";
 
@@ -12,7 +12,7 @@ type Props = { searchParams: Promise<{ a?: string; b?: string; rim?: string; ra?
 /** Размеры каталога с ценой «от» и числом моделей — для «Альтернативных размеров» */
 function catalogSizes(): CatalogSize[] {
   const m = new Map<string, CatalogSize & { set: Set<string> }>();
-  for (const t of CATALOG) {
+  for (const t of catalog()) {
     const key = `${t.width}-${t.profile}-${t.diameter}`;
     const x = m.get(key) ?? { width: t.width, profile: t.profile, diameter: t.diameter, min: t.price, models: 0, set: new Set<string>() };
     x.min = Math.min(x.min, t.price);

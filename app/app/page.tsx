@@ -6,7 +6,7 @@ import Link from "next/link";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import YandexMap from "@/components/YandexMap";
-import { BRANDS, CATALOG, MIN_LANDING, SIZES_LIST, applyFilter, filterPath, pointQty, sizeLabel, type Filter } from "@/lib/catalog";
+import { brandsInStock, catalog, MIN_LANDING, sizesList, applyFilter, filterPath, pointQty, sizeLabel, type Filter } from "@/lib/catalog";
 import { getActivePoints, getDelivery, getHome, getPrices } from "@/lib/store";
 import { setFull } from "@/lib/prices";
 import { ShMark } from "@/components/Logo";
@@ -25,7 +25,7 @@ const ALL_CATEGORIES: { f: Filter; label: string }[] = [
   { f: { season: "winter", studded: false }, label: "Зимние нешипованные" },
   { f: { season: "summer" }, label: "Летние" },
 ];
-const DIAMETERS = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b);
+const diameters = () => Array.from(new Set(catalog().map((t) => t.diameter))).sort((a, b) => a - b);
 
 /** Ссылка из админки: свои пути — через Link, внешние — обычной ссылкой */
 const Go = ({ l, className }: { l: NonNullable<HomeBlock["link"]>; className?: string }) =>
@@ -47,9 +47,9 @@ export default async function Home({ searchParams }: Props) {
   const linkOf = (l: HomeBlock["link"], auto: { label: string; href: string }) => (l && own(l.label) ? l : auto);
   const shipFrom = Math.min(...delivery.zones.map((z) => z.price));
   const mountR16 = setFull(prices, "car", 16);
-  const popular = SIZES_LIST.filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).slice(0, 5);
+  const popular = sizesList().filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).slice(0, 5);
   const rubs = (n: number) => n.toLocaleString("ru-RU") + " ₽";
-  const hits = CATALOG.filter((t) => (!sc.season || t.season === sc.season) && pointQty(t) >= 4).sort((a, b) => a.price - b.price).slice(0, 8);
+  const hits = catalog().filter((t) => (!sc.season || t.season === sc.season) && pointQty(t) >= 4).sort((a, b) => a.price - b.price).slice(0, 8);
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
 
   const render = (b: HomeBlock) => {
@@ -108,9 +108,9 @@ export default async function Home({ searchParams }: Props) {
         return (
           <section className="wrap section">
             <h2>{own(b.title) || sc.sizesTitle}</h2>
-            <div className="row">{SIZES_LIST.filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).map((s) => <Link key={s.slug} className="chip" href={sizeHref(s.slug)}>{sizeLabel(s)}</Link>)}</div>
+            <div className="row">{sizesList().filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).map((s) => <Link key={s.slug} className="chip" href={sizeHref(s.slug)}>{sizeLabel(s)}</Link>)}</div>
             <h3 style={{ marginTop: 24 }}>{own(b.text) || sc.sizesDiamTitle}</h3>
-            <div className="row" style={{ marginTop: 12 }}>{DIAMETERS.filter((d) => applyFilter({ season: sc.season, diameter: d }).length >= MIN_LANDING).map((d) => <Link key={d} className="chip" href={filterPath({ season: sc.season, diameter: d })}>{sc.diamLabel} R{d}</Link>)}</div>
+            <div className="row" style={{ marginTop: 12 }}>{diameters().filter((d) => applyFilter({ season: sc.season, diameter: d }).length >= MIN_LANDING).map((d) => <Link key={d} className="chip" href={filterPath({ season: sc.season, diameter: d })}>{sc.diamLabel} R{d}</Link>)}</div>
           </section>
         );
       case "brands":
@@ -121,7 +121,7 @@ export default async function Home({ searchParams }: Props) {
               <Link href="/brendy/">Все бренды →</Link>
             </div>
             <div className="brand-row">
-              {BRANDS.map((x) => <Link key={x.slug} href={filterPath({ brand: x.slug })}><b>{x.name}</b><span className="small muted">{applyFilter({ brand: x.slug }).length} шин</span></Link>)}
+              {brandsInStock().map((x) => <Link key={x.slug} href={filterPath({ brand: x.slug })}><b>{x.name}</b><span className="small muted">{applyFilter({ brand: x.slug }).length} шин</span></Link>)}
             </div>
           </section>
         );

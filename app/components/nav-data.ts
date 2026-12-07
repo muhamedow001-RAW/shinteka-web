@@ -1,4 +1,4 @@
-import { BRANDS, CATALOG, SEASON_NAME, applyFilter, filterPath, sizeLabel, sizeSlug, type Filter } from "@/lib/catalog";
+import { brandsInStock, catalog, SEASON_NAME, applyFilter, filterPath, sizeLabel, sizeSlug, type Filter } from "@/lib/catalog";
 import type { MenuData } from "./CatalogMenu";
 
 const count = (f: Filter) => applyFilter(f).length;
@@ -13,14 +13,14 @@ export function menuData(): MenuData {
     { f: { season: "allseason" }, label: SEASON_NAME.allseason.many },
   ];
   const sizeCount = new Map<string, { w: number; p: number; d: number; n: number }>();
-  for (const t of CATALOG) {
+  for (const t of catalog()) {
     const k = sizeSlug(t.width, t.profile, t.diameter);
     const x = sizeCount.get(k) ?? { w: t.width, p: t.profile, d: t.diameter, n: 0 };
     x.n++;
     sizeCount.set(k, x);
   }
-  const brandCount = BRANDS.map((b) => ({ ...b, n: count({ brand: b.slug }) })).sort((a, b) => b.n - a.n);
-  const diameters = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b);
+  const brandCount = brandsInStock().map((b) => ({ ...b, n: count({ brand: b.slug }) })).sort((a, b) => b.n - a.n);
+  const diameters = Array.from(new Set(catalog().map((t) => t.diameter))).sort((a, b) => a - b);
   return {
     seasons: seasonLinks.map(({ f, label }) => ({ href: filterPath(f), label, count: count(f) })).filter((x) => x.count > 0),
     diameters: diameters.map((d) => ({ href: filterPath({ diameter: d }), label: `R${d}` })),

@@ -44,7 +44,7 @@ export default function TireCard({ t, names }: { t: Tire; names?: Record<string,
         {t.studded && <span className="badge b-all">Шипы</span>}
         {t.season === "winter" && !t.studded && <span className="badge b-all">Липучка</span>}
       </div>
-      <div className="small muted">Сцепление {t.euGrip} · Шум {t.euNoise} дБ</div>
+      {t.euGrip && t.euNoise ? <div className="small muted">Сцепление {t.euGrip} · Шум {t.euNoise} дБ</div> : null}
       <div>
         <div className="tc-price num">{rub(t.price)}</div>
         <div className="small muted num">за 4 шт: {rub(t.price * 4)}</div>

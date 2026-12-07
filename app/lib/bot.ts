@@ -5,7 +5,7 @@
  * Говорит только подтверждённое владельцем (decisions.md 01.12): монтаж в день покупки, оплата при получении,
  * точки ежедневно, живая очередь, доставка по СПб и ЛО.
  */
-import { applyFilter, BRANDS, filterPath, filterTitle, rub, sizeLabel, totalQty, pointQty, type Filter } from "./catalog";
+import { applyFilter, brandsInStock, filterPath, filterTitle, rub, sizeLabel, totalQty, pointQty, type Filter } from "./catalog";
 import { parseSize, words, brandLandingFor } from "@/app/poisk/parse";
 import { setFull } from "./prices";
 import type { Prices } from "./prices";
@@ -40,7 +40,7 @@ export function botReply(input: string, d: BotData): BotReply {
 
   const brand = brandLandingFor(input);
   if (brand) {
-    const name = BRANDS.find((b) => brand.includes(`/${b.slug}/`))?.name ?? "";
+    const name = brandsInStock().find((b) => brand.includes(`/${b.slug}/`))?.name ?? "";
     return { text: `Шины ${name}: все модели и размеры — на странице бренда. Напишите размер, и я покажу, что есть в наличии.`, buttons: [{ text: `Шины ${name}`, url: url(brand) }] };
   }
 
@@ -79,7 +79,7 @@ function sizeReply(s: string, size: NonNullable<ReturnType<typeof parseSize>>, d
   if (/нешип|липуч/.test(s)) f.studded = false;
   else if (/шип/.test(s)) f.studded = true;
   f.season = f.studded !== undefined ? "winter" : said ?? seasonByDate(d.now ?? new Date());
-  const brand = BRANDS.find((b) => s.split(" ").includes(b.slug));
+  const brand = brandsInStock().find((b) => s.split(" ").includes(b.slug));
   if (brand) f.brand = brand.slug;
 
   let list = applyFilter(f).filter((t) => totalQty(t) > 0);

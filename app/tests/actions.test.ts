@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CATALOG, totalQty } from "@/lib/catalog";
+import { catalog, totalQty } from "@/lib/catalog";
 import { SEED_PRICES, mountForWheel, tireKind } from "@/lib/prices";
 
-const full = (t: (typeof CATALOG)[number]) => mountForWheel(SEED_PRICES, "replace", tireKind(t), t.diameter);
+const full = (t: ReturnType<typeof catalog>[number]) => mountForWheel(SEED_PRICES, "replace", tireKind(t), t.diameter);
 import { form, freshStore } from "./helpers";
 
 const hdrs = vi.hoisted(() => ({ ip: "1.1.1.1" }));
@@ -137,8 +137,8 @@ describe("createBooking", () => {
 });
 
 // товар с известным остатком < 20 (чтобы проверить «больше остатка», не упираясь в zod max 20)
-const small = CATALOG.find((t) => totalQty(t) < 20) ?? CATALOG[0];
-const tire = CATALOG.find((t) => totalQty(t) >= 4)!;
+const small = catalog().find((t) => totalQty(t) < 20) ?? catalog()[0];
+const tire = catalog().find((t) => totalQty(t) >= 4)!;
 
 const okOrder = (over: Record<string, unknown> = {}) => ({
   lines: [{ tireId: tire.id, qty: 4 }],
@@ -169,7 +169,7 @@ describe("createOrder", () => {
 
   it("без монтажа — монтаж 0; монтаж считается по каждому колесу своего диаметра", async () => {
     expect((await actions.createOrder(okOrder({ withMounting: false }))).ok).toBe(true);
-    const big = CATALOG.filter((t) => totalQty(t) >= 1).sort((a, b) => b.diameter - a.diameter)[0];
+    const big = catalog().filter((t) => totalQty(t) >= 1).sort((a, b) => b.diameter - a.diameter)[0];
     expect((await actions.createOrder(okOrder({ lines: [{ tireId: tire.id, qty: 1 }, { tireId: big.id, qty: 1 }] }))).ok).toBe(true);
     const [a, b] = await ctx.store.getOrders();
     expect(a.mountingPrice).toBe(0);

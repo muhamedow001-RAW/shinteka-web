@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { brandQuick, brandSummary, SEED_BRANDS, brandKey } from "@/lib/brands";
-import { CATALOG } from "@/lib/catalog";
+import { catalog } from "@/lib/catalog";
 
 describe("brandQuick — короткие ответы о бренде", () => {
-  const slug = CATALOG[0].brandSlug;
-  const bs = brandSummary(CATALOG, slug)!;
+  const slug = catalog()[0].brandSlug;
+  const bs = brandSummary(catalog(), slug)!;
   const about = SEED_BRANDS[brandKey(slug, SEED_BRANDS)]?.about;
   const q = brandQuick(bs, about, ["Юнона", "Руставели"]);
 

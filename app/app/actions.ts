@@ -1,7 +1,7 @@
 "use server";
 import { after } from "next/server";
 import { z } from "zod";
-import { CATALOG } from "@/lib/catalog";
+import { catalog } from "@/lib/catalog";
 import { mountForWheel, tireKind } from "@/lib/prices";
 import { SLOT_TIMES, bookingDays, busySlots, getBookings, getDelivery, getOrders, getPoints, getPrices, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
 import { clean, normPhone, rateLimit } from "@/lib/security";
@@ -92,7 +92,7 @@ export async function createOrder(input: unknown): Promise<FormState> {
   for (const l of o.lines) merged.set(l.tireId, (merged.get(l.tireId) ?? 0) + l.qty);
   for (const [tireId, qty] of merged) {
     const l = { tireId, qty };
-    const t = CATALOG.find((x) => x.id === l.tireId);
+    const t = catalog().find((x) => x.id === l.tireId);
     if (!t) return { ok: false, message: "Товар из корзины больше не продаётся — обновите корзину" };
     const avail = t.stock.reduce((a, s) => a + s.qty, 0);
     if (l.qty > avail) return { ok: false, message: `${t.brand} ${t.model}: доступно только ${avail} шт` };

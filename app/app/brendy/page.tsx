@@ -2,21 +2,26 @@ import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { ALL_BRANDS, BRANDS, CATALOG, filterPath, rub } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, filterPath, rub } from "@/lib/catalog";
 import { brandKey, brandSummary } from "@/lib/brands";
 import { getBrandTexts } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = {
+// цены и остатки из Tires Sync обновляются в фоне — страница пересобирается не реже раза в 5 минут
+export const revalidate = 300;
+
+export function generateMetadata(): Metadata {
+  return {
   title: fitTitle("Бренды шин в Санкт-Петербурге — все производители"),
-  description: fitDesc(`Шины ${ALL_BRANDS.slice(0, 6).map((b) => b.name).join(", ")} и ещё ${ALL_BRANDS.length - 6} брендов: описание, модели, размеры и цены по каждому бренду в Шинтеке.`),
+  description: fitDesc(`Шины ${allBrands().slice(0, 6).map((b) => b.name).join(", ")} и ещё ${allBrands().length - 6} брендов: описание, модели, размеры и цены по каждому бренду в Шинтеке.`),
   alternates: { canonical: "/brendy/" }, openGraph: og("/brendy/"),
-};
+  };
+}
 
 export default async function Brands() {
   const texts = await getBrandTexts();
-  const list = BRANDS.map((b) => brandSummary(CATALOG, b.slug)).filter((x) => x !== null).sort((a, b) => b.count - a.count);
-  const rest = ALL_BRANDS.filter((b) => !list.some((x) => x.slug === b.slug)).sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  const list = brandsInStock().map((b) => brandSummary(catalog(), b.slug)).filter((x) => x !== null).sort((a, b) => b.count - a.count);
+  const rest = allBrands().filter((b) => !list.some((x) => x.slug === b.slug)).sort((a, b) => a.name.localeCompare(b.name, "ru"));
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "Бренды" }]} />

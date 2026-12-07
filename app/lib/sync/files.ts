@@ -3,7 +3,7 @@ import { promises as fs } from "fs";
 import path from "path";
 
 // JSON-файлы синхронизации в app/data/ (как lib/store.ts). На запуске заменится базой (docs/integration-tires-sync.md, 5.2 п.1).
-export const DATA_DIR = path.join(process.cwd(), "data");
+export const DATA_DIR = path.join(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data");
 
 export const FILES = {
   catalog: "ts-catalog.json",

@@ -2,6 +2,7 @@ import { STOCK_MIN_SHOW } from "./stock";
 import { canonicalBrandSlug } from "./brands-seed";
 import { SITE_BRANDS } from "./brand-list";
 import type { Season, Tire } from "./types";
+import { tsCatalog } from "./catalog-source";
 
 // Демо-каталог: детерминированный, ~70 позиций. Заменится на API Tires Sync.
 const MODELS: { brand: string; model: string; season: Season; studded: boolean; country: string; base: number }[] = [
@@ -93,7 +94,13 @@ function buildCatalog(): Tire[] {
 }
 
 /** Меньше STOCK_MIN_SHOW штук всего — на сайте не показываем (владелец 05.12) */
-export const CATALOG: Tire[] = buildCatalog().filter((t) => t.stock.reduce((a, x) => a + x.qty, 0) >= STOCK_MIN_SHOW);
+const DEMO: Tire[] = buildCatalog().filter((t) => t.stock.reduce((a, x) => a + x.qty, 0) >= STOCK_MIN_SHOW);
+
+/**
+ * Каталог для страниц. CATALOG_SOURCE=ts — локальная копия Tires Sync (data/ts-catalog.json, её обновляет /api/ts/sync),
+ * иначе демо. Функция, а не константа: копия меняется без перезапуска сайта (см. ./catalog-source).
+ */
+export const catalog = (): Tire[] => tsCatalog() ?? DEMO;
 
 export const SEASON_SLUG: Record<string, Season> = { zimnie: "winter", letnie: "summer", vsesezonnye: "allseason" };
 export const SEASON_NAME: Record<Season, { one: string; many: string; slug: string }> = {
@@ -124,11 +131,11 @@ export function parseSegments(segs: string[]): Filter | null {
     else if (s === "neshipovannye") f.studded = false;
     else if (size) Object.assign(f, { width: +size[1], profile: +size[2], diameter: +size[3] });
     else if (diam) f.diameter = +diam[1];
-    else if (ALL_BRANDS.some((b) => b.slug === s)) f.brand = s;
+    else if (allBrands().some((b) => b.slug === s)) f.brand = s;
     else return null;
   }
   // бренд без наличия — только его главная страница, без сезонов и размеров
-  if (f.brand && !BRANDS.some((b) => b.slug === f.brand) && (f.season || f.width || f.diameter || f.studded !== undefined)) return null;
+  if (f.brand && !brandsInStock().some((b) => b.slug === f.brand) && (f.season || f.width || f.diameter || f.studded !== undefined)) return null;
   return f;
 }
 
@@ -143,7 +150,7 @@ export function filterPath(f: Filter): string {
   return `/shiny/${parts.length ? parts.join("/") + "/" : ""}`;
 }
 
-export function applyFilter(f: Filter, list: Tire[] = CATALOG): Tire[] {
+export function applyFilter(f: Filter, list: Tire[] = catalog()): Tire[] {
   return list.filter(
     (t) =>
       (!f.season || t.season === f.season) &&
@@ -158,20 +165,39 @@ export function applyFilter(f: Filter, list: Tire[] = CATALOG): Tire[] {
 export function filterTitle(f: Filter): string {
   const season = f.season ? SEASON_NAME[f.season].many + " шины" : "Шины";
   const studs = f.studded === true ? " шипованные" : f.studded === false ? " нешипованные" : "";
-  const brand = f.brand ? " " + (ALL_BRANDS.find((b) => b.slug === f.brand)?.name ?? "") : "";
+  const brand = f.brand ? " " + (allBrands().find((b) => b.slug === f.brand)?.name ?? "") : "";
   const size = f.width ? " " + sizeLabel(f as Required<Filter>) : f.diameter ? ` R${f.diameter}` : "";
   return `${season}${studs}${brand}${size}`;
 }
 
-export const BRANDS = Array.from(new Map(CATALOG.map((t) => [t.brandSlug, { slug: t.brandSlug, name: t.brand }])).values());
-/** Все бренды со страницей: из каталога + постоянный список сайта (lib/brand-list.ts) */
-export const ALL_BRANDS = [...BRANDS, ...SITE_BRANDS.filter((x) => !BRANDS.some((b) => b.slug === x.slug))];
-export const SIZES_LIST = Array.from(new Set(CATALOG.map((t) => sizeSlug(t.width, t.profile, t.diameter)))).map((s) => {
-  const m = s.match(/^(\d+)-(\d+)-r(\d+)$/)!;
-  return { slug: s, width: +m[1], profile: +m[2], diameter: +m[3] };
-});
+// Производные списки пересчитываются, только когда сменился сам каталог
+type Derived = { brands: { slug: string; name: string }[]; all: { slug: string; name: string }[]; sizes: { slug: string; width: number; profile: number; diameter: number }[]; bySlug: Map<string, Tire>; byId: Map<string, Tire> };
+let memo: { list: Tire[]; d: Derived } | null = null;
+function derived(): Derived {
+  const list = catalog();
+  if (memo?.list === list) return memo.d;
+  const brands = Array.from(new Map(list.map((t) => [t.brandSlug, { slug: t.brandSlug, name: t.brand }])).values());
+  const d: Derived = {
+    brands,
+    all: [...brands, ...SITE_BRANDS.filter((x) => !brands.some((b) => b.slug === x.slug))],
+    sizes: Array.from(new Set(list.map((t) => sizeSlug(t.width, t.profile, t.diameter)))).map((s) => {
+      const m = s.match(/^(\d+)-(\d+)-r(\d+)$/)!;
+      return { slug: s, width: +m[1], profile: +m[2], diameter: +m[3] };
+    }),
+    bySlug: new Map(list.map((t) => [t.slug, t])),
+    byId: new Map(list.map((t) => [t.id, t])),
+  };
+  memo = { list, d };
+  return d;
+}
 
-export const getTire = (slug: string) => CATALOG.find((t) => t.slug === slug);
+/** Бренды, которые есть в каталоге */
+export const brandsInStock = () => derived().brands;
+/** Все бренды со страницей: из каталога + постоянный список сайта (lib/brand-list.ts) */
+export const allBrands = () => derived().all;
+export const sizesList = () => derived().sizes;
+export const getTire = (slug: string) => derived().bySlug.get(slug);
+export const getTireById = (id: string) => derived().byId.get(id);
 export const totalQty = (t: Tire) => t.stock.reduce((a, s) => a + s.qty, 0);
 export const pointQty = (t: Tire) => t.stock.filter((s) => s.pointId !== "supplier").reduce((a, s) => a + s.qty, 0);
 

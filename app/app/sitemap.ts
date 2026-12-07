@@ -1,6 +1,6 @@
 import { SEED_BRANDS, canonicalBrandSlug } from "@/lib/brands-seed";
 import type { MetadataRoute } from "next";
-import { ALL_BRANDS, BRANDS, CATALOG, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { SECTIONS, articlePath, listPublished } from "@/lib/content";
@@ -51,25 +51,25 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
 /** Все посадочные /shiny/…, в которых не меньше MIN_LANDING товаров — те же, что индексирует листинг */
 export function landingPaths(): string[] {
   const seasons = Object.keys(SEASON_NAME) as Season[];
-  const diameters = Array.from(new Set(CATALOG.map((t) => t.diameter))).sort((a, b) => a - b);
+  const diameters = Array.from(new Set(catalog().map((t) => t.diameter))).sort((a, b) => a - b);
   const filters: Filter[] = [
     ...seasons.map((season) => ({ season })),
-    ...seasons.flatMap((season) => SIZES_LIST.map((s) => ({ season, width: s.width, profile: s.profile, diameter: s.diameter }))),
-    ...SIZES_LIST.map((s) => ({ width: s.width, profile: s.profile, diameter: s.diameter })),
-    ...BRANDS.map((b) => ({ brand: b.slug })),
-    ...BRANDS.flatMap((b) => SIZES_LIST.map((s) => ({ brand: b.slug, width: s.width, profile: s.profile, diameter: s.diameter }))),
+    ...seasons.flatMap((season) => sizesList().map((s) => ({ season, width: s.width, profile: s.profile, diameter: s.diameter }))),
+    ...sizesList().map((s) => ({ width: s.width, profile: s.profile, diameter: s.diameter })),
+    ...brandsInStock().map((b) => ({ brand: b.slug })),
+    ...brandsInStock().flatMap((b) => sizesList().map((s) => ({ brand: b.slug, width: s.width, profile: s.profile, diameter: s.diameter }))),
     { season: "winter", studded: true },
     { season: "winter", studded: false },
     ...diameters.map((diameter) => ({ diameter })),
     // хвост запросов (docs/research/seo-semantics.md P0): сезон + диаметр, шипы/нешипы + размер, бренд + сезон
     ...seasons.flatMap((season) => diameters.map((diameter) => ({ season, diameter }))),
-    ...[true, false].flatMap((studded) => SIZES_LIST.map((s) => ({ season: "winter" as Season, studded, width: s.width, profile: s.profile, diameter: s.diameter }))),
-    ...seasons.flatMap((season) => BRANDS.map((b) => ({ season, brand: b.slug }))),
+    ...[true, false].flatMap((studded) => sizesList().map((s) => ({ season: "winter" as Season, studded, width: s.width, profile: s.profile, diameter: s.diameter }))),
+    ...seasons.flatMap((season) => brandsInStock().map((b) => ({ season, brand: b.slug }))),
   ];
   const out = new Set<string>(["/shiny/"]);
   for (const f of filters) if (applyFilter(f).length >= MIN_LANDING) out.add(filterPath(f));
   // бренды без наличия, но с описанием — тоже индексируются (страница с описанием и короткими ответами)
-  for (const b of ALL_BRANDS) if (!BRANDS.some((x) => x.slug === b.slug) && SEED_BRANDS[canonicalBrandSlug(b.slug)]?.about) out.add(filterPath({ brand: b.slug }));
+  for (const b of allBrands()) if (!brandsInStock().some((x) => x.slug === b.slug) && SEED_BRANDS[canonicalBrandSlug(b.slug)]?.about) out.add(filterPath({ brand: b.slug }));
   return [...out];
 }
 
@@ -77,6 +77,6 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
   const id = (await props.id) as Id;
   if (id === "pages") return pages();
   if (id === "landings") return landingPaths().map((p) => ({ url: abs(p), changeFrequency: "daily", priority: p === "/shiny/" ? 0.9 : 0.8 }));
-  if (id === "tires") return CATALOG.map((t) => ({ url: abs(`/shina/${t.slug}/`), changeFrequency: "daily", priority: 0.6 }));
+  if (id === "tires") return catalog().map((t) => ({ url: abs(`/shina/${t.slug}/`), changeFrequency: "daily", priority: 0.6 }));
   return [];
 }

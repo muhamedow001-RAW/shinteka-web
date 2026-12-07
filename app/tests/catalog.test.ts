@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BRANDS, CATALOG, MIN_LANDING, applyFilter, filterPath, filterTitle, parseSegments, rub,
+  brandsInStock, catalog, MIN_LANDING, applyFilter, filterPath, filterTitle, parseSegments, rub,
 } from "@/lib/catalog";
 
 describe("parseSegments", () => {
@@ -19,7 +19,7 @@ describe("parseSegments", () => {
     expect(parseSegments(["r17"])).toEqual({ diameter: 17 });
   });
   it("бренд из каталога", () => {
-    const b = BRANDS[0].slug;
+    const b = brandsInStock()[0].slug;
     expect(parseSegments([b])).toEqual({ brand: b });
   });
   it("шипы", () => {
@@ -69,7 +69,7 @@ describe("filterPath", () => {
 
 describe("applyFilter", () => {
   it("без фильтра — весь каталог", () => {
-    expect(applyFilter({})).toHaveLength(CATALOG.length);
+    expect(applyFilter({})).toHaveLength(catalog().length);
   });
   it("каждое условие соблюдается", () => {
     const res = applyFilter({ season: "winter", width: 205, profile: 55, diameter: 16 });
@@ -85,7 +85,7 @@ describe("applyFilter", () => {
     expect(no.length + yes.length).toBe(all.length);
   });
   it("бренд и свой список", () => {
-    const list = CATALOG.slice(0, 5);
+    const list = catalog().slice(0, 5);
     expect(applyFilter({ brand: list[0].brandSlug }, list).every((t) => t.brandSlug === list[0].brandSlug)).toBe(true);
     expect(applyFilter({ brand: "nope" }, list)).toEqual([]);
   });
@@ -113,8 +113,8 @@ describe("константы и форматирование", () => {
     expect(rub(0)).toBe("0 ₽");
   });
   it("каталог детерминирован: уникальные id и slug, цены > 0", () => {
-    expect(new Set(CATALOG.map((t) => t.id)).size).toBe(CATALOG.length);
-    expect(new Set(CATALOG.map((t) => t.slug)).size).toBe(CATALOG.length);
-    expect(CATALOG.every((t) => t.price > 0 && t.stock.length > 0)).toBe(true);
+    expect(new Set(catalog().map((t) => t.id)).size).toBe(catalog().length);
+    expect(new Set(catalog().map((t) => t.slug)).size).toBe(catalog().length);
+    expect(catalog().every((t) => t.price > 0 && t.stock.length > 0)).toBe(true);
   });
 });

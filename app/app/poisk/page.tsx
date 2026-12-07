@@ -7,7 +7,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
 import { Crumbs } from "@/components/JsonLd";
-import { BRANDS, SIZES_LIST, filterPath, sizeLabel } from "@/lib/catalog";
+import { brandsInStock, sizesList, filterPath, sizeLabel } from "@/lib/catalog";
 import { brandLandingFor, landingFor, searchText } from "./parse";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
@@ -37,7 +37,7 @@ export default async function Poisk(props: Props) {
   if (landing) redirect(landing);
 
   const found = q ? searchText(q) : [];
-  const popular = SIZES_LIST.slice(0, 8);
+  const popular = sizesList().slice(0, 8);
 
   return (
     <div className="wrap">
@@ -73,7 +73,7 @@ export default async function Poisk(props: Props) {
         <h2>Популярные размеры</h2>
         <div className="row">{popular.map((s) => <Link key={s.slug} className="chip" href={filterPath({ width: s.width, profile: s.profile, diameter: s.diameter })}>{sizeLabel(s)}</Link>)}</div>
         <h2 style={{ marginTop: 32 }}>Бренды</h2>
-        <div className="row">{BRANDS.map((b) => <Link key={b.slug} className="chip" href={filterPath({ brand: b.slug })}>{b.name}</Link>)}</div>
+        <div className="row">{brandsInStock().map((b) => <Link key={b.slug} className="chip" href={filterPath({ brand: b.slug })}>{b.name}</Link>)}</div>
         <p style={{ marginTop: 24 }}><Link href="/shiny/">Весь каталог шин →</Link></p>
       </section>
     </div>

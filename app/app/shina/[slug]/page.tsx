@@ -9,11 +9,14 @@ import TireImage from "@/components/TireImage";
 import TireCard, { SeasonBadge, StockBadge } from "@/components/TireCard";
 import { AddToCart } from "@/components/cart";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { CATALOG, SEASON_NAME, filterPath, getTire, pointQty, rub, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
+import { catalog, SEASON_NAME, filterPath, getTire, pointQty, rub, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
 import { FRESH_TEXT, SUPPLIER_DAYS, stockWords } from "@/lib/stock";
 import { getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { loadKg, loadText, speedKmh, speedText } from "@/lib/indexes";
+
+// цены и остатки из Tires Sync обновляются в фоне — страница пересобирается не реже раза в 5 минут
+export const revalidate = 300;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -29,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export function generateStaticParams() {
-  return CATALOG.map((t) => ({ slug: t.slug }));
+  return catalog().map((t) => ({ slug: t.slug }));
 }
 
 export default async function TirePage({ params }: Props) {
@@ -39,8 +42,8 @@ export default async function TirePage({ params }: Props) {
   const name = `${t.brand} ${t.model}`;
   const mount = setFull(prices, tireKind(t), t.diameter);
   const set = t.price * 4;
-  const others = CATALOG.filter((x) => x.id !== t.id && x.width === t.width && x.profile === t.profile && x.diameter === t.diameter && x.season === t.season).slice(0, 4);
-  const sizes = CATALOG.filter((x) => x.brand === t.brand && x.model === t.model && x.id !== t.id);
+  const others = catalog().filter((x) => x.id !== t.id && x.width === t.width && x.profile === t.profile && x.diameter === t.diameter && x.season === t.season).slice(0, 4);
+  const sizes = catalog().filter((x) => x.brand === t.brand && x.model === t.model && x.id !== t.id);
   const pName = (id: string) => (id === "supplier" ? "Склад поставщика" : points.find((p) => p.id === id)?.name ?? id);
 
   return (
@@ -95,8 +98,8 @@ export default async function TirePage({ params }: Props) {
               <tr><th>Индекс нагрузки</th><td>{loadText(t.loadIndex)}</td></tr>
               <tr><th>Индекс скорости</th><td>{speedText(t.speedIndex)}</td></tr>
               <tr><th>Сезон</th><td>{SEASON_NAME[t.season].many}{t.season === "winter" ? (t.studded ? ", шипованные" : ", нешипованные") : ""}</td></tr>
-              <tr><th>Евроэтикетка</th><td>Сцепление на мокрой дороге {t.euGrip}, шум {t.euNoise} дБ</td></tr>
-              <tr><th>Страна производства</th><td>{t.country}</td></tr>
+              {t.euGrip && t.euNoise ? <tr><th>Евроэтикетка</th><td>Сцепление на мокрой дороге {t.euGrip}, шум {t.euNoise} дБ</td></tr> : null}
+              {t.country ? <tr><th>Страна производства</th><td>{t.country}</td></tr> : null}
               <tr><th>RunFlat</th><td>{t.runflat ? "Да" : "Нет"}</td></tr>
             </tbody>
           </table>

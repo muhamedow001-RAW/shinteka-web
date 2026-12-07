@@ -10,7 +10,7 @@
 import { promises as fs } from "fs";
 import { randomBytes } from "crypto";
 import path from "path";
-import { BRANDS, MIN_LANDING, SEASON_NAME, SIZES_LIST, applyFilter, filterPath, type Filter } from "./catalog";
+import { brandsInStock, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "./catalog";
 
 export type ArticleStatus = "draft" | "checks_failed" | "approved" | "published" | "rejected";
 
@@ -250,7 +250,7 @@ async function activePoints(): Promise<{ slug: string; name: string }[]> {
   try {
     const { readFile } = await import("fs/promises");
     const { join } = await import("path");
-    const list = JSON.parse(await readFile(join(process.cwd(), "data", "points.json"), "utf8")) as { slug: string; name: string; active: boolean }[];
+    const list = JSON.parse(await readFile(join(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "points.json"), "utf8")) as { slug: string; name: string; active: boolean }[];
     return list.filter((p) => p.active);
   } catch {
     return POINTS;
@@ -267,13 +267,13 @@ export async function sitePaths(): Promise<Map<string, string>> {
   add("/shiny/", "Каталог шин");
   for (const [season, n] of Object.entries(SEASON_NAME) as [Filter["season"] & string, (typeof SEASON_NAME)["winter"]][]) {
     landing({ season }, `${n.many} шины`);
-    for (const s of SIZES_LIST) landing({ season, width: s.width, profile: s.profile, diameter: s.diameter }, `${n.many} шины ${s.width}/${s.profile} R${s.diameter}`);
+    for (const s of sizesList()) landing({ season, width: s.width, profile: s.profile, diameter: s.diameter }, `${n.many} шины ${s.width}/${s.profile} R${s.diameter}`);
   }
   landing({ season: "winter", studded: true }, "Зимние шипованные шины");
   landing({ season: "winter", studded: false }, "Зимние нешипованные шины (липучка)");
-  for (const s of SIZES_LIST) landing({ width: s.width, profile: s.profile, diameter: s.diameter }, `Шины ${s.width}/${s.profile} R${s.diameter}`);
-  for (const d of Array.from(new Set(SIZES_LIST.map((s) => s.diameter)))) landing({ diameter: d }, `Шины R${d}`);
-  for (const b of BRANDS) landing({ brand: b.slug }, `Шины ${b.name}`);
+  for (const s of sizesList()) landing({ width: s.width, profile: s.profile, diameter: s.diameter }, `Шины ${s.width}/${s.profile} R${s.diameter}`);
+  for (const d of Array.from(new Set(sizesList().map((s) => s.diameter)))) landing({ diameter: d }, `Шины R${d}`);
+  for (const b of brandsInStock()) landing({ brand: b.slug }, `Шины ${b.name}`);
   add("/shinomontazh/", "Шиномонтаж: цены и адреса");
   for (const p of await activePoints()) add(`/shinomontazh/${p.slug}/`, `Шиномонтаж — ${p.name}`);
   add("/tochki/", "Точки на карте");

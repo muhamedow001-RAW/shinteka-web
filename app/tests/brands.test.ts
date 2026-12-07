@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { brandSummary, normalizeBrandTexts } from "@/lib/brands";
-import { CATALOG } from "@/lib/catalog";
+import { catalog } from "@/lib/catalog";
 
 describe("страница бренда", () => {
   it("сводка по бренду только из его шин", () => {
-    const s = brandSummary(CATALOG, "ikon")!;
-    const own = CATALOG.filter((t) => t.brandSlug === "ikon");
+    const s = brandSummary(catalog(), "ikon")!;
+    const own = catalog().filter((t) => t.brandSlug === "ikon");
     expect(s.name).toBe("Ikon");
     expect(s.count).toBe(own.length);
     expect(s.min).toBe(Math.min(...own.map((t) => t.price)));
@@ -14,9 +14,9 @@ describe("страница бренда", () => {
   });
 
   it("у модели — цена «от» и ссылка на самую дешёвую позицию", () => {
-    const s = brandSummary(CATALOG, "cordiant")!;
+    const s = brandSummary(catalog(), "cordiant")!;
     for (const m of s.models) {
-      const own = CATALOG.filter((t) => t.brandSlug === "cordiant" && t.model === m.model);
+      const own = catalog().filter((t) => t.brandSlug === "cordiant" && t.model === m.model);
       const cheapest = own.reduce((a, b) => (b.price < a.price ? b : a));
       expect(m.min).toBe(cheapest.price);
       expect(m.cheapest).toBe(cheapest.slug);
@@ -24,13 +24,13 @@ describe("страница бренда", () => {
   });
 
   it("зимние модели идут первыми", () => {
-    const s = brandSummary(CATALOG, "ikon")!;
+    const s = brandSummary(catalog(), "ikon")!;
     const firstSummer = s.models.findIndex((m) => m.season !== "winter");
     expect(s.models.slice(firstSummer).every((m) => m.season !== "winter")).toBe(true);
   });
 
   it("неизвестный бренд — нет страницы", () => {
-    expect(brandSummary(CATALOG, "nope")).toBeNull();
+    expect(brandSummary(catalog(), "nope")).toBeNull();
   });
 
   it("описания: только известные бренды, пустые убираются, длина ограничена", () => {

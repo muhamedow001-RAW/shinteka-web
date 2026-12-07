@@ -2,6 +2,7 @@ node_modules/
 .next/
 out/
 app/data/
+app/data-e2e/
 *.tmp
 .env
 .env.*
