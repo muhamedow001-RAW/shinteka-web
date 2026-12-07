@@ -1,9 +1,10 @@
 import Link from "next/link";
 
 /** Фильтр списка: чипы статусов со счётчиками и поиск (GET — адрес можно сохранить в закладки) */
-export default function ListFilters({ base, status, q, options, counts, total, placeholder = "Номер, имя или телефон" }: { base: string; status?: string; q?: string; options: Record<string, string>; counts: Record<string, number>; total: number; placeholder?: string }) {
+export default function ListFilters({ base, status, q, options, counts, total, keep = {}, placeholder = "Номер, имя или телефон" }: { base: string; status?: string; q?: string; options: Record<string, string>; counts: Record<string, number>; total: number; /** другие параметры адреса, которые фильтр не трогает (рубрика) */ keep?: Record<string, string | undefined>; placeholder?: string }) {
   const href = (s?: string) => {
     const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(keep)) if (v) p.set(k, v);
     if (s) p.set("status", s);
     if (q) p.set("q", q);
     const qs = p.toString();
@@ -20,6 +21,7 @@ export default function ListFilters({ base, status, q, options, counts, total, p
         ))}
       </nav>
       <form className="adm-find" action={base} role="search">
+        {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
         {status && <input type="hidden" name="status" value={status} />}
         <input type="search" name="q" defaultValue={q} placeholder={placeholder} aria-label="Поиск по списку" />
         <button className="btn btn-sm btn-secondary">Найти</button>

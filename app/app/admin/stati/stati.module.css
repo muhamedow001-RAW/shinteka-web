@@ -1,5 +1,5 @@
 /* Стили админки статей. Только токены из tokens.css. */
-.page { padding: var(--s-5) 0 var(--s-8); display: flex; flex-direction: column; gap: var(--s-5); }
+.page { display: flex; flex-direction: column; gap: var(--s-5); }
 .filters { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .settings { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: center; justify-content: space-between; }
 .trial { font: var(--t-small); color: var(--c-warning); background: var(--c-warning-bg); border-radius: var(--r-sm); padding: 6px 10px; }

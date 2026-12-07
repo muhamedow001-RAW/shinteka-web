@@ -4,6 +4,7 @@ import { brandsInStock, sizesList, filterPath, sizeLabel } from "@/lib/catalog";
 import { getCallbacks, getLeads, getOrders } from "@/lib/store";
 import { readCatalogFile } from "@/lib/sync/catalog";
 import { getJournal } from "@/lib/sync/events";
+import { listArticles } from "@/lib/content";
 import { logout } from "./actions";
 import AdminShell, { type SystemStatus } from "./_shell/AdminShell";
 import type { SearchEntry } from "./_shell/CommandPalette";
@@ -36,12 +37,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // не вошёл — только страница входа, без меню
   if (!(await isAdmin())) return <main className="adm-login-wrap">{children}</main>;
 
-  const [orders, leads, calls, status] = await Promise.all([getOrders(), getLeads(), getCallbacks(), systemStatus()]);
+  const [orders, leads, calls, status, articles] = await Promise.all([getOrders(), getLeads(), getCallbacks(), systemStatus(), listArticles()]);
   // счётчики новых — чтобы заказ или заявка не потерялись
   const badges = {
     orders: orders.filter((o) => o.status === "new").length,
     calls: calls.filter((c) => c.status === "new").length,
     leads: leads.filter((l) => l.status === "new").length,
+    articles: articles.filter((a) => a.status === "draft").length, // черновики ждут одобрения
   };
   // индекс для Ctrl+K: последние 300 заказов и заявок, бренды и размеры каталога (только для вошедшего админа)
   const index: SearchEntry[] = [

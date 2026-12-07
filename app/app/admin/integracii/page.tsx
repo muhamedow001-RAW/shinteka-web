@@ -6,7 +6,7 @@ import { notifyConfigured } from "@/lib/notify";
 import { smsConfigured } from "@/lib/sms";
 import { lastNotice } from "@/lib/admin-stats";
 import IntegrationsForm from "./IntegrationsForm";
-import ActionButton from "./ActionButton";
+import ActionButton from "../_shell/ActionButton";
 import { retryOutbox, syncNow, testNotify } from "./actions";
 import Versions from "../_shell/Versions";
 import { stamp } from "../_shell/stamp";

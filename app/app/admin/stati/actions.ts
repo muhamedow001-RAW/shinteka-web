@@ -62,3 +62,16 @@ export async function autopublishAction(fd: FormData): Promise<void> {
   }
   redirect(`/admin/stati/?msg=${encodeURIComponent(msg)}`);
 }
+
+/** Опубликовать из списка одним кликом — только черновик, прошедший все автопроверки */
+export async function approveQuick(slug: string): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  const p = Slug.safeParse(slug);
+  const a = p.success ? await getArticle(p.data) : null;
+  if (!a) return { ok: false, message: "Статья не найдена — обновите страницу" };
+  if (a.status === "published") return { ok: true, message: "Уже опубликована" };
+  if (a.checks.some((c) => !c.ok)) return { ok: false, message: "Есть непройденные проверки — откройте статью и прочитайте замечания" };
+  await approveArticle(a.slug, "Одобрено в админке (из списка)");
+  revalidatePath("/", "layout");
+  return { ok: true, message: `Опубликовано: «${a.h1.slice(0, 80)}»` };
+}

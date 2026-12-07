@@ -232,6 +232,25 @@ test("доступы: смена пароля — проверки, старый
   await other.close();
 });
 
+test("статьи: рубрики, фильтр и поиск (только чтение — статьи в рабочей папке контента)", async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/stati/");
+  await expect(page.getByRole("heading", { name: "Статьи: советы, вопросы, блог" })).toBeVisible();
+  const rows = page.locator("tbody tr");
+  const total = await rows.count();
+  expect(total).toBeGreaterThan(5);
+  await page.getByRole("navigation", { name: "Рубрика" }).getByRole("link", { name: /Вопросы и ответы/ }).click();
+  await expect(page).toHaveURL(/r=voprosy/);
+  await expect(page.locator("tbody td:nth-child(2)").first()).toHaveText("Вопросы и ответы");
+  // поиск сохраняет рубрику
+  await page.getByRole("searchbox", { name: "Поиск по списку" }).fill("давление");
+  await page.getByRole("button", { name: "Найти" }).click();
+  await expect(page).toHaveURL(/r=voprosy/);
+  await expect(page).toHaveURL(/q=/);
+  expect(await rows.count()).toBeLessThan(total);
+  for (const t of await page.locator("tbody td:first-child a").allTextContents()) expect(t.toLowerCase()).toMatch(/давлен|качат|шин/);
+});
+
 test("выход возвращает на страницу входа", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/admin/");

@@ -1,6 +1,6 @@
 "use client";
 import { useTransition } from "react";
-import { useToast } from "../_shell/toast";
+import { useToast } from "./toast";
 import type { AdminState } from "../actions";
 
 /** Кнопка серверного действия с результатом во всплывающем статусе */

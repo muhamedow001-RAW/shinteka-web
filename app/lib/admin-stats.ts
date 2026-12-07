@@ -54,7 +54,7 @@ export function revenue(orders: Order[], days: number, now = Date.now()): Revenu
 }
 
 export interface Attention {
-  kind: "order" | "call" | "lead" | "ready" | "sync";
+  kind: "order" | "call" | "lead" | "ready" | "sync" | "article";
   text: string;
   href: string;
   /** срочно — красным */
@@ -67,7 +67,7 @@ const hoursAgo = (iso: string, now: number) => (now - Date.parse(iso)) / 3600e3;
  * «Требует внимания»: необработанные заказы, заявки, заказы на точке без звонка клиенту.
  * Срочно — заказ или заявка без ответа больше 2 часов (в рабочее время это потерянный клиент).
  */
-export function attention(orders: Order[], calls: CallbackRequest[], leads: PartnerLead[], now = Date.now()): Attention[] {
+export function attention(orders: Order[], calls: CallbackRequest[], leads: PartnerLead[], now = Date.now(), drafts = 0): Attention[] {
   const out: Attention[] = [];
   for (const o of orders.filter((x) => x.status === "new").sort((a, b) => a.createdAt.localeCompare(b.createdAt)))
     out.push({ kind: "order", text: `Заказ ${o.id} — ${o.name}, не обработан`, href: `/admin/zakazy/?status=new#order-${o.id}`, urgent: hoursAgo(o.createdAt, now) > 2 });
@@ -77,6 +77,7 @@ export function attention(orders: Order[], calls: CallbackRequest[], leads: Part
     out.push({ kind: "call", text: `Перезвонить${c.name ? ` ${c.name}` : ""}: ${c.phone}${c.night ? " (оставлена ночью)" : ""}`, href: `/admin/zvonki/?status=new#call-${c.id}`, urgent: hoursAgo(c.createdAt, now) > 2 });
   for (const l of leads.filter((x) => x.status === "new"))
     out.push({ kind: "lead", text: `Заявка партнёра: ${l.name}`, href: `/admin/partnery/?status=new#lead-${l.id}` });
+  if (drafts) out.push({ kind: "article", text: `Статьи ждут одобрения: ${drafts}`, href: "/admin/stati/?status=draft" });
   return out;
 }
 

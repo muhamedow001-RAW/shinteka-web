@@ -1,7 +1,7 @@
 import type { IconName } from "./icons";
 
 /** Ключ счётчика новых событий в меню (читается из JSON-данных в app/admin/layout.tsx) */
-export type BadgeKey = "orders" | "calls" | "leads";
+export type BadgeKey = "orders" | "calls" | "leads" | "articles";
 
 export interface NavItem {
   href: string;
@@ -48,7 +48,7 @@ export const NAV: NavGroup[] = [
   {
     title: "Контент и бизнес",
     items: [
-      { href: "/admin/stati/", label: "Статьи и SEO", icon: "article", site: "/blog/", keywords: "статьи блог вопросы советы seo агент" },
+      { href: "/admin/stati/", label: "Статьи и SEO", icon: "article", badge: "articles", site: "/blog/", keywords: "статьи блог вопросы советы seo агент" },
       { href: "/admin/rekvizity/", label: "Реквизиты", icon: "building", site: "/politika/", keywords: "инн огрн ип оператор пд" },
     ],
   },

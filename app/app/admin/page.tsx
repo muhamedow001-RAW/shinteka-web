@@ -6,6 +6,7 @@ import { mskTime } from "@/lib/order-status";
 import { notifyConfigured } from "@/lib/notify";
 import { smsConfigured } from "@/lib/sms";
 import { catalog } from "@/lib/catalog";
+import { listArticles } from "@/lib/content";
 import { catalogSource, getOutbox, getJournal, readCatalogFile } from "@/lib/sync";
 import { Icon, type IconName } from "./_shell/icons";
 
@@ -43,13 +44,13 @@ function Health({ ok, title, text }: { ok: boolean | null; title: string; text: 
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [orders, calls, leads, points] = await Promise.all([getOrders(), getCallbacks(), getLeads(), getPoints()]);
+  const [orders, calls, leads, points, articles] = await Promise.all([getOrders(), getCallbacks(), getLeads(), getPoints(), listArticles()]);
   // серверная страница, строится на каждый запрос (force-dynamic) — текущее время здесь и нужно
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const week = revenue(orders, 7, now);
   const month = revenue(orders, 30, now);
-  const todo = attention(orders, calls, leads, now);
+  const todo = attention(orders, calls, leads, now, articles.filter((a) => a.status === "draft").length);
   const newOrders = orders.filter((o) => o.status === "new").length;
   const newCalls = calls.filter((c) => c.status === "new").length;
   const newLeads = leads.filter((l) => l.status === "new").length;

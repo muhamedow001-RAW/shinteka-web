@@ -69,7 +69,7 @@ export default function AdminShell({ badges, status, index, logout, children }: 
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const total = badges.orders + badges.calls + badges.leads;
+  const total = badges.orders + badges.calls + badges.leads + badges.articles;
 
   return (
     <ToastProvider>

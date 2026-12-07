@@ -8,6 +8,7 @@ import { STATUS_LABEL, getArticle, articlePath } from "@/lib/content";
 import Blocks from "@/app/(site)/sovety/Blocks";
 import { approveAction, rejectAction, unpublishAction } from "../actions";
 import s from "../stati.module.css";
+import Flash from "../../_shell/Flash";
 
 export const metadata: Metadata = { title: "Статья — админка", robots: { index: false, follow: false } };
 
@@ -15,13 +16,11 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ msg?: 
 
 export default function AdminArticlePage(props: Props) {
   return (
-    <div className="wrap">
-      <div className={s.page}>
-        <Link href="/admin/stati/" className="small">← Все статьи</Link>
-        <Suspense fallback={<p className="muted">Загружаем…</p>}>
-          <ArticleCard {...props} />
-        </Suspense>
-      </div>
+    <div className={s.page}>
+      <Link href="/admin/stati/" className="small">← Все статьи</Link>
+      <Suspense fallback={<p className="muted">Загружаем…</p>}>
+        <ArticleCard {...props} />
+      </Suspense>
     </div>
   );
 }
@@ -37,12 +36,12 @@ async function ArticleCard({ params, searchParams }: Props) {
 
   return (
     <>
-      {sp.msg && <p className={s.msg} role="status">{sp.msg.slice(0, 200)}</p>}
+      <Flash msg={sp.msg} error={!!sp.msg && !/^(Опубликовано|Отклонено|Снято)/.test(sp.msg)} />
       <div className="stack">
         <div className="row">
           <span className={`${s.status} ${s[a.status] ?? ""}`}>{STATUS_LABEL[a.status]}</span>
           <span className="small muted">{a.author === "agent" ? "SEO-агент" : "Человек"} · {articlePath(a)}</span>
-          {isPublished && <Link className="small" href={articlePath(a)}>Открыть на сайте →</Link>}
+          {isPublished && <a className="small" href={articlePath(a)} target="_blank" rel="noopener">Открыть на сайте ↗</a>}
         </div>
         <h1>{a.h1}</h1>
         {a.reviewNote && <p className="small muted">Комментарий: {a.reviewNote}</p>}
