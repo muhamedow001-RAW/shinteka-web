@@ -249,8 +249,8 @@ export const POINTS = [
 async function activePoints(): Promise<{ slug: string; name: string }[]> {
   try {
     const { readFile } = await import("fs/promises");
-    const { join } = await import("path");
-    const list = JSON.parse(await readFile(join(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "points.json"), "utf8")) as { slug: string; name: string; active: boolean }[];
+    const { resolve } = await import("path");
+    const list = JSON.parse(await readFile(resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "points.json"), "utf8")) as { slug: string; name: string; active: boolean }[];
     return list.filter((p) => p.active);
   } catch {
     return POINTS;
@@ -266,7 +266,9 @@ export async function sitePaths(): Promise<Map<string, string>> {
   };
   add("/shiny/", "Каталог шин");
   for (const [season, n] of Object.entries(SEASON_NAME) as [Filter["season"] & string, (typeof SEASON_NAME)["winter"]][]) {
-    landing({ season }, `${n.many} шины`);
+    // главные сезонные страницы существуют и индексируются круглый год (всесезонные — по общему порогу)
+    if (season === "allseason") landing({ season }, `${n.many} шины`);
+    else add(filterPath({ season }), `${n.many} шины`);
     for (const s of sizesList()) landing({ season, width: s.width, profile: s.profile, diameter: s.diameter }, `${n.many} шины ${s.width}/${s.profile} R${s.diameter}`);
   }
   landing({ season: "winter", studded: true }, "Зимние шипованные шины");

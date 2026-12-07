@@ -68,6 +68,9 @@ export function landingPaths(): string[] {
   ];
   const out = new Set<string>(["/shiny/"]);
   for (const f of filters) if (applyFilter(f).length >= MIN_LANDING) out.add(filterPath(f));
+  // «Зимние шины» и «Летние шины» — в карте сайта всегда, и вне сезона (страница индексируется круглый год)
+  out.add(filterPath({ season: "winter" }));
+  out.add(filterPath({ season: "summer" }));
   // бренды без наличия, но с описанием — тоже индексируются (страница с описанием и короткими ответами)
   for (const b of allBrands()) if (!brandsInStock().some((x) => x.slug === b.slug) && SEED_BRANDS[canonicalBrandSlug(b.slug)]?.about) out.add(filterPath({ brand: b.slug }));
   return [...out];

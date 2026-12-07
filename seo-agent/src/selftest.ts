@@ -1,4 +1,5 @@
 // Самопроверка конвейера без API: `npm run selftest`. Ловит регрессии автопроверок и плана тем.
+import "./demo-catalog.ts"; // до site.ts: стабильный каталог для проверок
 import assert from "node:assert/strict";
 import { listArticles, sitePaths, type AgentDraft } from "./site.ts";
 import { runChecks } from "./checks.ts";

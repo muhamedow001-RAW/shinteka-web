@@ -51,13 +51,21 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     };
   }
   return {
-    title: fitTitle(`${title} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : ""}`),
-    description: fitDesc(`${title}${sizeAlt} в Санкт-Петербурге: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`),
+    title: fitTitle(`${title} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : " с установкой"}`),
+    description: fitDesc(
+      items.length
+        ? `${title}${sizeAlt} в Санкт-Петербурге: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`
+        : `${title}${sizeAlt} в Санкт-Петербурге: ассортимент обновляется каждую неделю. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
+    ),
     alternates: { canonical: pageOf(sp.page) > 1 ? `${canonical}?page=${pageOf(sp.page)}` : canonical }, openGraph: og(canonical),
-    // фильтры с параметрами, страницы 2+ и тонкие посадочные не индексируем (ссылки с них — обходим)
-    robots: sp.sort || sp.tochka || sp.komplekt || pageOf(sp.page) > 1 || items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
+    // фильтры с параметрами, страницы 2+ и тонкие посадочные не индексируем (ссылки с них — обходим).
+    // Корневые «Зимние шины» и «Летние шины» индексируем всегда, даже вне сезона: иначе к весне страница начинает с нуля.
+    robots: sp.sort || sp.tochka || sp.komplekt || pageOf(sp.page) > 1 || (items.length < MIN_LANDING && !isSeasonRoot(f)) ? { index: false, follow: true } : undefined,
   };
 }
+
+/** «Зимние шины» / «Летние шины» без других фильтров — главные сезонные посадочные (всесезонные не продвигаем, решение 03.12) */
+const isSeasonRoot = (f: Filter) => (f.season === "winter" || f.season === "summer") && !f.brand && !f.width && !f.diameter && f.studded === undefined;
 
 /** Число разных моделей (одна модель в нескольких размерах — одна) */
 const modelsCount = (items: Tire[]) => new Set(items.map((t) => `${t.brand} ${t.model}`)).size;
@@ -192,7 +200,7 @@ export default async function Listing(props: Props) {
       ) : (
         <section className="section-tight">
           <h1>{title} в Санкт-Петербурге</h1>
-          <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
+          <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : isSeasonRoot(f) ? `${SEASON_NAME[f.season!].many} шины сейчас не в сезоне — ассортимент обновляется каждую неделю, нужный размер подскажем по телефону или по заявке «Перезвоните мне». ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
         </section>
       )}
       {quick.length > 0 && (

@@ -1,5 +1,5 @@
 // Автопроверки статьи — в коде, без LLM. Статья публикуется сама, только если ВСЕ проверки ok.
-import { BRANDS, SIZES_LIST, SLUG_RE, blocksText, type AgentDraft, type Article, type Check } from "./site.ts";
+import { allBrands, brandsInStock, sizesList, SLUG_RE, blocksText, type AgentDraft, type Article, type Check } from "./site.ts";
 
 /** Объём и FAQ по рубрикам: вопрос — короткий ответ, блог — средний, советы — гайд */
 export const SECTION_LIMITS: Record<"sovety" | "voprosy" | "blog", { minChars: number; maxChars: number; minFaq: number }> = {
@@ -147,11 +147,12 @@ export function runChecks(a: AgentDraft, ctx: CheckContext): Check[] {
   const comp = COMPETITORS.filter((re) => re.test(all)).map((re) => all.match(re)?.[0]);
   out.push(c("Без упоминания конкурентов", comp.length === 0, comp.length ? `найдено: ${comp.join(", ")}` : "чисто"));
 
-  const catalogBrands = new Set(BRANDS.map((b) => b.name.toLowerCase()));
+  // бренды в наличии + постоянный список брендов сайта (у каждого своя страница, решение 05.12): упоминать можно
+  const catalogBrands = new Set([...brandsInStock(), ...allBrands()].map((b) => b.name.toLowerCase()));
   const foreignBrands = KNOWN_BRANDS.filter((b) => new RegExp(`(^|[^\\p{L}])${b}([^\\p{L}]|$)`, "iu").test(all) && !catalogBrands.has(b.toLowerCase()));
   const sizeRe = /(\d{3})\s?\/\s?(\d{2})\s?R\s?(\d{2})/giu;
   const unknownSizes = Array.from(all.matchAll(sizeRe))
-    .filter((m) => !SIZES_LIST.some((s) => s.width === +m[1] && s.profile === +m[2] && s.diameter === +m[3]))
+    .filter((m) => !sizesList().some((s) => s.width === +m[1] && s.profile === +m[2] && s.diameter === +m[3]))
     .map((m) => m[0]);
   out.push(c("Факты по каталогу (бренды и размеры есть у нас)", !foreignBrands.length && !unknownSizes.length,
     [foreignBrands.length ? `бренды не из каталога: ${foreignBrands.join(", ")}` : "", unknownSizes.length ? `размеры не из каталога: ${[...new Set(unknownSizes)].join(", ")}` : ""].filter(Boolean).join("; ") || "ок"));

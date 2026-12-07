@@ -10,7 +10,7 @@ import type { TsPoint, TsTire } from "./tires-sync/types";
  * (проверка mtime не чаще раза в 2 с), поэтому новые цены и остатки видны без перезапуска и пересборки.
  * Нет файла или он битый — пустой каталог (а не демо: демо-шины покупателю показывать нельзя).
  */
-const DIR = () => path.join(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data");
+const DIR = () => path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data");
 const FILES = ["ts-catalog.json", "ts-points.json", "points.json"];
 let cache: { key: string; day: string; list: Tire[] } | null = null;
 let checkedAt = 0;

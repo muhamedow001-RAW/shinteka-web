@@ -30,7 +30,7 @@ interface AdminAuth {
   changedAt: string;
   role?: AdminRole;
 }
-const authFile = () => path.join(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "admin-auth.json");
+const authFile = () => path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "admin-auth.json");
 
 export function readAdminAuth(): AdminAuth | null {
   try {

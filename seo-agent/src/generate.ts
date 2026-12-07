@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { AgentDraft, Article } from "./site.ts";
-import { BRANDS, SIZES_LIST, articlePath } from "./site.ts";
+import { brandsInStock, sizesList, articlePath } from "./site.ts";
 import { LIMITS } from "./checks.ts";
 import type { Topic } from "./topics.ts";
 
@@ -88,8 +88,8 @@ export interface GenContext {
 
 export function buildPrompt(topic: Topic, ctx: GenContext): string {
   const links = Array.from(ctx.paths.entries()).map(([href, label]) => `${href} — ${label}`).join("\n");
-  const sizes = SIZES_LIST.map((s) => `${s.width}/${s.profile} R${s.diameter}`).join(", ");
-  const brands = BRANDS.map((b) => b.name).join(", ");
+  const sizes = sizesList().map((s) => `${s.width}/${s.profile} R${s.diameter}`).join(", ");
+  const brands = brandsInStock().map((b) => b.name).join(", ");
   const prices = Object.entries(ctx.mountingPrice).map(([d, p]) => `R${d} — ${p} ₽`).join(", ");
   const titles = ctx.existing.map((a) => `- ${a.h1} (${articlePath(a)})`).join("\n");
   const rubric = topic.section === "voprosy" ? "«Вопросы и ответы»" : topic.section === "blog" ? "«Блог»" : "«Советы»";

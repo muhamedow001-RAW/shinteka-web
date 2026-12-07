@@ -27,9 +27,10 @@ async function brief(argv: string[]) {
   const ni = argv.indexOf("--n");
   const n = Math.max(1, Math.min(14, Number(argv[ni + 1]) || 7));
   const existing = await listArticles();
+  const live = await sitePaths(); // темы, ведущие на пустые страницы каталога, пропускаем
   const topics = week
-    ? (["voprosy", "blog"] as const).flatMap((s) => pickTopics(n, existing, undefined, undefined, s))
-    : pickTopics(n, existing, undefined, undefined, sec);
+    ? (["voprosy", "blog"] as const).flatMap((s) => pickTopics(n, existing, undefined, undefined, s, live))
+    : pickTopics(n, existing, undefined, undefined, sec, live);
   if (!topics.length) {
     console.log("Свободных тем нет: дополните topics.json");
     return;

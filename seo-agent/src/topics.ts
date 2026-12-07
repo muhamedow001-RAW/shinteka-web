@@ -95,7 +95,11 @@ export function topicsFromQueries(rows: QueryRow[], existing: Article[]): Topic[
 }
 
 /** Следующие n тем: сначала запросы из выгрузки, потом план по приоритету. Без дублей уже существующих статей (любой статус). */
-export function pickTopics(n: number, existing: Article[], plan = loadPlan(), queries = loadQueries(), section?: Topic["section"]): Topic[] {
+/**
+ * live — страницы, которые сейчас есть на сайте (sitePaths). Тема, ведущая в каталог на пустую страницу
+ * (размера или бренда сейчас нет в фиде Tires Sync), пропускается — вернётся, когда товар появится.
+ */
+export function pickTopics(n: number, existing: Article[], plan = loadPlan(), queries = loadQueries(), section?: Topic["section"], live?: { has(path: string): boolean }): Topic[] {
   const taken = new Set(existing.map((a) => a.slug));
   const covered = (t: Topic) =>
     taken.has(t.slug) || existing.some((a) => a.keywords.some((k) => k.toLowerCase() === t.keyword.toLowerCase()));
@@ -109,6 +113,7 @@ export function pickTopics(n: number, existing: Article[], plan = loadPlan(), qu
     if (out.length >= n) break;
     if (section && t.section !== section) continue;
     if (covered(t) || out.some((o) => o.slug === t.slug)) continue;
+    if (live && t.links.some((h) => h.startsWith("/shiny/") && !live.has(h))) continue;
     out.push(t);
   }
   return out;

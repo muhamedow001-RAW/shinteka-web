@@ -61,9 +61,10 @@ const short = (checks: Check[]) => checks.filter((c) => !c.ok).map((c) => `  ✗
 async function generate(args: Args) {
   const started = new Date().toISOString();
   const existing = await listArticles();
+  const live = await sitePaths(); // темы, ведущие на пустые страницы каталога, пропускаем
   const topics = args.mode === "week"
-    ? (["voprosy", "blog"] as const).flatMap((s) => pickTopics(args.n, existing, undefined, undefined, s))
-    : pickTopics(args.n, existing, undefined, undefined, args.section);
+    ? (["voprosy", "blog"] as const).flatMap((s) => pickTopics(args.n, existing, undefined, undefined, s, live))
+    : pickTopics(args.n, existing, undefined, undefined, args.section, live);
   if (!topics.length) console.log("Свободных тем нет: дополните topics.json или положите выгрузку запросов в input/queries.csv");
   const items: RunItem[] = [];
 
