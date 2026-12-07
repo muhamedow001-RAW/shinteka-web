@@ -14,7 +14,8 @@ import PriceSetTable from "@/components/PriceSetTable";
 import type { HomeBlock } from "@/lib/home";
 import { SITE } from "@/lib/site";
 import { getSeasonMode } from "@/lib/store";
-import { LEGACY_WINTER, SEASON_CONTENT, homeSeason } from "@/lib/season";
+import { LEGACY_WINTER, SEASON_CONTENT, heroSeason, homeSeason } from "@/lib/season";
+import { homeIntent, intentFilter, intentTitle } from "./home-intent";
 import type { Metadata } from "next";
 
 // ?season= и utm_* из рекламы меняют акцент главной, но это одна страница
@@ -41,6 +42,10 @@ export default async function Home({ searchParams }: Props) {
   const [points, prices, blocks, delivery, mode, q] = await Promise.all([getActivePoints(), getPrices(), getHome(), getDelivery(), getSeasonMode(), searchParams]);
   const season = homeSeason(mode, new Date(), q);
   const sc = SEASON_CONTENT[season];
+  // заголовок и подбор первого экрана — под запрос посетителя (реклама: utm_term / ?season), иначе общий
+  const intent = homeIntent(q);
+  const heroTitle = intent && (intent.size || intent.brand || intent.studded !== undefined) ? intentTitle(intent) : SEASON_CONTENT[heroSeason(mode, q)].heroTitle;
+  const pickerInit = { ...intent?.size, season: intent?.season ? SEASON_CONTENT[intent.season].slug : sc.slug };
   // текущий сезон — первым в плитках категорий
   const CATEGORIES = season === "summer" ? [...ALL_CATEGORIES.slice(2), ...ALL_CATEGORIES.slice(0, 2)] : ALL_CATEGORIES; // летние, затем зимние
   const sizeHref = (slug: string) => (sc.slug ? `/shiny/${sc.slug}/${slug}/` : `/shiny/${slug}/`);
@@ -49,7 +54,10 @@ export default async function Home({ searchParams }: Props) {
   const mountR16 = setFull(prices, "car", 16);
   const popular = sizesList().filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).slice(0, 5);
   const rubs = (n: number) => n.toLocaleString("ru-RU") + " ₽";
-  const hits = catalog().filter((t) => (!sc.season || t.season === sc.season) && pointQty(t) >= 4).sort((a, b) => a.price - b.price).slice(0, 8);
+  // подборка: под запрос (размер, бренд, сезон), иначе — сезон по дате
+  const hitsPool = intent ? applyFilter(intentFilter(intent)) : catalog().filter((t) => !sc.season || t.season === sc.season);
+  // сначала то, что уже лежит на наших точках (забрать сегодня), затем со склада; внутри — дешевле
+  const hits = [...hitsPool].sort((a, b) => Number(pointQty(b) >= 4) - Number(pointQty(a) >= 4) || a.price - b.price).slice(0, 8);
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
 
   const render = (b: HomeBlock) => {
@@ -59,9 +67,9 @@ export default async function Home({ searchParams }: Props) {
           <section className="hero">
             <div className="wrap hero-grid">
               <div className="hero-card">
-                <h1 className="display">{own(b.title) || sc.heroTitle}</h1>
+                <h1 className="display">{intent ? heroTitle : own(b.title) || heroTitle}</h1>
                 <p className="lead">{b.text}</p>
-                <SizePicker initial={{ season: sc.slug }} />
+                <SizePicker initial={pickerInit} brand={intent?.brand?.slug} />
                 {popular.length > 0 && <p className="hero-pop small">Часто ищут: {popular.map((s) => <Link key={s.slug} href={sizeHref(s.slug)}>{sizeLabel(s)}</Link>)}</p>}
               </div>
               <aside className="hero-side" aria-label="Коротко о Шинтеке">
@@ -98,8 +106,8 @@ export default async function Home({ searchParams }: Props) {
         return (
           <section className="wrap section">
             <div className="row" style={{ justifyContent: "space-between", marginBottom: 24 }}>
-              <h2 style={{ margin: 0 }}>{own(b.title) || sc.hitsTitle}</h2>
-              <Go l={linkOf(b.link, sc.hitsLink)} />
+              <h2 style={{ margin: 0 }}>{intent ? intentTitle(intent).replace(/ в Санкт-Петербурге — .*$/, " в наличии") : own(b.title) || sc.hitsTitle}</h2>
+              <Go l={intent ? { label: "Все подходящие шины →", href: filterPath(intentFilter(intent)) } : linkOf(b.link, sc.hitsLink)} />
             </div>
             <div className="grid-4">{hits.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
           </section>

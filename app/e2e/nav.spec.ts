@@ -138,7 +138,17 @@ test("главная по сезону: из рекламы ?season=letnie — �
   await expect(page.getByRole("heading", { name: "Летние шины в наличии" })).toBeVisible();
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/$/);
   await page.goto("/?season=vse");
-  await expect(page.locator("h1")).toHaveText("Шины в Санкт-Петербурге — с монтажом в день покупки");
+  await expect(page.locator("h1")).toHaveText("Зимние и летние шины в Санкт-Петербурге — с монтажом в день покупки");
+});
+
+test("главная без сигнала — общий заголовок; с рекламы по фразе — заголовок, подбор и подборка под фразу", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("h1")).toHaveText("Зимние и летние шины в Санкт-Петербурге — с монтажом в день покупки");
+  await page.goto("/?utm_source=yandex&utm_medium=cpc&utm_term=" + encodeURIComponent("зимние шины 205/55 r16"));
+  await expect(page.locator("h1")).toHaveText("Зимние шины 205/55 R16 в Санкт-Петербурге — с монтажом в день покупки");
+  await expect(page.getByRole("heading", { name: "Зимние шины 205/55 R16 в наличии" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Все подходящие шины →" })).toHaveAttribute("href", "/shiny/zimnie/205-55-r16/");
+  expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/$/);
 });
 
 test("партнёрам: подсказка про фокус на СПб при вводе другого города", async ({ page }) => {

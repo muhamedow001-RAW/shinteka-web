@@ -18,8 +18,9 @@ describe("сезонная главная", () => {
     expect(homeSeason("neutral", new Date(2026, 11, 3))).toBe("neutral");
     expect(homeSeason("auto", new Date(2027, 4, 1))).toBe("summer");
   });
-  it("без сезона заголовок не про зиму", () => {
-    expect(SEASON_CONTENT.neutral.heroTitle).not.toMatch(/зимн|летн/i);
+  it("без сезона заголовок про оба сезона, а не только про зиму (владелец 07.12)", () => {
+    expect(SEASON_CONTENT.neutral.heroTitle).toMatch(/зимние/i);
+    expect(SEASON_CONTENT.neutral.heroTitle).toMatch(/летние/i);
     expect(SEASON_CONTENT.summer.hitsLink.href).toBe("/shiny/letnie/");
   });
 });

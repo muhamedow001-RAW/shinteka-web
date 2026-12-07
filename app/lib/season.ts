@@ -8,7 +8,7 @@ import type { Season } from "./types";
 export type SeasonMode = "auto" | "winter" | "summer" | "neutral";
 export type HomeSeason = "winter" | "summer" | "neutral";
 export const SEASON_MODES: Record<SeasonMode, string> = {
-  auto: "Авто — по дате (сентябрь–февраль зима, март–август лето)",
+  auto: "Авто — заголовок общий, подборки по дате (сентябрь–февраль зима, март–август лето); с рекламы — под запрос",
   winter: "Зима",
   summer: "Лето",
   neutral: "Без сезона",
@@ -40,6 +40,14 @@ export function seasonFromQuery(q: Record<string, string | string[] | undefined>
 
 export function homeSeason(mode: SeasonMode, now: Date, q: Record<string, string | string[] | undefined> = {}): HomeSeason {
   return seasonFromQuery(q) ?? (mode === "auto" ? seasonByDate(now) : mode);
+}
+
+/**
+ * Сезон заголовка первого экрана. Владелец 07.12: «не торгуем только зимними» — в «авто» без сигнала из запроса
+ * заголовок общий (как у лидеров выдачи СПб), а сезон — только в подборках ниже. Явный режим в админке — как выбран.
+ */
+export function heroSeason(mode: SeasonMode, q: Record<string, string | string[] | undefined> = {}): HomeSeason {
+  return seasonFromQuery(q) ?? (mode === "auto" ? "neutral" : mode);
 }
 
 export interface SeasonContent {
@@ -80,7 +88,7 @@ export const SEASON_CONTENT: Record<HomeSeason, SeasonContent> = {
   },
   neutral: {
     slug: "",
-    heroTitle: "Шины в Санкт-Петербурге — с монтажом в день покупки",
+    heroTitle: "Зимние и летние шины в Санкт-Петербурге — с монтажом в день покупки",
     hitsTitle: "Шины в наличии", hitsLink: { label: "Весь каталог →", href: "/shiny/" },
     sizesTitle: "Популярные размеры шин", sizesDiamTitle: "Шины по диаметру", diamLabel: "Шины",
     advice: {

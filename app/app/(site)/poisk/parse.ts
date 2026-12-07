@@ -33,7 +33,7 @@ export function parseSize(q: string): Pick<Filter, "width" | "profile" | "diamet
   return null;
 }
 
-function parseBrand(q: string): string | undefined {
+export function parseBrand(q: string): string | undefined {
   const tokens = words(q).split(" ");
   for (const t of tokens) {
     const slug = brandsInStock().some((b) => b.slug === t) ? t : BRAND_ALIASES[t];

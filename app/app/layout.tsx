@@ -11,8 +11,9 @@ const golos = Golos_Text({ subsets: ["latin", "latin-ext", "cyrillic"], weight: 
 
 const baseMeta: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: "Шинтека — шины и шиномонтаж в Санкт-Петербурге", template: "%s | Шинтека" },
-  description: "Интернет-магазин шин в СПб и Ленобласти: шиномонтаж в день покупки на своих точках, оплата при получении, доставка по СПб и Ленобласти.",
+  // как у лидеров выдачи СПб: «название — интернет-магазин шин в Санкт-Петербурге» + чем отличаемся (разбор 07.12)
+  title: { default: "Шинтека — интернет-магазин шин в Санкт-Петербурге с шиномонтажом", template: "%s | Шинтека" },
+  description: "Зимние и летние шины в Санкт-Петербурге и Ленобласти: монтаж в день покупки на трёх своих точках, оплата при получении, доставка по СПб и Ленобласти.",
   openGraph: { siteName: "Шинтека", locale: "ru_RU", type: "website" },
   twitter: { card: "summary_large_image", images: ["/opengraph-image.png"] },
 };
