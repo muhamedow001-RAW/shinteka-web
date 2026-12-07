@@ -74,3 +74,27 @@ export function useToastAction<S extends Result>(action: (prev: S, fd: FormData)
     [action, toast],
   );
 }
+
+/**
+ * Сохранение редактора, который держит данные у себя (без <form>): снимок сохранённого, dirty, вызов и всплывающий статус.
+ * После успешного сохранения снимок обновляется — кнопка гаснет.
+ */
+export function useSavedSnapshot<T>(value: T) {
+  const toast = useToast();
+  const [saved, setSaved] = useState(() => JSON.stringify(value));
+  const dirty = JSON.stringify(value) !== saved;
+  const commit = useCallback(
+    async (run: () => Promise<Result>) => {
+      const snap = JSON.stringify(value);
+      try {
+        const r = await run();
+        toast(r.message, r.ok ? "ok" : "error");
+        if (r.ok) setSaved(snap);
+      } catch {
+        toast("Ошибка записи — изменения не сохранены. Обновите страницу и попробуйте ещё раз", "error");
+      }
+    },
+    [value, toast],
+  );
+  return { dirty, commit };
+}

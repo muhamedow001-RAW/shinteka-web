@@ -1,14 +1,22 @@
 "use client";
-import { useActionState, useCallback, useState } from "react";
+import SaveBar from "../_shell/SaveBar";
+import { useToastAction } from "../_shell/toast";
+import { useUnsaved } from "../_shell/unsaved";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import YandexMap from "@/components/YandexMap";
 import { savePoint, type AdminState } from "../actions";
 import type { Point } from "@/lib/types";
 
 export default function PointForm({ point, apiKey }: { point?: Point; apiKey: string }) {
-  const [state, action, pending] = useActionState<AdminState, FormData>(savePoint, { ok: false, message: "" });
+  const [state, action, pending] = useActionState<AdminState, FormData>(useToastAction(savePoint), { ok: false, message: "" });
+  const form = useRef<HTMLFormElement>(null);
+  const { dirty, reset, markDirty } = useUnsaved(form);
+  useEffect(() => {
+    if (state.ok) reset();
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
   const [lat, setLat] = useState(String(point?.lat ?? 59.9386));
   const [lng, setLng] = useState(String(point?.lng ?? 30.3141));
-  const onPick = useCallback((a: number, b: number) => { setLat(a.toFixed(6)); setLng(b.toFixed(6)); }, []);
+  const onPick = useCallback((a: number, b: number) => { setLat(a.toFixed(6)); setLng(b.toFixed(6)); markDirty(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const err = state.errors ?? {};
   const f = (name: keyof Point, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div className={`field${err[name] ? " err" : ""}`}>
@@ -18,7 +26,7 @@ export default function PointForm({ point, apiKey }: { point?: Point; apiKey: st
     </div>
   );
   return (
-    <form action={action} className="adm-form">
+    <form ref={form} action={action} className="adm-form">
       {point && <input type="hidden" name="id" value={point.id} />}
       {f("name", "Название", { required: true, maxLength: 60, placeholder: "Купчино" })}
       {f("slug", "Адрес страницы (латиница)", { required: true, pattern: "[a-z0-9-]{2,40}", placeholder: "kupchino" })}
@@ -34,9 +42,8 @@ export default function PointForm({ point, apiKey }: { point?: Point; apiKey: st
       <div className={`field${err.lat ? " err" : ""}`}><label htmlFor="pf-lat">Широта</label><input id="pf-lat" name="lat" value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" required />{err.lat && <div className="msg">{err.lat}</div>}</div>
       <div className={`field${err.lng ? " err" : ""}`}><label htmlFor="pf-lng">Долгота</label><input id="pf-lng" name="lng" value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" required />{err.lng && <div className="msg">{err.lng}</div>}</div>
       <div className="full">{f("note", "Заметка для себя (на сайте не видна)", { maxLength: 200 })}</div>
-      <div className="full row">
-        <button className="btn btn-primary" disabled={pending}>{pending ? "Сохраняем…" : point ? "Сохранить" : "Добавить точку"}</button>
-        {state.message && <span role="status" style={{ color: state.ok ? "var(--c-success)" : "var(--c-error)" }}>{state.message}</span>}
+      <div className="full">
+        <SaveBar dirty={dirty} pending={pending} label={point ? "Сохранить точку" : "Добавить точку"} />
       </div>
     </form>
   );

@@ -20,6 +20,7 @@ const P: Record<string, string> = {
   x: "M18 6L6 18M6 6l12 12",
   eye: "M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6",
   hash: "M5 9h14M5 15h14M11 4L7 20M17 4l-4 16",
+  lock: "M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM11 16a1 1 0 1 0 2 0a1 1 0 1 0-2 0M8 11V7a4 4 0 1 1 8 0v4",
 };
 
 export type IconName = keyof typeof P;

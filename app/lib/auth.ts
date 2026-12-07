@@ -1,5 +1,7 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import fs from "fs";
+import path from "path";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -17,10 +19,61 @@ function secret(): string | null {
 
 const sign = (payload: string, key: string) => createHmac("sha256", key).update(payload).digest("base64url");
 
+// ---------- Пароль, заданный в админке («Доступы») ----------
+// Хеш scrypt в data/admin-auth.json важнее ADMIN_PASSWORD из окружения. ver растёт при каждой смене —
+// входит в подпись сессии, поэтому смена пароля выкидывает все остальные открытые сессии.
+// Роли: пока один вход — владелец (owner). Менеджеры с правами — следующий шаг (поле role зарезервировано).
+export type AdminRole = "owner";
+interface AdminAuth {
+  hash: string; // scrypt$<соль hex>$<хеш hex>
+  ver: number;
+  changedAt: string;
+  role?: AdminRole;
+}
+const authFile = () => path.join(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "admin-auth.json");
+
+export function readAdminAuth(): AdminAuth | null {
+  try {
+    const a = JSON.parse(fs.readFileSync(authFile(), "utf8")) as AdminAuth;
+    return typeof a.hash === "string" && Number.isInteger(a.ver) ? a : null;
+  } catch {
+    return null;
+  }
+}
+const authVer = () => readAdminAuth()?.ver ?? 0;
+
+const hashPassword = (pw: string, salt = randomBytes(16)) => `scrypt$${salt.toString("hex")}$${scryptSync(pw, salt, 32).toString("hex")}`;
+function checkHash(pw: string, stored: string): boolean {
+  const [alg, salt, hex] = stored.split("$");
+  if (alg !== "scrypt" || !salt || !hex) return false;
+  const got = scryptSync(pw, Buffer.from(salt, "hex"), 32);
+  const want = Buffer.from(hex, "hex");
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+/** Требования к новому паролю. Пустая строка — подходит. */
+export function passwordProblem(pw: string): string {
+  if (pw.length < 10) return "Не короче 10 символов";
+  if (pw.length > 200) return "Слишком длинный";
+  if (/^\d+$/.test(pw)) return "Не только цифры — добавьте буквы";
+  return "";
+}
+
+/** Записать новый пароль (хеш) и поднять версию — остальные сессии станут недействительны */
+export function setAdminPassword(pw: string, now = new Date()): number {
+  const ver = authVer() + 1;
+  const data: AdminAuth = { hash: hashPassword(pw), ver, changedAt: now.toISOString(), role: "owner" };
+  fs.mkdirSync(path.dirname(authFile()), { recursive: true });
+  const tmp = `${authFile()}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 0o600 });
+  fs.renameSync(tmp, authFile());
+  return ver;
+}
+
 export function makeToken(now = Date.now()): string | null {
   const key = secret();
   if (!key) return null;
-  const payload = `admin.${now + TTL_MS}`;
+  const payload = `admin.${now + TTL_MS}.${authVer()}`;
   return `${payload}.${sign(payload, key)}`;
 }
 
@@ -33,11 +86,16 @@ export function verifyToken(token: string | undefined, now = Date.now()): boolea
   const sig = Buffer.from(token.slice(i + 1));
   const good = Buffer.from(sign(payload, key));
   if (sig.length !== good.length || !timingSafeEqual(sig, good)) return false;
-  const exp = Number(payload.split(".")[1]);
+  const [, expS, verS] = payload.split(".");
+  const exp = Number(expS);
+  // сессия выдана до последней смены пароля — недействительна
+  if (Number(verS ?? 0) !== authVer()) return false;
   return Number.isFinite(exp) && exp > now;
 }
 
 export function checkPassword(input: string): boolean {
+  const saved = readAdminAuth();
+  if (saved) return checkHash(input, saved.hash);
   const pass = process.env.ADMIN_PASSWORD ?? (process.env.NODE_ENV !== "production" ? "dev-admin" : "");
   if (!pass) return false;
   const a = createHmac("sha256", "cmp").update(input).digest();

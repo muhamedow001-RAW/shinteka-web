@@ -1,4 +1,7 @@
 "use client";
+import SaveBar from "../_shell/SaveBar";
+import { useSavedSnapshot } from "../_shell/toast";
+import { useLeaveGuard } from "../_shell/unsaved";
 import { useMemo, useState, useTransition } from "react";
 import ZonesMap from "@/components/ZonesMap";
 import type { Delivery, Zone } from "@/lib/delivery";
@@ -7,8 +10,9 @@ import { saveZones } from "./actions";
 export default function ZonesEditor({ data, apiKey }: { data: Delivery; apiKey: string }) {
   const [zones, setZones] = useState<Zone[]>(data.zones);
   const [note, setNote] = useState(data.note);
-  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
+  const { dirty, commit } = useSavedSnapshot({ zones, note });
+  useLeaveGuard(dirty);
   // карту не пересоздаём при вводе цены — только границы приходят из неё
   const mapData = useMemo(() => data, [data]);
   const set = (id: string, patch: Partial<Zone>) => setZones((zs) => zs.map((z) => (z.id === id ? { ...z, ...patch } : z)));
@@ -26,10 +30,7 @@ export default function ZonesEditor({ data, apiKey }: { data: Delivery; apiKey: 
       </div>
       <p className="small muted">Границы: тяните белые точки на контуре зоны, чтобы сдвинуть; клик по контуру между точками — новая вершина; клик по вершине — удалить. Потом «Сохранить».</p>
       <ZonesMap data={mapData} apiKey={apiKey} height={560} editable onChange={(zs) => setZones((cur) => cur.map((z) => ({ ...z, poly: zs.find((x) => x.id === z.id)?.poly ?? z.poly })))} />
-      <div className="row">
-        <button className="btn btn-primary" disabled={pending} onClick={() => start(async () => setMsg(await saveZones({ zones: zones.map(({ id, name, price, poly }) => ({ id, name, price, poly })), note })))}>{pending ? "Сохраняем…" : "Сохранить"}</button>
-        {msg && <span role="status" className={msg.ok ? "" : "err-text"}>{msg.message}</span>}
-      </div>
+      <SaveBar dirty={dirty} pending={pending} label="Сохранить зоны" onSave={() => start(() => commit(() => saveZones({ zones: zones.map(({ id, name, price, poly }) => ({ id, name, price, poly })), note })))} />
     </div>
   );
 }

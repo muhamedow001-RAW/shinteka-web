@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { pushNoticesToTs, refreshCustomerStatus } from "@/lib/order-notify";
 import { z } from "zod";
-import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth";
+import { ADMIN_COOKIE, checkPassword, makeToken, passwordProblem, requireAdmin, setAdminPassword } from "@/lib/auth";
 import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints, transaction } from "@/lib/store";
 import { LEAD_STATUS, isLeadStatus } from "@/lib/partners";
 import { CALLBACK_STATUS, isCallbackStatus } from "@/lib/callbacks";
@@ -164,4 +164,28 @@ export async function restoreVersion(_: AdminState, fd: FormData): Promise<Admin
   if (!(await restoreBackup(file, id))) return { ok: false, message: "Версия не найдена — обновите страницу" };
   revalidatePath("/", "layout");
   return { ok: true, message: "Версия возвращена — сайт уже с ней. Отменить можно тем же списком версий" };
+}
+
+export type PasswordState = AdminState & { n?: number };
+
+/** Смена пароля входа: текущий + новый дважды. Остальные сессии выходят, эта получает новую куку. */
+export async function changePassword(_: PasswordState, fd: FormData): Promise<PasswordState> {
+  await requireAdmin();
+  const n = Date.now();
+  if (!(await rateLimit("admin-password", 5, 15 * 60_000))) return { ok: false, message: "Слишком много попыток. Подождите 15 минут.", n };
+  const cur = String(fd.get("current") ?? "");
+  const next = String(fd.get("next") ?? "");
+  const again = String(fd.get("again") ?? "");
+  const errors: Record<string, string> = {};
+  if (!checkPassword(cur)) errors.current = "Текущий пароль не подходит";
+  const problem = passwordProblem(next);
+  if (problem) errors.next = problem;
+  else if (next === cur) errors.next = "Новый пароль совпадает с текущим";
+  if (next !== again) errors.again = "Пароли не совпадают";
+  if (Object.keys(errors).length) return { ok: false, message: "Пароль не изменён — проверьте поля", errors, n };
+  setAdminPassword(next);
+  const token = makeToken();
+  if (token) (await cookies()).set(ADMIN_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 12 * 3600 });
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Пароль изменён. На других устройствах нужно войти заново", n };
 }

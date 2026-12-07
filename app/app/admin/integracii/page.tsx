@@ -1,15 +1,102 @@
 import { requireAdmin } from "@/lib/auth";
-import { getIntegrations } from "@/lib/store";
+import { getIntegrations, getOrders } from "@/lib/store";
+import { catalog } from "@/lib/catalog";
+import { catalogSource, getJournal, getOutbox, ordersLive, readCatalogFile } from "@/lib/sync";
+import { notifyConfigured } from "@/lib/notify";
+import { smsConfigured } from "@/lib/sms";
+import { lastNotice } from "@/lib/admin-stats";
 import IntegrationsForm from "./IntegrationsForm";
+import ActionButton from "./ActionButton";
+import { retryOutbox, syncNow, testNotify } from "./actions";
+import Versions from "../_shell/Versions";
+import { stamp } from "../_shell/stamp";
+
+export const dynamic = "force-dynamic";
+
+const msk = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
+const KIND: Record<string, string> = { webhook: "Вебхук", sync: "Обмен", outbox: "Отправка", order: "Заказ", error: "Ошибка" };
+const OUTBOX: Record<string, string> = { "order.create": "заказ", "order.cancel": "отмена заказа", "order.notices": "журнал уведомлений", "callback.create": "заявка на звонок", "lead.create": "заявка партнёра", "booking.create": "запись" };
 
 export default async function AdminIntegrations() {
   await requireAdmin();
-  const cfg = await getIntegrations();
+  const [cfg, orders] = await Promise.all([getIntegrations(), getOrders()]);
+  const ts = catalogSource() === "ts";
+  const [file, outbox, journal] = ts ? await Promise.all([readCatalogFile(), getOutbox(), getJournal()]) : [null, [], []];
+  const failed = outbox.filter((i) => i.status === "failed");
+  const pending = outbox.filter((i) => i.status === "pending" || i.status === "sent");
+  const events = journal.slice(-25).reverse();
+  const ch = (on: boolean, last: { at: string; ok: boolean } | null) => (!on ? <span className="pill">не подключено</span> : last ? <span className={`pill ${last.ok ? "ok" : "off"}`}>последнее {msk(last.at)}{last.ok ? "" : " — не дошло"}</span> : <span className="pill ok">подключено</span>);
+
   return (
     <>
-      <h1>Интеграции</h1>
+      <h1>Интеграции и синхронизация</h1>
+
+      <section className="panel stack" id="tires-sync">
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <h2 className="adm-h2" style={{ margin: 0 }}>Tires Sync</h2>
+          {ts && (
+            <div className="row" style={{ gap: 8 }}>
+              <ActionButton run={syncNow.bind(null, false)} label="Обменяться сейчас" busy="Обмениваемся…" kind="primary" />
+              <ActionButton run={syncNow.bind(null, true)} label="Загрузить каталог целиком" busy="Загружаем…" confirmText="Загрузить весь каталог из Tires Sync заново? Займёт до минуты." />
+            </div>
+          )}
+        </div>
+        {ts ? (
+          <>
+            <p className="small muted">Обмен идёт сам каждые 15 минут: изменения каталога, статусы заказов, отправка заказов и заявок; раз в сутки — каталог целиком. Кнопка — то же самое прямо сейчас.</p>
+            <dl className="adm-dl">
+              <dt>Последний обмен</dt><dd>{msk(file?.deltaAt || file?.fullAt)}</dd>
+              <dt>Каталог целиком</dt><dd>{msk(file?.fullAt)}</dd>
+              <dt>Шин на сайте</dt><dd>{catalog().length}</dd>
+              <dt>Заказы в Tires Sync</dt><dd>{ordersLive() ? "уходят поставщику автоматически" : "с пометкой «тест» — поставщику не передаются, пока вы не решите иначе"}</dd>
+              <dt>Ждут отправки</dt><dd>{pending.length || "нет"}</dd>
+              <dt>Не отправлено</dt><dd>{failed.length ? <span className="err-text">{failed.length}</span> : "нет"}</dd>
+            </dl>
+            {failed.length > 0 && (
+              <div className="adm-failed">
+                <ul className="small">{failed.slice(0, 10).map((i) => <li key={i.id}>{OUTBOX[i.kind] ?? i.kind} {i.ref} — {i.lastError ?? "не дошло"} ({msk(i.updatedAt)})</li>)}</ul>
+                <ActionButton run={retryOutbox} label="Повторить неотправленные" busy="Отправляем…" />
+              </div>
+            )}
+            <details className="adm-journal">
+              <summary><b>Журнал обмена</b> <span className="small muted">— последние {events.length} событий</span></summary>
+              <div className="table-scroll">
+                <table className="t">
+                  <thead><tr><th>Когда</th><th>Что</th><th>Результат</th><th>Подробности</th></tr></thead>
+                  <tbody>{events.map((e, i) => (
+                    <tr key={`${e.at}-${i}`} className={e.kind === "error" ? "adm-row-err" : undefined}>
+                      <td className="small">{msk(e.at)}</td>
+                      <td className="small">{KIND[e.kind] ?? e.kind}: {e.type}{e.ref ? ` ${e.ref}` : ""}</td>
+                      <td className="small">{e.result}</td>
+                      <td className="small muted">{e.detail?.slice(0, 140)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </details>
+          </>
+        ) : (
+          <p className="muted">Не подключён — каталог на демо-данных. Подключение: ключ из панели Tires Sync («Подключения → Сайт») в настройках сервера и CATALOG_SOURCE=ts.</p>
+        )}
+      </section>
+
+      <section className="panel stack" style={{ marginTop: 16 }} id="kanaly">
+        <h2 className="adm-h2" style={{ margin: 0 }}>Уведомления и боты</h2>
+        <p className="small muted">Ключи ботов и SMS хранятся только на сервере (в настройках окружения), в админку их не вводим — так их не украсть через браузер. Здесь видно, что подключено и работает.</p>
+        <table className="t">
+          <tbody>
+            <tr><td><b>Вам в Telegram</b><div className="small muted">о новых заказах и заявках, без имён и телефонов</div></td><td>{ch(notifyConfigured(), null)}</td><td>{notifyConfigured() && <ActionButton run={testNotify} label="Отправить пробное" busy="Отправляем…" />}</td></tr>
+            <tr><td><b>Покупателям в Telegram</b><div className="small muted">бот подбора и статусы заказа</div></td><td>{ch(!!(process.env.TELEGRAM_SHOP_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN), lastNotice(orders, "tg"))}</td><td /></tr>
+            <tr><td><b>Покупателям в Макс</b><div className="small muted">тот же бот в Макс</div></td><td>{ch(!!process.env.MAX_BOT_TOKEN, lastNotice(orders, "max"))}</td><td /></tr>
+            <tr><td><b>SMS покупателям</b><div className="small muted">SMS.ru: «Принят», «Готов к выдаче», «Передан в доставку», «Отменён»</div></td><td>{ch(smsConfigured(), lastNotice(orders, "sms"))}</td><td className="small muted">пробное SMS платное — проверим на запуске</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <h2 className="adm-h2" style={{ marginTop: 24 }}>Счётчики, поисковики, телефония</h2>
       <p className="muted" style={{ marginBottom: 16 }}>Вставьте только номер или код из кабинета сервиса — код счётчиков сайт соберёт сам. Пустое поле — интеграция выключена.</p>
-      <IntegrationsForm cfg={cfg} />
+      <IntegrationsForm key={stamp(cfg)} cfg={cfg} />
+      <Versions file="integrations.json" title="Версии настроек интеграций" />
     </>
   );
 }

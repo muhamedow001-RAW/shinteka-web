@@ -3,6 +3,8 @@ import { allBrands as brandsInStock, catalog } from "@/lib/catalog";
 import { brandKey, brandSummary } from "@/lib/brands";
 import { getBrandTexts } from "@/lib/store";
 import BrandsForm from "./BrandsForm";
+import Versions from "../_shell/Versions";
+import { stamp } from "../_shell/stamp";
 
 export default async function AdminBrands() {
   await requireAdmin();
@@ -14,7 +16,8 @@ export default async function AdminBrands() {
     <>
       <h1>Бренды: описания</h1>
       <p className="muted" style={{ marginBottom: 16 }}>Текст показывается на странице бренда (/shiny/&lt;бренд&gt;/). Пишите только проверенные факты: страна, чем известен, для каких дорог. Пусто — сайт покажет сводку из каталога (модели, цены, страна производства).</p>
-      <BrandsForm brands={brands} initial={texts} />
+      <BrandsForm key={stamp(texts)} brands={brands} initial={texts} />
+      <Versions file="brands.json" title="Версии описаний брендов" />
     </>
   );
 }

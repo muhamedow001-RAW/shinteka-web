@@ -1,4 +1,7 @@
 "use client";
+import SaveBar from "../_shell/SaveBar";
+import { useSavedSnapshot } from "../_shell/toast";
+import { useLeaveGuard } from "../_shell/unsaved";
 import { useState, useTransition } from "react";
 import { BLOCKS, type HomeBlock } from "@/lib/home";
 import { saveHomeBlocks } from "./actions";
@@ -13,8 +16,9 @@ export default function HomeEditor({ initial }: { initial: HomeBlock[] }) {
   const [blocks, setBlocks] = useState(initial);
   const [items, setItems] = useState<Record<string, string>>(() => Object.fromEntries(initial.map((b) => [b.id, itemsToText(b)])));
   const [open, setOpen] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
+  const { dirty, commit } = useSavedSnapshot({ blocks, items });
+  useLeaveGuard(dirty);
 
   const set = (id: string, patch: Partial<HomeBlock>) => setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const move = (i: number, d: -1 | 1) => setBlocks((bs) => {
@@ -31,7 +35,7 @@ export default function HomeEditor({ initial }: { initial: HomeBlock[] }) {
   };
   const save = () => start(async () => {
     const out = blocks.map((b) => (BLOCKS[b.type].items ? { ...b, items: textToItems(items[b.id] ?? "") } : b));
-    setMsg(await saveHomeBlocks(out));
+    await commit(() => saveHomeBlocks(out));
   });
 
   return (
@@ -68,10 +72,10 @@ export default function HomeEditor({ initial }: { initial: HomeBlock[] }) {
       </ol>
       <div className="row">
         <button type="button" className="btn btn-quiet" onClick={add}>+ Добавить блок «Текст с кнопкой»</button>
-        <button type="button" className="btn btn-primary" disabled={pending} onClick={save}>{pending ? "Сохраняем…" : "Сохранить"}</button>
-        {msg && <span role="status" className={msg.ok ? "" : "err-text"}>{msg.message}</span>}
-        <a href="/" target="_blank" rel="noopener" className="small">Открыть главную ↗</a>
       </div>
+      <SaveBar dirty={dirty} pending={pending} onSave={save} label="Сохранить блоки">
+        <a href="/" target="_blank" rel="noopener" className="small">Открыть главную ↗</a>
+      </SaveBar>
     </div>
   );
 }

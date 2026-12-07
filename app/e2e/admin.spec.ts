@@ -168,6 +168,70 @@ test("сводка и заказы: новый заказ в «Требует в
   await expect(page.getByRole("link", { name: /Заказ оформлен/ })).toHaveAttribute("aria-current", "true");
 });
 
+test("редактор описаний брендов: несохранённое, сохранение со статусом, версии", async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/brendy/");
+  await expect(page.locator(".adm-app[data-ready]")).toHaveCount(1);
+  const first = page.locator("details.hb").first();
+  await first.evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  const tagline = first.getByLabel("Строка под заголовком");
+  await expect(page.getByText("Изменений нет")).toBeVisible();
+  await tagline.fill("Проверочная строка e2e");
+  await expect(page.getByText("Есть несохранённые изменения")).toBeVisible();
+  await page.getByRole("button", { name: "Сохранить описания" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /Сохранено|сохранен/i })).toBeVisible();
+  await expect(page.getByText("Изменений нет")).toBeVisible();
+  // откат к версии до правки — описания как были
+  await page.reload();
+  await page.locator(".adm-versions summary").click();
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".adm-versions tbody tr").first().getByRole("button", { name: "Откатить" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Версия возвращена" })).toBeVisible();
+  await page.reload();
+  await page.locator("details.hb").first().evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await expect(page.locator("details.hb").first().getByLabel("Строка под заголовком")).not.toHaveValue("Проверочная строка e2e");
+});
+
+test("интеграции и синхронизация: Tires Sync, каналы уведомлений без ключей в браузере", async () => {
+  await page.goto("/admin/integracii/");
+  await expect(page.getByRole("heading", { name: "Интеграции и синхронизация" })).toBeVisible();
+  await expect(page.locator("#tires-sync")).toContainText("Не подключён"); // в тестах Tires Sync выключен
+  await expect(page.locator("#kanaly")).toContainText("SMS покупателям");
+  await expect(page.locator("#kanaly")).toContainText("не подключено");
+  expect(await page.content()).not.toMatch(/bot\d+:|TELEGRAM_BOT_TOKEN=/);
+});
+
+test("доступы: смена пароля — проверки, старый пароль больше не входит, новый входит", async ({ browser }) => {
+  await page.goto("/admin/dostupy/");
+  const form = page.locator("form[data-ready]");
+  await expect(form).toHaveCount(1);
+  await page.getByLabel("Текущий пароль").fill("не тот пароль");
+  await page.getByLabel("Новый пароль", { exact: true }).fill("123");
+  await page.getByLabel("Новый пароль ещё раз").fill("456");
+  await page.getByRole("button", { name: "Сменить пароль" }).click();
+  await expect(page.getByText("Текущий пароль не подходит")).toBeVisible();
+  await expect(page.getByText("Не короче 10 символов", { exact: true })).toBeVisible();
+  await expect(page.getByText("Пароли не совпадают")).toBeVisible();
+
+  await page.getByLabel("Текущий пароль").fill("e2e-admin-password");
+  await page.getByLabel("Новый пароль", { exact: true }).fill("новый пароль для e2e");
+  await page.getByLabel("Новый пароль ещё раз").fill("новый пароль для e2e");
+  await page.getByRole("button", { name: "Сменить пароль" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Пароль изменён" })).toBeVisible();
+  await page.goto("/admin/"); // эта сессия осталась
+  await expect(page.locator(".adm-side")).toBeVisible();
+
+  const other = await browser.newPage();
+  await other.goto("/admin/vhod/");
+  await other.getByLabel("Пароль").fill("e2e-admin-password");
+  await other.getByRole("button", { name: "Войти" }).click();
+  await expect(other.getByRole("alert").filter({ hasText: "Неверный пароль" })).toBeVisible();
+  await other.getByLabel("Пароль").fill("новый пароль для e2e");
+  await other.getByRole("button", { name: "Войти" }).click();
+  await expect(other).toHaveURL(/\/admin\/$/);
+  await other.close();
+});
+
 test("выход возвращает на страницу входа", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/admin/");

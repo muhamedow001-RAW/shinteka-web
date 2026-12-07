@@ -55,7 +55,8 @@ export const NAV: NavGroup[] = [
   {
     title: "Система",
     items: [
-      { href: "/admin/integracii/", label: "Интеграции", icon: "plug", keywords: "метрика вебмастер колтрекинг счётчики tires sync" },
+      { href: "/admin/integracii/", label: "Интеграции и обмен", icon: "plug", keywords: "метрика вебмастер колтрекинг счётчики tires sync обмен журнал боты telegram макс sms" },
+      { href: "/admin/dostupy/", label: "Доступы", icon: "lock", keywords: "пароль сменить безопасность роли менеджеры вход" },
     ],
   },
 ];

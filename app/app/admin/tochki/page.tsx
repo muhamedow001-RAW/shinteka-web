@@ -4,6 +4,8 @@ import { getPoints } from "@/lib/store";
 import PointForm from "./PointForm";
 import PointToggle from "./PointToggle";
 import { SITE } from "@/lib/site";
+import Versions from "../_shell/Versions";
+import { stamp } from "../_shell/stamp";
 
 export default async function AdminPoints({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   await requireAdmin();
@@ -28,9 +30,10 @@ export default async function AdminPoints({ searchParams }: { searchParams: Prom
       </table>
       <section className="panel" style={{ marginTop: 24 }} id="form">
         <h2>{current ? `Изменить: ${current.name}` : "Добавить точку"}</h2>
-        <PointForm key={current?.id ?? "new"} point={current} apiKey={SITE.ymapsKey} />
+        <PointForm key={`${current?.id ?? "new"}-${stamp(current)}`} point={current} apiKey={SITE.ymapsKey} />
         {current && <p style={{ marginTop: 12 }}><Link href="/admin/tochki/">+ Добавить новую точку</Link></p>}
       </section>
+      <Versions file="points.json" title="Версии списка точек" />
     </>
   );
 }

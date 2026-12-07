@@ -1,5 +1,8 @@
 "use client";
-import { useActionState } from "react";
+import SaveBar from "../_shell/SaveBar";
+import { useToastAction } from "../_shell/toast";
+import { useUnsaved } from "../_shell/unsaved";
+import { useActionState, useEffect, useRef } from "react";
 import { CALL_PROVIDERS, type Integrations } from "@/lib/integrations";
 import { saveIntegrationsForm, type IntegrationState } from "./actions";
 
@@ -13,11 +16,16 @@ const F = ({ name, label, hint, cfg, err, placeholder }: { name: keyof Integrati
 );
 
 export default function IntegrationsForm({ cfg: saved }: { cfg: Integrations }) {
-  const [st, action, pending] = useActionState<IntegrationState, FormData>(saveIntegrationsForm, { ok: true, message: "" });
+  const [st, action, pending] = useActionState<IntegrationState, FormData>(useToastAction(saveIntegrationsForm), { ok: true, message: "" });
+  const form = useRef<HTMLFormElement>(null);
+  const { dirty, reset } = useUnsaved(form, st.n);
+  useEffect(() => {
+    if (st.ok && st.message) reset();
+  }, [st]); // eslint-disable-line react-hooks/exhaustive-deps
   const cfg = st.values ?? saved;
   const e = st.errors ?? {};
   return (
-    <form key={st.n ?? 0} action={action} className="stack">
+    <form ref={form} key={st.n ?? 0} action={action} className="stack">
       <section className="panel stack">
         <h2>Счётчики</h2>
         <div className="adm-form">
@@ -52,10 +60,7 @@ export default function IntegrationsForm({ cfg: saved }: { cfg: Integrations }) 
         </div>
       </section>
 
-      <div className="row">
-        <button className="btn btn-primary" disabled={pending}>{pending ? "Сохраняем…" : "Сохранить"}</button>
-        {st.message && <span role="status" className={st.ok ? "" : "err-text"}>{st.message}</span>}
-      </div>
+      <SaveBar dirty={dirty} pending={pending} />
     </form>
   );
 }

@@ -221,3 +221,18 @@ async function onFailed(item: OutboxItem, code: string) {
   // задача админу: видно в журнале и в статусе связи заказа (админка показывает «не дошло в TS»)
   await journal({ kind: "error", type: item.kind, ref: item.ref, result: "failed", detail: code });
 }
+
+/** «Повторить неотправленные» из админки: failed → снова в очередь с нуля попыток (тот же Idempotency-Key — дублей в TS не будет) */
+export async function retryFailed(): Promise<number> {
+  let n = 0;
+  await updateJson<OutboxItem[]>(FILES.outbox, [], (list) => {
+    for (const x of list)
+      if (x.status === "failed") {
+        Object.assign(x, { status: "pending" as OutboxStatus, attempts: 0, nextAt: 0, updatedAt: new Date().toISOString() });
+        n++;
+      }
+    return list;
+  });
+  if (n) await journal({ kind: "outbox", type: "retryFailed", result: "pending", detail: `вернули в очередь: ${n}` });
+  return n;
+}

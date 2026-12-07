@@ -1,12 +1,16 @@
 "use client";
+import SaveBar from "../_shell/SaveBar";
+import { useSavedSnapshot } from "../_shell/toast";
+import { useLeaveGuard } from "../_shell/unsaved";
 import { useState, useTransition } from "react";
 import type { BrandTexts } from "@/lib/brands";
 import { saveBrands } from "./actions";
 
 export default function BrandsForm({ brands, initial }: { brands: { slug: string; name: string; models: number }[]; initial: BrandTexts }) {
   const [t, setT] = useState<BrandTexts>(initial);
-  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
+  const { dirty, commit } = useSavedSnapshot(t);
+  useLeaveGuard(dirty);
   const set = (slug: string, k: "tagline" | "about", v: string) => setT((x) => ({ ...x, [slug]: { tagline: x[slug]?.tagline ?? "", about: x[slug]?.about ?? "", [k]: v } }));
   return (
     <div className="stack">
@@ -19,10 +23,7 @@ export default function BrandsForm({ brands, initial }: { brands: { slug: string
           </div>
         </details>
       ))}
-      <div className="row">
-        <button type="button" className="btn btn-primary" disabled={pending} onClick={() => start(async () => setMsg(await saveBrands(t)))}>{pending ? "Сохраняем…" : "Сохранить"}</button>
-        {msg && <span role="status" className={msg.ok ? "" : "err-text"}>{msg.message}</span>}
-      </div>
+      <SaveBar dirty={dirty} pending={pending} label="Сохранить описания" onSave={() => start(() => commit(() => saveBrands(t)))} />
     </div>
   );
 }

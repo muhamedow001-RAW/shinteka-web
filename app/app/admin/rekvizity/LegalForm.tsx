@@ -1,5 +1,8 @@
 "use client";
-import { useActionState } from "react";
+import SaveBar from "../_shell/SaveBar";
+import { useToastAction } from "../_shell/toast";
+import { useUnsaved } from "../_shell/unsaved";
+import { useActionState, useEffect, useRef } from "react";
 import type { Legal, LegalErrors } from "@/lib/legal";
 import { saveLegalForm, type LegalState } from "./actions";
 
@@ -13,10 +16,15 @@ const F = ({ name, label, hint, placeholder, v, e }: { name: keyof Legal; label:
 );
 
 export default function LegalForm({ saved }: { saved: Legal }) {
-  const [st, action, pending] = useActionState<LegalState, FormData>(saveLegalForm, { ok: true, message: "" });
+  const [st, action, pending] = useActionState<LegalState, FormData>(useToastAction(saveLegalForm), { ok: true, message: "" });
+  const form = useRef<HTMLFormElement>(null);
+  const { dirty, reset } = useUnsaved(form, st.n);
+  useEffect(() => {
+    if (st.ok && st.message) reset();
+  }, [st]); // eslint-disable-line react-hooks/exhaustive-deps
   const p = { v: st.values ?? saved, e: st.errors ?? {} };
   return (
-    <form key={st.n ?? 0} action={action} className="stack">
+    <form ref={form} key={st.n ?? 0} action={action} className="stack">
       <section className="panel stack">
         <div className="adm-form">
           <F {...p} name="operator" label="Оператор (кто продаёт)" hint="Как в выписке: «ИП Фамилия Имя Отчество» или «ООО „Название“»" placeholder="ИП …" />
@@ -26,10 +34,7 @@ export default function LegalForm({ saved }: { saved: Legal }) {
           <F {...p} name="email" label="Почта для запросов по персональным данным" hint="Сюда клиенты пишут, чтобы узнать, что о них хранится, или отозвать согласие" placeholder="info@…" />
         </div>
       </section>
-      <div className="row">
-        <button className="btn btn-primary" disabled={pending}>{pending ? "Сохраняем…" : "Сохранить"}</button>
-        {st.message && <span role="status" className={st.ok ? "" : "err-text"}>{st.message}</span>}
-      </div>
+      <SaveBar dirty={dirty} pending={pending} />
     </form>
   );
 }
