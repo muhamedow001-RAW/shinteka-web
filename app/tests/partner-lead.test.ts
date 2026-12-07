@@ -6,7 +6,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip":
 
 describe("createPartnerLead (бриф 07.12: форматы, точка и адрес)", () => {
   let ctx: Awaited<ReturnType<typeof freshStore>>;
-  let act: typeof import("@/app/partneram/actions");
+  let act: typeof import("@/app/(site)/partneram/actions");
   let ip = 0;
   const empty = { ok: false, message: "" };
   beforeEach(async () => {
@@ -14,7 +14,7 @@ describe("createPartnerLead (бриф 07.12: форматы, точка и ад�
     delete process.env.TS_API_URL;
     hdrs.ip = `10.8.0.${++ip}`;
     ctx = await freshStore();
-    act = await import("@/app/partneram/actions");
+    act = await import("@/app/(site)/partneram/actions");
   });
   afterEach(() => ctx.cleanup());
 

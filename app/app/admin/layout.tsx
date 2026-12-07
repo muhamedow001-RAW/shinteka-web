@@ -1,39 +1,60 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
+import { brandsInStock, sizesList, filterPath, sizeLabel } from "@/lib/catalog";
 import { getCallbacks, getLeads, getOrders } from "@/lib/store";
+import { readCatalogFile } from "@/lib/sync/catalog";
+import { getJournal } from "@/lib/sync/events";
 import { logout } from "./actions";
+import AdminShell, { type SystemStatus } from "./_shell/AdminShell";
+import type { SearchEntry } from "./_shell/CommandPalette";
 import "./admin.css";
 
 export const metadata: Metadata = { title: "Админка", robots: { index: false, follow: false } };
 
+const ago = (iso: string) => {
+  const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (!Number.isFinite(min)) return "";
+  if (min < 1) return "только что";
+  if (min < 60) return `${min} мин назад`;
+  if (min < 48 * 60) return `${Math.round(min / 60)} ч назад`;
+  return `${Math.round(min / 1440)} дн назад`;
+};
+
+/** Статус внизу меню: когда был последний обмен с Tires Sync и не упал ли он */
+async function systemStatus(): Promise<SystemStatus> {
+  if (process.env.CATALOG_SOURCE !== "ts") return { ok: true, text: "Каталог: демо-данные" };
+  const [file, journal] = await Promise.all([readCatalogFile(), getJournal()]);
+  const last = [...journal].reverse().find((e) => e.kind === "sync" || (e.kind === "error" && /sync/i.test(e.type)));
+  const at = file.deltaAt || file.fullAt;
+  if (last?.kind === "error") return { ok: false, text: `Tires Sync: ошибка обмена ${ago(last.at)}` };
+  if (!at) return { ok: false, text: "Tires Sync: обмена ещё не было" };
+  const stale = Date.now() - Date.parse(at) > 60 * 60e3; // обмен раз в 15 мин — час без обмена уже повод проверить
+  return { ok: !stale, text: `Tires Sync: обмен ${ago(at)}` };
+}
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const ok = await isAdmin();
+  // не вошёл — только страница входа, без меню
+  if (!(await isAdmin())) return <main className="adm-login-wrap">{children}</main>;
+
+  const [orders, leads, calls, status] = await Promise.all([getOrders(), getLeads(), getCallbacks(), systemStatus()]);
   // счётчики новых — чтобы заказ или заявка не потерялись
-  const [orders, leads, calls] = ok ? await Promise.all([getOrders(), getLeads(), getCallbacks()]) : [[], [], []];
-  const newCalls = calls.filter((c) => c.status === "new").length;
-  const newOrders = orders.filter((o) => o.status === "new").length;
-  const newLeads = leads.filter((l) => l.status === "new").length;
+  const badges = {
+    orders: orders.filter((o) => o.status === "new").length,
+    calls: calls.filter((c) => c.status === "new").length,
+    leads: leads.filter((l) => l.status === "new").length,
+  };
+  // индекс для Ctrl+K: последние 300 заказов и заявок, бренды и размеры каталога (только для вошедшего админа)
+  const index: SearchEntry[] = [
+    ...orders.slice(-300).reverse().map((o) => ({ kind: "order" as const, label: `${o.id} · ${o.name}`, hint: `${o.total.toLocaleString("ru-RU")} ₽ · ${new Date(o.createdAt).toLocaleDateString("ru-RU")}`, href: `/admin/zakazy/#order-${o.id}`, text: `${o.id} ${o.name} ${o.phone}` })),
+    ...calls.slice(-300).reverse().map((c) => ({ kind: "call" as const, label: `${c.name || "Без имени"} · ${c.phone}`, hint: new Date(c.createdAt).toLocaleDateString("ru-RU"), href: `/admin/zvonki/#call-${c.id}`, text: `${c.name ?? ""} ${c.phone} ${c.comment ?? ""}` })),
+    ...leads.slice(-300).reverse().map((l) => ({ kind: "lead" as const, label: `${l.name} · ${l.phone}`, hint: l.address, href: `/admin/partnery/#lead-${l.id}`, text: `${l.name} ${l.phone} ${l.address ?? ""}` })),
+    ...brandsInStock().map((b) => ({ kind: "brand" as const, label: b.name, hint: "описание", href: `/admin/brendy/#brand-${b.slug}`, text: `${b.name} ${b.slug}` })),
+    ...sizesList().map((s) => ({ kind: "size" as const, label: `Шины ${sizeLabel(s)}`, hint: "на сайте", href: filterPath({ width: s.width, profile: s.profile, diameter: s.diameter }), external: true, text: `${sizeLabel(s)} ${s.width} ${s.profile} ${s.diameter} ${s.width}${s.profile}${s.diameter}` })),
+  ];
+
   return (
-    <div className="wrap adm">
-      {ok && (
-        <nav className="adm-nav" aria-label="Админка">
-          <Link href="/admin/">Сводка</Link>
-          <Link href="/admin/glavnaya/">Главная</Link>
-          <Link href="/admin/brendy/">Бренды</Link>
-          <Link href="/admin/tochki/">Точки</Link>
-          <Link href="/admin/ceny/">Цены</Link>
-          <Link href="/admin/dostavka/">Доставка</Link>
-          <Link href="/admin/zakazy/">Заказы{newOrders > 0 && <span className="adm-badge" aria-label={`новых: ${newOrders}`}>{newOrders}</span>}</Link>
-          <Link href="/admin/zvonki/">Звонки{newCalls > 0 && <span className="adm-badge" aria-label={`новых: ${newCalls}`}>{newCalls}</span>}</Link>
-          <Link href="/admin/partnery/">Партнёры{newLeads > 0 && <span className="adm-badge" aria-label={`новых: ${newLeads}`}>{newLeads}</span>}</Link>
-          <Link href="/admin/integracii/">Интеграции</Link>
-          <Link href="/admin/rekvizity/">Реквизиты</Link>
-          <Link href="/admin/stati/">Статьи</Link>
-          <form action={logout} style={{ marginLeft: "auto" }}><button className="btn btn-quiet btn-sm">Выйти</button></form>
-        </nav>
-      )}
+    <AdminShell badges={badges} status={status} index={index} logout={logout}>
       {children}
-    </div>
+    </AdminShell>
   );
 }

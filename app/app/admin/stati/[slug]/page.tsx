@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { STATUS_LABEL, getArticle, articlePath } from "@/lib/content";
-import Blocks from "@/app/sovety/Blocks";
+import Blocks from "@/app/(site)/sovety/Blocks";
 import { approveAction, rejectAction, unpublishAction } from "../actions";
 import s from "../stati.module.css";
 

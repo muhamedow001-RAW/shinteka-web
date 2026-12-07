@@ -20,7 +20,7 @@ export default async function AdminOrders() {
       <table className="t num">
         <thead><tr><th>№, когда</th><th>Клиент</th><th>Состав</th><th>Точка</th><th>Сумма</th><th>Статус</th><th>Клиент видит / уведомления</th></tr></thead>
         <tbody>{orders.slice().reverse().map((o) => (
-          <tr key={o.id}>
+          <tr key={o.id} id={`order-${o.id}`}>
             <td><b>{o.id}</b><div className="small muted">{mskTime(o.createdAt)}</div>{o.token && <div className="small"><a href={orderPath(o)} target="_blank" rel="noopener">Страница клиента</a></div>}</td>
             <td>{o.name}<div><a href={`tel:${o.phone}`}>{o.phone}</a></div>{o.comment && <div className="small muted">«{o.comment}»</div>}</td>
             <td>{o.lines.map((l) => { const t = catalog().find((x) => x.id === l.tireId); return <div key={l.tireId}>{t ? `${t.brand} ${t.model} ${sizeLabel(t)}` : l.tireId} × {l.qty} · {rub(l.price)}</div>; })}{o.withMounting && <div className="small">+ {o.mountingService === "assemble" ? "сборка колёс" : "шиномонтаж"} {rub(o.mountingPrice)}</div>}{o.delivery && <div className="small">+ доставка, {o.delivery.zoneName} {rub(o.delivery.price)}: {o.delivery.address}</div>}</td>

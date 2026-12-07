@@ -6,7 +6,7 @@
  * точки ежедневно, живая очередь, доставка по СПб и ЛО.
  */
 import { applyFilter, brandsInStock, filterPath, filterTitle, rub, sizeLabel, totalQty, pointQty, type Filter } from "./catalog";
-import { parseSize, words, brandLandingFor } from "@/app/poisk/parse";
+import { parseSize, words, brandLandingFor } from "@/app/(site)/poisk/parse";
 import { setFull } from "./prices";
 import type { Prices } from "./prices";
 import type { Point, Season } from "./types";

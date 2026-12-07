@@ -3,14 +3,7 @@ import { Golos_Text } from "next/font/google";
 import "./globals.css";
 import "./layout.css";
 import "./components.css";
-import Header from "@/components/Header";
-import SectionsBar from "@/components/SectionsBar";
-import Footer from "@/components/Footer";
-import CallbackRoot from "@/components/CallbackRoot";
-import TabBar from "@/components/TabBar";
-import { CartProvider } from "@/components/cart";
 import { SITE } from "@/lib/site";
-import Analytics from "@/components/Analytics";
 import { getIntegrations } from "@/lib/store";
 
 // latin-ext — в нём «₽» (U+20BD): без предзагрузки файл приходит последним и вызывает лишнюю перекладку страницы
@@ -36,32 +29,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const orgLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: SITE.name,
-  url: SITE.url,
-  logo: `${SITE.url}/brand/logo-512.png`,
-  telephone: SITE.phone,
-};
-
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const integrations = await getIntegrations();
+/** Общий корень: html, шрифт, стили. Витрина — app/(site)/layout.tsx, админка — app/admin/layout.tsx. */
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ru" className={golos.variable}>
-      <body>
-        <CartProvider>
-          <a href="#main" className="sr-only">К содержимому</a>
-          <Header />
-          <SectionsBar />
-          <main id="main">{children}</main>
-          <Footer />
-          <TabBar phoneHref={SITE.phoneHref} />
-        </CartProvider>
-        <CallbackRoot />
-        <Analytics cfg={integrations} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

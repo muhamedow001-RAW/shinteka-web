@@ -1,8 +1,8 @@
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import TireCard from "@/components/TireCard";
-import Blocks, { faqItems } from "@/app/sovety/Blocks";
-import s from "@/app/sovety/sovety.module.css";
+import Blocks, { faqItems } from "@/app/(site)/sovety/Blocks";
+import s from "@/app/(site)/sovety/sovety.module.css";
 import { applyFilter, filterPath, pointQty } from "@/lib/catalog";
 import { CATEGORIES, SECTIONS, articlePath, sectionOf, type Article } from "@/lib/content";
 import { getActivePoints } from "@/lib/store";

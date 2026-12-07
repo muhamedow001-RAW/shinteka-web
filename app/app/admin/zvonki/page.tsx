@@ -19,7 +19,7 @@ export default async function AdminCalls() {
       <table className="t">
         <thead><tr><th>№, когда</th><th>Клиент</th><th>Вопрос</th><th>Когда удобно</th><th>Статус</th></tr></thead>
         <tbody>{list.map((c) => (
-          <tr key={c.id}>
+          <tr key={c.id} id={`call-${c.id}`}>
             <td><b>{c.id}</b><div className="small muted">{msk(c.createdAt)} МСК{c.night ? " · ночью" : ""}</div>{c.tsId && <div className="small muted">задача TS №{c.tsId}</div>}</td>
             <td>{c.name || <span className="muted">без имени</span>}<div><a href={`tel:${c.phone}`} data-allow-night>{c.phone}</a></div>{c.page && <div className="small muted">со страницы {c.page}</div>}</td>
             <td className="small">{c.comment ? `«${c.comment}»` : <span className="muted">—</span>}</td>

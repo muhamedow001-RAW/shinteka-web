@@ -13,7 +13,7 @@ export default async function AdminPartners() {
       <table className="t">
         <thead><tr><th>№, когда</th><th>Формат</th><th>Контакт</th><th>Точка, комментарий</th><th>Статус</th></tr></thead>
         <tbody>{leads.map((l) => [
-          <tr key={l.id}>
+          <tr key={l.id} id={`lead-${l.id}`}>
             <td><b>{l.id}</b><div className="small muted">{new Date(l.createdAt).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}</div>{l.tsId && <div className="small muted">лид TS №{l.tsId}</div>}</td>
             <td>{l.formats?.length ? l.formats.map((f) => <div key={f}>{PARTNER_FORMATS[f]}</div>) : l.kind ? PARTNER_KINDS[l.kind] : "—"}{l.company && <div className="small">{l.company}</div>}{l.city && <div className="small muted">{l.city}</div>}</td>
             <td>{l.name}<div><a href={`tel:${l.phone}`}>{l.phone}</a></div></td>

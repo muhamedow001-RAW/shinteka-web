@@ -29,7 +29,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     // внешние каналы в тестах выключены: пустые значения не перекрываются .env.local —
     // тестовые заказы не шлют владельцу Telegram, покупателю SMS и сообщения ботов; Tires Sync выключен, каталог — демо
-    env: { NEXT_DIST_DIR: ".next-e2e", NEXT_PUBLIC_SITE_URL: URL, TELEGRAM_BOT_TOKEN: "", TELEGRAM_CHAT_ID: "", TELEGRAM_SHOP_BOT_TOKEN: "", MAX_BOT_TOKEN: "", SMS_RU_API_ID: "", TS_API_URL: "", TS_API_KEY: "", CATALOG_SOURCE: "demo", SHINTEKA_DATA_DIR: "data-e2e" },
+    env: { NEXT_DIST_DIR: ".next-e2e", NEXT_PUBLIC_SITE_URL: URL, TELEGRAM_BOT_TOKEN: "", TELEGRAM_CHAT_ID: "", TELEGRAM_SHOP_BOT_TOKEN: "", MAX_BOT_TOKEN: "", SMS_RU_API_ID: "", TS_API_URL: "", TS_API_KEY: "", CATALOG_SOURCE: "demo", SHINTEKA_DATA_DIR: "data-e2e", ADMIN_PASSWORD: "e2e-admin-password", ADMIN_SECRET: "e2e-only-secret-0123456789-abcdefghijklmnop" },
     stdout: "ignore",
     stderr: "pipe",
   },

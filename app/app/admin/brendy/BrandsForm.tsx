@@ -11,7 +11,7 @@ export default function BrandsForm({ brands, initial }: { brands: { slug: string
   return (
     <div className="stack">
       {brands.map((b) => (
-        <details key={b.slug} className="hb" open={!!t[b.slug]?.about}>
+        <details key={b.slug} id={`brand-${b.slug}`} className="hb" open={!!t[b.slug]?.about}>
           <summary className="hb-head"><b>{b.name}</b><span className="small muted">{b.models} моделей · {t[b.slug]?.about ? "описание есть" : "без описания"}</span><a className="small" href={`/shiny/${b.slug}/`} target="_blank" rel="noopener">страница ↗</a></summary>
           <div className="adm-form hb-body">
             <label className="field full">Строка под заголовком<input value={t[b.slug]?.tagline ?? ""} maxLength={160} onChange={(e) => set(b.slug, "tagline", e.target.value)} /></label>

@@ -2,6 +2,7 @@ import { ShMark } from "@/components/Logo";
 import CallButton from "@/components/CallButton";
 import type { Metadata } from "next";
 import Link from "next/link";
+import SiteChrome from "@/components/SiteChrome";
 import { sizesList, filterPath, sizeLabel } from "@/lib/catalog";
 
 // Next отдаёт not-found со статусом 404; noindex — на случай мягких 404 из стриминга
@@ -10,8 +11,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
+// Несуществующий адрес не попадает в макет витрины — шапку и подвал добавляем здесь
 export default function NotFound() {
   return (
+    <SiteChrome>
     <div className="wrap section">
       <div className="advice">
         <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
@@ -37,5 +40,6 @@ export default function NotFound() {
         <div className="row">{sizesList().map((s) => <Link key={s.slug} className="chip" href={filterPath({ width: s.width, profile: s.profile, diameter: s.diameter })}>{sizeLabel(s)}</Link>)}</div>
       </section>
     </div>
+    </SiteChrome>
   );
 }
