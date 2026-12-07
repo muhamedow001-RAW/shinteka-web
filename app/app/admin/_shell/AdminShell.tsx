@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import CommandPalette, { type SearchEntry } from "./CommandPalette";
 import { Icon } from "./icons";
 import { NAV, navFor, type BadgeKey } from "./nav";
+import { ToastProvider } from "./toast";
 
 export interface SystemStatus {
   ok: boolean;
@@ -32,9 +33,11 @@ export default function AdminShell({ badges, status, index, logout, children }: 
   const current = navFor(pathname);
 
   // состояние «свёрнуто» помним между визитами; читаем после гидрации, чтобы разметка сервера и клиента совпала
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+    setReady(true); // data-ready: страница ожила (тесты ждут его перед вводом)
   }, []);
   const toggleCollapsed = () => {
     setCollapsed((c) => {
@@ -69,7 +72,8 @@ export default function AdminShell({ badges, status, index, logout, children }: 
   const total = badges.orders + badges.calls + badges.leads;
 
   return (
-    <div className={`adm-app${collapsed ? " is-collapsed" : ""}${drawer ? " is-drawer" : ""}`}>
+    <ToastProvider>
+    <div className={`adm-app${collapsed ? " is-collapsed" : ""}${drawer ? " is-drawer" : ""}`} data-ready={ready || undefined}>
       <aside className="adm-side" id="adm-side" aria-label="Разделы админки">
         <div className="adm-side-head">
           <Link href="/admin/" className="adm-brand" title="Сводка">
@@ -155,5 +159,6 @@ export default function AdminShell({ badges, status, index, logout, children }: 
 
       {search && <CommandPalette index={index} onClose={() => setSearch(false)} />}
     </div>
+    </ToastProvider>
   );
 }

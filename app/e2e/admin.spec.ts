@@ -75,6 +75,57 @@ test("телефон: меню выезжает, без горизонтальн
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("цены: сумма операций на лету, расхождение в ячейке, «= сумма», несохранённые правки, сохранение и откат", async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/ceny/");
+  await expect(page.locator("form[data-ready]")).toHaveCount(1);
+  const note = page.locator(".adm-note");
+  await expect(note).toContainText("Итог не равен сумме операций");
+  const before = Number((await note.textContent())!.match(/в (\d+)/)![1]);
+  await expect(page.getByText("Изменений нет")).toBeVisible();
+
+  // правим операцию — сумма пересчитывается сразу, кнопка сохранения подсвечена
+  const table = page.locator("section.panel").first();
+  const sumCell = table.locator(".adm-sum-row td").nth(1);
+  const was = Number((await sumCell.textContent())!.replace(/\D/g, ""));
+  const cell = table.locator("tbody tr").first().locator("input").first();
+  const v = Number(await cell.inputValue());
+  await cell.fill(String(v + 100)); // первая правка после загрузки — раньше терялась
+  await expect(sumCell).toHaveText((was + 100).toLocaleString("ru-RU"));
+  await expect(page.getByText("Есть несохранённые изменения")).toBeVisible();
+
+  // уход со страницы с правками — предупреждение; «Отмена» оставляет на странице
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("complementary", { name: "Разделы админки" }).getByRole("link", { name: "Доставка" }).click();
+  await expect(page).toHaveURL(/\/admin\/ceny\/$/);
+
+  // итог этой колонки теперь не равен сумме — подсвечен; «= сумма» подставляет её в итог
+  await expect(page.locator(".adm-mis")).toHaveCount(before + 1);
+  const total = table.locator(".adm-total-row input").first();
+  await table.locator(".adm-total-row td").nth(1).getByRole("button", { name: /Подставить сумму операций/ }).click();
+  await expect(total).toHaveValue(String(was + 100));
+  await expect(page.locator(".adm-mis")).toHaveCount(before);
+
+  await page.getByRole("button", { name: "Сохранить прайс" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Прайс сохранён" })).toBeVisible();
+  await expect(page.getByText("Изменений нет")).toBeVisible();
+
+  // версия до сохранения — в списке; откат возвращает исходный прайс (остальные тесты считают по нему)
+  await page.reload();
+  await expect(page.locator("form[data-ready]")).toHaveCount(1);
+  await expect(total).toHaveValue(String(was + 100));
+  await page.locator(".adm-versions summary").click();
+  const rows = page.locator(".adm-versions tbody tr");
+  await expect(rows.first()).toContainText("значени");
+  page.once("dialog", (d) => d.accept());
+  await rows.last().getByRole("button", { name: "Откатить" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Версия возвращена" })).toBeVisible();
+  await page.reload();
+  await expect(total).toHaveValue(String(was));
+  await expect(cell).toHaveValue(String(v));
+  await expect(page.locator(".adm-mis")).toHaveCount(before);
+});
+
 test("выход возвращает на страницу входа", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/admin/");

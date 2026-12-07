@@ -11,6 +11,7 @@ const KEEP = new Set<string>();
 export default function globalSetup() {
   const dir = path.join(__dirname, "..", "data-e2e");
   if (!existsSync(dir)) return;
+  rmSync(path.join(dir, "backups"), { recursive: true, force: true }); // версии настроек от прошлых прогонов
   for (const f of readdirSync(dir)) {
     if ((f.endsWith(".json") || f.endsWith(".json.tmp")) && !KEEP.has(f)) rmSync(path.join(dir, f), { force: true });
   }

@@ -122,3 +122,40 @@
 .hb-n { width: 28px; height: 28px; border-radius: 50%; background: var(--c-accent-soft); display: grid; place-items: center; font-weight: 600; flex: none; }
 .hb-name { flex: 1; display: grid; min-width: 200px; }
 .hb-body { padding: 0 var(--s-4) var(--s-4); }
+
+/* всплывающие статусы */
+.adm-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: grid; gap: 8px; width: min(420px, calc(100vw - 32px)); pointer-events: none; }
+.adm-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 14px; border-radius: var(--r-md); background: var(--c-ink); color: #fff; box-shadow: var(--shadow-2); font: 400 14px/20px var(--font); animation: adm-in .18s ease-out; }
+.adm-toast > span:nth-child(2) { flex: 1; }
+.adm-toast-ic { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font: 700 13px var(--font); background: #3EBD7A; color: #fff; }
+.adm-toast.error { background: #7A1616; }
+.adm-toast.error .adm-toast-ic { background: #fff; color: #7A1616; }
+.adm-toast.info .adm-toast-ic { background: var(--c-accent); color: var(--c-ink); }
+.adm-toast button { flex: none; border: 0; background: none; color: inherit; opacity: .7; font-size: 20px; line-height: 20px; cursor: pointer; padding: 0 4px; }
+.adm-toast button:hover { opacity: 1; }
+@keyframes adm-in { from { transform: translateY(8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .adm-toast { animation: none; } }
+
+/* кнопка сохранения: при несохранённых правках прилипает к низу и подсвечивается */
+.adm-savebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.adm-savebar .small { color: var(--c-muted); }
+.adm-savebar.is-dirty { position: sticky; bottom: 0; z-index: 10; margin: 0 -12px; padding: 12px; background: rgba(255,244,219,.96); border-top: 2px solid var(--c-accent); border-radius: var(--r-md) var(--r-md) 0 0; box-shadow: 0 -6px 20px rgba(31,41,51,.08); }
+.adm-savebar.is-dirty .small { color: var(--c-summer); font-weight: 600; }
+
+/* прайс: сумма операций и расхождение с итогом прямо в ячейке */
+.adm-note { padding: 10px 14px; border-radius: var(--r-md); background: var(--c-success-bg); color: var(--c-success); font-size: 14px; }
+.adm-note.warn { background: var(--c-warning-bg); color: var(--c-warning); }
+.adm-price td { vertical-align: top; }
+.adm-sum-row td { border-top: 1px dashed var(--c-border); padding-top: 6px; padding-bottom: 6px; }
+.adm-total-row td { background: var(--c-bg); }
+.adm-mis { background: var(--c-warning-bg) !important; }
+.adm-mis .adm-num { border-color: var(--c-warning); }
+.adm-mis-note { display: flex; align-items: center; gap: 6px; margin-top: 4px; font: 600 12px/16px var(--font); color: var(--c-warning); white-space: nowrap; }
+.adm-fix { border: 1px solid var(--c-warning); border-radius: var(--r-sm); background: #fff; color: var(--c-ink); font: 500 12px/18px var(--font); padding: 0 6px; cursor: pointer; }
+.adm-fix:hover { background: var(--c-accent-soft); }
+.adm-num.bad { border-color: var(--c-error); background: #FDE8E8; }
+
+/* версии файла настроек */
+.adm-versions { margin-top: 24px; }
+.adm-versions summary { cursor: pointer; }
+.adm-versions table { margin-top: 12px; }

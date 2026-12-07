@@ -9,7 +9,7 @@ import { ADMIN_COOKIE, checkPassword, makeToken, requireAdmin } from "@/lib/auth
 import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints, transaction } from "@/lib/store";
 import { isLeadStatus } from "@/lib/partners";
 import { isCallbackStatus } from "@/lib/callbacks";
-import { getCallbacks, saveCallbacks } from "@/lib/store";
+import { getCallbacks, isBackupFile, restoreBackup, saveCallbacks } from "@/lib/store";
 import { clean, rateLimit } from "@/lib/security";
 import type { Booking, Order, Point } from "@/lib/types";
 
@@ -139,4 +139,15 @@ export async function markOrderCalled(id: string) {
   // и в панель Tires Sync
   if (call) { const c = call; after(() => pushNoticesToTs(id, [c])); }
   revalidatePath("/admin/zakazy/");
+}
+
+/** Откат файла настроек к сохранённой версии (data/backups). Текущая версия тоже сохраняется. */
+export async function restoreVersion(_: AdminState, fd: FormData): Promise<AdminState> {
+  await requireAdmin();
+  const file = String(fd.get("file") ?? "");
+  const id = String(fd.get("id") ?? "");
+  if (!isBackupFile(file)) return { ok: false, message: "Неизвестный файл настроек" };
+  if (!(await restoreBackup(file, id))) return { ok: false, message: "Версия не найдена — обновите страницу" };
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Версия возвращена — сайт уже с ней. Отменить можно тем же списком версий" };
 }

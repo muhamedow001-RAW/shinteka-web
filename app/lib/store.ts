@@ -89,15 +89,75 @@ async function seedFile<T>(name: string, data: T) {
   }
 }
 
+// ---------- Бэкапы настроек ----------
+// Перед каждой записью настроек из админки прежняя версия файла кладётся в data/backups/<файл>/<время>.json
+// (последние BACKUP_KEEP версий) — в админке есть «Откатить». Заказы и заявки сюда не входят: их пишет сайт, а не владелец.
+export const BACKUP_FILES = ["prices.json", "delivery.json", "home.json", "integrations.json", "legal.json", "brands.json", "season.json", "points.json"] as const;
+export type BackupFile = (typeof BACKUP_FILES)[number];
+export const BACKUP_KEEP = 10;
+const BACKUP_ID = /^\d{8}T\d{9}Z(-\d+)?$/; // 20261207T141516123Z — только такие имена, никаких путей
+export const isBackupFile = (n: string): n is BackupFile => (BACKUP_FILES as readonly string[]).includes(n);
+const backupDir = (name: BackupFile) => path.join(DIR, "backups", name.replace(/\.json$/, ""));
+const backupId = (d = new Date()) => d.toISOString().replace(/[-:.]/g, "");
+/** id бэкапа → время (ISO) */
+export const backupTime = (id: string) => id.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})Z.*$/, "$1-$2-$3T$4:$5:$6.$7Z");
+
+async function backupBeforeWrite(name: string, next: string) {
+  if (!isBackupFile(name)) return;
+  let cur: string;
+  try {
+    cur = await fs.readFile(path.join(DIR, name), "utf8");
+  } catch {
+    return; // файла ещё нет — откатывать не к чему
+  }
+  if (cur === next) return; // ничего не поменялось — не плодим одинаковые версии
+  const dir = backupDir(name);
+  await fs.mkdir(dir, { recursive: true });
+  let id = backupId();
+  for (let i = 1; await fs.access(path.join(dir, `${id}.json`)).then(() => true, () => false); i++) id = `${backupId()}-${i}`;
+  await fs.writeFile(path.join(dir, `${id}.json`), cur, "utf8");
+  const all = (await fs.readdir(dir)).filter((f) => BACKUP_ID.test(f.replace(/\.json$/, ""))).sort();
+  for (const old of all.slice(0, Math.max(0, all.length - BACKUP_KEEP))) await fs.unlink(path.join(dir, old)).catch(() => {});
+}
+
+/** Версии файла, новые сверху */
+export async function listBackups(name: BackupFile): Promise<{ id: string; at: string }[]> {
+  try {
+    const files = await fs.readdir(backupDir(name));
+    return files.map((f) => f.replace(/\.json$/, "")).filter((id) => BACKUP_ID.test(id)).sort().reverse().map((id) => ({ id, at: backupTime(id) }));
+  } catch {
+    return [];
+  }
+}
+
+export async function readBackup<T>(name: BackupFile, id: string): Promise<T | null> {
+  if (!BACKUP_ID.test(id)) return null;
+  try {
+    return JSON.parse(await fs.readFile(path.join(backupDir(name), `${id}.json`), "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Вернуть версию. Текущая при этом тоже уходит в бэкапы — откат можно отменить. */
+export async function restoreBackup(name: BackupFile, id: string): Promise<boolean> {
+  const data = await readBackup<unknown>(name, id);
+  if (data === null) return false;
+  await write(name, data);
+  return true;
+}
+
 let chain: Promise<unknown> = Promise.resolve();
 async function write<T>(name: string, data: T) {
   // последовательная запись, чтобы два запроса не затёрли друг друга
   chain = chain.catch(() => {}).then(async () => {
     await fs.mkdir(DIR, { recursive: true });
     const file = path.join(DIR, name);
+    const json = JSON.stringify(data, null, 2);
+    await backupBeforeWrite(name, json);
     // имя tmp уникально: при сборке несколько процессов одновременно сидят один и тот же файл
     const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
+    await fs.writeFile(tmp, json, "utf8");
     await fs.rename(tmp, file);
   });
   await chain;
