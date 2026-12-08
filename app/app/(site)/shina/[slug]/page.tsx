@@ -27,7 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: fitTitle(`${name} — цена ${rub(t.price)}, ${SEASON_NAME[t.season].many.toLowerCase()}`),
     description: fitDesc(`Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт, ${rub(t.price * 4)} за комплект.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`),
-    alternates: { canonical: `/shina/${t.slug}/` }, openGraph: og(`/shina/${t.slug}/`),
+    alternates: { canonical: `/shina/${t.slug}/` }, // превью для соцсетей — фото шины через наш оптимизатор картинок (адрес на нашем домене, как требуют превью мессенджеров)
+    openGraph: og(`/shina/${t.slug}/`, t.image ? { images: [{ url: `${SITE.url}/_next/image/?url=${encodeURIComponent(t.image)}&w=640&q=75`, width: 640, height: 640, alt: `${t.brand} ${t.model}` }] } : {}),
   };
 }
 
@@ -137,6 +138,7 @@ export default async function TirePage({ params }: Props) {
         "@type": "Product",
         name: `${name} ${sizeLabel(t)} ${t.loadIndex}${t.speedIndex}`,
         brand: { "@type": "Brand", name: t.brand },
+        ...(t.image ? { image: [t.image] } : {}), // фото из фида — для товарного сниппета Google и Яндекса
         sku: t.id,
         category: "Шины",
         offers: {

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import TirePhoto from "./TirePhoto";
 
 const HOSTS = (process.env.NEXT_PUBLIC_IMG_HOSTS ?? "").split(" ").filter(Boolean);
 const optimizable = (src: string) => {
@@ -13,10 +13,12 @@ const optimizable = (src: string) => {
 
 // Заглушка фото шины (фото придут из Tires Sync). Рисунок протектора меняется от seed.
 export default function TireImage({ seed, season, size = 160, src, alt = "Фото шины" }: { seed: string; season: string; size?: number; src?: string; alt?: string }) {
-  // фото с разрешённого хоста — через next/image: сжатие, AVIF/WebP, нужный размер под экран
-  if (src && optimizable(src)) return <Image src={src} alt={alt} width={size} height={size} sizes={`${size}px`} quality={75} className="tire-img tire-photo" />;
-  // eslint-disable-next-line @next/next/no-img-element -- внешние фото из фида с неразрешённого хоста — как есть
-  if (src) return <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className="tire-img tire-photo" referrerPolicy="no-referrer" />;
+  // фото с разрешённого хоста — через next/image (сжатие, AVIF/WebP, нужный размер); не загрузилось — заглушка
+  if (src) return <TirePhoto src={src} alt={alt} size={size} optimize={optimizable(src)} fallback={<Placeholder seed={seed} season={season} size={size} />} />;
+  return <Placeholder seed={seed} season={season} size={size} />;
+}
+
+function Placeholder({ seed, season, size }: { seed: string; season: string; size: number }) {
   const n = [...seed].reduce((a, c) => a + c.charCodeAt(0), 0);
   const dash = season === "winter" ? `${4 + (n % 4)} ${2 + (n % 3)}` : `${8 + (n % 5)} 3`;
   return (
