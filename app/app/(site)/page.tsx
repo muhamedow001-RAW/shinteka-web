@@ -13,7 +13,7 @@ import { ShMark } from "@/components/Logo";
 import PriceSetTable from "@/components/PriceSetTable";
 import type { HomeBlock } from "@/lib/home";
 import { SITE } from "@/lib/site";
-import { getSeasonMode } from "@/lib/store";
+import { getSeasonMode, getSections } from "@/lib/store";
 import { LEGACY_WINTER, SEASON_CONTENT, heroSeason, homeSeason } from "@/lib/season";
 import { homeIntent, intentFilter, intentTitle } from "./home-intent";
 import type { Metadata } from "next";
@@ -39,7 +39,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const own = (x: string | undefined) => (x && !LEGACY_WINTER.has(x) ? x : "");
 
 export default async function Home({ searchParams }: Props) {
-  const [points, prices, blocks, delivery, mode, q] = await Promise.all([getActivePoints(), getPrices(), getHome(), getDelivery(), getSeasonMode(), searchParams]);
+  const [points, prices, blocks, delivery, mode, q, sections] = await Promise.all([getActivePoints(), getPrices(), getHome(), getDelivery(), getSeasonMode(), searchParams, getSections()]);
+  const v2 = sections.version === 2; // «продаём шины, а не точки» (админка «Главная» → Версия сайта)
   const season = homeSeason(mode, new Date(), q);
   const sc = SEASON_CONTENT[season];
   // заголовок и подбор первого экрана — под запрос посетителя (реклама: utm_term / ?season), иначе общий
@@ -72,6 +73,18 @@ export default async function Home({ searchParams }: Props) {
                 <SizePicker initial={pickerInit} brand={intent?.brand?.slug} />
                 {popular.length > 0 && <p className="hero-pop small">Часто ищут: {popular.map((s) => <Link key={s.slug} href={sizeHref(s.slug)}>{sizeLabel(s)}</Link>)}</p>}
               </div>
+              {v2 ? (
+                <aside className="hero-side hero-buy" aria-label="Как купить">
+                  <b className="hero-buy-h">Как купить</b>
+                  <ul className="buy-list">
+                    <li><span className="buy-ic" aria-hidden="true">₽</span><span><b>Цена за 1 и за 4 шт. сразу</b>монтаж считаем в корзине, если нужен</span></li>
+                    <li><span className="buy-ic" aria-hidden="true">✓</span><span><b>Самовывоз бесплатно через 1–2 дня</b>с точки, которая ближе: {points.map((p) => p.name).join(", ")}</span></li>
+                    <li><span className="buy-ic" aria-hidden="true">→</span><span><b>Доставка по СПб и ЛО от {rubs(shipFrom)}</b><Link href="/dostavka/">зоны и цена на карте</Link></span></li>
+                    <li><span className="buy-ic" aria-hidden="true">●</span><span><b>Оплата при получении</b>сообщим о готовности — уведомление или звонок</span></li>
+                  </ul>
+                  <div className="row" style={{ gap: 12, flexWrap: "wrap" }}><CallButton variant="primary" /><CallbackButton variant="link" className="cb-on-dark" /></div>
+                </aside>
+              ) : (
               <aside className="hero-side" aria-label="Коротко о Шинтеке">
                 <div className="hero-side-head"><span className="logo-sh"><ShMark size={22} /></span><b>Не знаете размер?</b></div>
                 <p>Он написан на боковине шины — например, 205/55 R16. Не нашли — спросите мастера.</p>
@@ -83,10 +96,41 @@ export default async function Home({ searchParams }: Props) {
                   <Link href="/tochki/"><b>9:00–20:00</b>ежедневно, живая очередь</Link>
                 </div>
               </aside>
+              )}
             </div>
           </section>
         );
       case "categories":
+        if (v2) {
+          // плитки сезона с числом и ценой «от»; весной и летом летние первыми (как и плитки под шапкой)
+          const summerFirst = season === "summer";
+          const items: { f: Filter; label: string; sub: string; cls: string }[] = [
+            { f: { season: "winter", studded: true }, label: "Зимние шипованные", sub: "для льда и поездок за город", cls: "w" },
+            { f: { season: "winter", studded: false }, label: "Зимние нешипованные", sub: "липучка для города", cls: "w" },
+            { f: { season: "summer" }, label: "Летние шины", sub: "дождь, ямы, трамвайные пути", cls: "s" },
+          ];
+          const ordered = summerFirst ? [items[2], items[0], items[1]] : items;
+          return (
+            <section className="wrap section-tight">
+              <div className="season-tiles">
+                {ordered.map(({ f, label, sub, cls }) => {
+                  const list = applyFilter(f);
+                  const min = list.length ? Math.min(...list.map((t) => t.price)) : 0;
+                  return (
+                    <Link key={label} href={filterPath(f)} className={`season-tile ${cls}`}>
+                      <b>{label}</b><span className="muted small">{sub}</span>
+                      <em>{list.length ? `${list.length} шт · от ${rubs(min)}` : "появятся к сезону"}</em>
+                    </Link>
+                  );
+                })}
+                <div className="season-tile">
+                  <b>Шины по диаметру</b><span className="muted small">все размеры в наличии</span>
+                  <span className="season-diams">{diameters().map((d) => <Link key={d} href={filterPath({ diameter: d })}>R{d}</Link>)}</span>
+                </div>
+              </div>
+            </section>
+          );
+        }
         return (
           <section className="wrap section-tight">
             <div className="cat-tiles">
@@ -134,6 +178,20 @@ export default async function Home({ searchParams }: Props) {
           </section>
         );
       case "mount":
+        if (v2) {
+          // получение и оплата одним блоком: точки — способ получить шины, а не отдельная тема
+          return (
+            <section className="wrap section">
+              <h2>Получение и оплата</h2>
+              <div className="get-grid">
+                <Link href="/tochki/" className="get-card"><b>Самовывоз — бесплатно</b><span>{points.map((p) => p.name).join(" · ")}, ежедневно 9:00–20:00. Адреса и маршрут →</span></Link>
+                <Link href="/dostavka/" className="get-card"><b>Доставка от {rubs(shipFrom)}</b><span>по Санкт-Петербургу и Ленобласти, цена по зонам на карте →</span></Link>
+                <Link href="/shinomontazh/ceny/" className="get-card"><b>Монтаж при получении</b><span>{mountR16 > 0 ? `R16 — ${rubs(mountR16)} за 4 колеса. ` : ""}Все цены →</span></Link>
+                <div className="get-card"><b>Оплата при получении</b><span>без предоплаты; со склада готовим 1–2 дня и привозим на точку бесплатно</span></div>
+              </div>
+            </section>
+          );
+        }
         return (
           <section className="wrap section">
             <div className="grid-2 mount">

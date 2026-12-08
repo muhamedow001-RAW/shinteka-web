@@ -8,6 +8,7 @@ import { SEED_DELIVERY, type Delivery } from "./delivery";
 import { SEED_HOME, type HomeBlock } from "./home";
 import { SEED_BRANDS, type BrandTexts } from "./brands";
 import { EMPTY_LEGAL, type Legal } from "./legal";
+import { DEFAULT_SECTIONS, normalizeSections, type SectionsCfg } from "./sections";
 import type { PartnerLead } from "./partners";
 import type { CallbackRequest } from "./callbacks";
 import { isSeasonMode, type SeasonMode } from "./season";
@@ -92,7 +93,7 @@ async function seedFile<T>(name: string, data: T) {
 // ---------- Бэкапы настроек ----------
 // Перед каждой записью настроек из админки прежняя версия файла кладётся в data/backups/<файл>/<время>.json
 // (последние BACKUP_KEEP версий) — в админке есть «Откатить». Заказы и заявки сюда не входят: их пишет сайт, а не владелец.
-export const BACKUP_FILES = ["prices.json", "delivery.json", "home.json", "integrations.json", "legal.json", "brands.json", "season.json", "points.json"] as const;
+export const BACKUP_FILES = ["prices.json", "delivery.json", "home.json", "integrations.json", "legal.json", "brands.json", "season.json", "points.json", "sections.json"] as const;
 export type BackupFile = (typeof BACKUP_FILES)[number];
 export const BACKUP_KEEP = 10;
 const BACKUP_ID = /^\d{8}T\d{9}Z(-\d+)?$/; // 20261207T141516123Z — только такие имена, никаких путей
@@ -181,6 +182,8 @@ export const getIntegrations = async (): Promise<Integrations> => ({ ...EMPTY_IN
 export const saveIntegrations = (i: Integrations) => write("integrations.json", i);
 export const getSeasonMode = async (): Promise<SeasonMode> => { const m = (await read<{ mode?: string }>("season.json", {})).mode; return isSeasonMode(m) ? m : "auto"; };
 export const saveSeasonMode = (mode: SeasonMode) => write("season.json", { mode });
+export const getSections = async (): Promise<SectionsCfg> => normalizeSections(await read<unknown>("sections.json", DEFAULT_SECTIONS)).data;
+export const saveSections = (c: SectionsCfg) => write("sections.json", c);
 export const getLegal = async (): Promise<Legal> => ({ ...EMPTY_LEGAL, ...(await read<Partial<Legal>>("legal.json", {})) });
 export const saveLegal = (l: Legal) => write("legal.json", l);
 

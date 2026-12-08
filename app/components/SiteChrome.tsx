@@ -6,7 +6,8 @@ import TabBar from "@/components/TabBar";
 import { CartProvider } from "@/components/cart";
 import Analytics from "@/components/Analytics";
 import { SITE } from "@/lib/site";
-import { getIntegrations } from "@/lib/store";
+import { getIntegrations, getSections } from "@/lib/store";
+import { tilesFor } from "@/lib/sections";
 
 const orgLd = {
   "@context": "https://schema.org",
@@ -19,16 +20,18 @@ const orgLd = {
 
 /** Оболочка витрины: шапка, ряд разделов, подвал, корзина, «Перезвоните мне», счётчики. В админке её нет. */
 export default async function SiteChrome({ children }: { children: React.ReactNode }) {
-  const integrations = await getIntegrations();
+  const [integrations, sections] = await Promise.all([getIntegrations(), getSections()]);
+  const v2 = sections.version === 2;
+  const tiles = v2 ? tilesFor(sections, new Date()) : undefined;
   return (
     <>
       <CartProvider>
         <a href="#main" className="sr-only">К содержимому</a>
-        <Header />
-        <SectionsBar />
+        <Header v2={v2} tiles={tiles} />
+        <SectionsBar tiles={tiles} />
         <main id="main">{children}</main>
         <Footer />
-        <TabBar phoneHref={SITE.phoneHref} />
+        <TabBar phoneHref={SITE.phoneHref} v2={v2} />
       </CartProvider>
       <CallbackRoot />
       <Analytics cfg={integrations} />

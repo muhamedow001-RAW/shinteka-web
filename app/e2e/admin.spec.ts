@@ -251,6 +251,33 @@ test("статьи: рубрики, фильтр и поиск (только ч�
   for (const t of await page.locator("tbody td:first-child a").allTextContents()) expect(t.toLowerCase()).toMatch(/давлен|качат|шин/);
 });
 
+test("версия сайта 2: переключение в админке, товарные разделы вместо «Адресов шиномонтажа», обратно на версию 1", async ({ browser }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/glavnaya/");
+  await expect(page.locator(".adm-app[data-ready]")).toHaveCount(1);
+  await page.getByText("Версия 2", { exact: true }).click();
+  await page.getByRole("button", { name: "Сохранить версию и разделы" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "на сайте версия 2" })).toBeVisible();
+
+  const shop = await browser.newPage();
+  await shop.goto("/");
+  await expect(shop.getByRole("link", { name: "Адреса шиномонтажа" })).toHaveCount(0);
+  const bar = shop.getByRole("navigation", { name: "Разделы" });
+  await expect(bar.getByRole("link", { name: "Шипованные" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Бренды" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Адреса точек" })).toHaveCount(0);
+  await expect(shop.getByRole("complementary", { name: "Как купить" })).toBeVisible();
+  await expect(shop.getByRole("heading", { name: "Получение и оплата" })).toBeVisible();
+  await shop.close();
+
+  // вернуть версию 1 — остальные тесты проверяют её
+  await page.reload();
+  await expect(page.locator(".adm-app[data-ready]")).toHaveCount(1);
+  await page.getByText("Версия 1", { exact: true }).click();
+  await page.getByRole("button", { name: "Сохранить версию и разделы" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "на сайте версия 1" })).toBeVisible();
+});
+
 test("выход возвращает на страницу входа", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/admin/");

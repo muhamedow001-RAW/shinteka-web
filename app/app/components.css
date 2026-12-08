@@ -366,3 +366,28 @@ h2.h3 { font: var(--t-h3); margin-bottom: var(--s-2); }
 .pf-example { background: #FFF8E1; border-left: 3px solid var(--c-accent); padding: 12px 14px; border-radius: 0 8px 8px 0; margin: 0 0 var(--s-4); }
 .pf-jump { color: #fff; text-decoration-color: rgba(255, 255, 255, .4); }
 @media (max-width: 760px) { .pf-benefits { grid-template-columns: 1fr; } }
+
+/* ---------- Версия 2 витрины (lib/sections.ts): «Как купить», плитки сезонов, «Получение и оплата» ---------- */
+.hero-buy { display: grid; gap: 14px; align-content: start; }
+.hero-buy-h { font: 700 19px/26px var(--font); color: #fff; }
+.buy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.buy-list li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
+.buy-list .buy-ic { width: 34px; height: 34px; border-radius: 9px; background: rgba(242,183,5,.16); color: var(--c-accent); display: grid; place-items: center; font-weight: 700; }
+.buy-list b { display: block; color: #fff; font-weight: 600; }
+.buy-list span span, .buy-list li > span:last-child { color: #9AA5B1; font-size: 13px; line-height: 18px; }
+.buy-list a { color: #CBD2D9; }
+.season-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.season-tile { display: grid; gap: 4px; align-content: start; padding: 18px; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: #fff; box-shadow: var(--shadow-1); color: var(--c-ink); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+a.season-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+.season-tile b { font: 700 18px/24px var(--font); }
+.season-tile em { font-style: normal; font-weight: 700; margin-top: 8px; }
+.season-tile.w { background: linear-gradient(160deg, #fff, var(--c-winter-bg)); }
+.season-tile.s { background: linear-gradient(160deg, #fff, var(--c-summer-bg)); }
+.season-diams { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.season-diams a { padding: 3px 9px; border: 1px solid var(--c-border); border-radius: var(--r-pill); font-size: 13px; text-decoration: none; background: #fff; }
+.get-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px; margin-top: 12px; background: var(--c-bg); border-radius: var(--r-lg); }
+.get-card { display: grid; gap: 4px; align-content: start; padding: 16px; border-radius: var(--r-md); background: #fff; color: var(--c-ink); text-decoration: none; }
+a.get-card:hover { box-shadow: var(--shadow-1); }
+.get-card span { font-size: 14px; color: var(--c-muted); }
+@media (max-width: 960px) { .season-tiles, .get-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .season-tiles, .get-grid { grid-template-columns: 1fr; } }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Tile } from "@/lib/sections";
 
 // Крупные разделы под шапкой — жалоба владельца 01.12: «разделы мелко в шапке, не видно».
 // Только разделы, у которых есть страница; «Диски» появятся вместе с каталогом дисков.
@@ -16,11 +17,13 @@ const ITEMS: { href: string; label: string; d: string }[] = [
   { href: "/tochki/", label: "Адреса точек", d: "M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" },
 ];
 
-export default function SectionsBar() {
+/** Версия 1 — прежний ряд; версия 2 — товарные разделы в порядке по сезону (lib/sections.ts, админка «Главная») */
+export default function SectionsBar({ tiles }: { tiles?: Tile[] }) {
+  const items = tiles ?? ITEMS;
   return (
     <nav className="secbar" aria-label="Разделы">
       <div className="wrap secbar-in">
-        {ITEMS.map((x) => (
+        {items.map((x) => (
           <Link key={x.label} href={x.href} className="secbar-i"><span className="secbar-ic"><I d={x.d} /></span>{x.label}</Link>
         ))}
       </div>
