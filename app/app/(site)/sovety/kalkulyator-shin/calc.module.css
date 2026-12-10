@@ -70,7 +70,7 @@
 .hubPlane { stroke: #fff; stroke-width: 2; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .wheel circle, .wheel rect, .ovA circle, .ovB circle { transition: r .3s ease, cy .3s ease, x .3s ease, y .3s ease, width .3s ease, height .3s ease; }
+  .wheel circle, .wheel rect, .ovA circle, .ovB circle { /* ui-lint: ok — геометрия SVG-схемы, только при no-preference */ transition: r .3s ease, cy .3s ease, x .3s ease, y .3s ease, width .3s ease, height .3s ease; }
 }
 
 .verdict { margin: var(--s-5) 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); border-left: 4px solid; }

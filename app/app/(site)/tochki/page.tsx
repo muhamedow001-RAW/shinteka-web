@@ -29,7 +29,7 @@ export default async function Tochki() {
             <span>{p.address}</span>
             <span className="small muted">{p.hours}</span>
             <div className="row">
-              <Link className="btn btn-quiet btn-sm" href={`/shinomontazh/${p.slug}/`}>Подробнее</Link>
+              <Link className="btn btn-quiet btn-sm" href={`/shinomontazh/${p.slug}/`}>Страница точки</Link>
               <a className="btn btn-quiet btn-sm" href={ymapsUrl(p.address)} target="_blank" rel="noopener">Яндекс Карты</a>
             </div>
           </div>

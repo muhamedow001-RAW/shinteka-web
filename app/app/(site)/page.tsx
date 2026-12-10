@@ -3,6 +3,7 @@ import { og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
 import Link from "next/link";
+import BrandLogo, { hasBrandLogo } from "@/components/BrandLogo";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import YandexMap from "@/components/YandexMap";
@@ -173,7 +174,7 @@ export default async function Home({ searchParams }: Props) {
               <Link href="/brendy/">Все бренды →</Link>
             </div>
             <div className="brand-row">
-              {brandsInStock().map((x) => <Link key={x.slug} href={filterPath({ brand: x.slug })}><b>{x.name}</b><span className="small muted">{applyFilter({ brand: x.slug }).length} шин</span></Link>)}
+              {brandsInStock().map((x) => <Link key={x.slug} href={filterPath({ brand: x.slug })} aria-label={x.name}>{hasBrandLogo(x.slug) ? <BrandLogo slug={x.slug} name={x.name} height={24} /> : <b>{x.name}</b>}<span className="small muted">{applyFilter({ brand: x.slug }).length} шин</span></Link>)}
             </div>
           </section>
         );

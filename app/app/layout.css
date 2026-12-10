@@ -38,7 +38,7 @@
 .mm a { color: var(--c-ink); }
 .mm-head, .mm-mobile { display: none; }
 .mm-grid { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: var(--s-6); }
-.mm-col h4, .mm-h { font: 600 13px var(--font); text-transform: uppercase; letter-spacing: .04em; color: var(--c-muted); margin-bottom: var(--s-3); }
+.mm-col h4, .mm-h { font: 600 14px var(--font); color: var(--c-muted); margin-bottom: var(--s-3); }
 .mm-col ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .mm-col ul.mm-chips { flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .mm-chips a { display: inline-block; padding: 4px 10px; border: 1px solid var(--c-border); border-radius: var(--r-pill); font: 500 14px var(--font); }

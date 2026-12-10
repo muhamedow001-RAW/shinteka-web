@@ -1,14 +1,14 @@
 /* Админка — самостоятельное приложение: левое меню + верхняя панель (app/admin/_shell). Цвета — токены сайта. */
-.adm-app { --side: 256px; display: grid; grid-template-columns: var(--side) 1fr; min-height: 100vh; background: var(--c-bg); }
+.adm-app { --side: 256px; display: grid; grid-template-columns: var(--side) 1fr; min-height: 100dvh; background: var(--c-bg); }
 .adm-app.is-collapsed { --side: 68px; }
 
-.adm-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: var(--c-ink); color: #CBD2D9; overflow: hidden auto; z-index: 30; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
+.adm-side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--c-ink); color: #CBD2D9; overflow: hidden auto; z-index: 30; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
 .adm-side-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; }
 .adm-brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 600; white-space: nowrap; min-width: 0; }
 .adm-brand-mark { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--c-accent); color: var(--c-ink); font: 800 18px var(--font); }
 .adm-menu { flex: 1; padding: 4px 10px 12px; }
 .adm-group { margin-top: 10px; }
-.adm-group-title { padding: 6px 10px; font: 600 11px/16px var(--font); letter-spacing: .06em; text-transform: uppercase; color: #9AA5B1; white-space: nowrap; }
+.adm-group-title { padding: 6px 10px; font: 600 12px/16px var(--font); color: #9AA5B1; white-space: nowrap; }
 .adm-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .adm-link { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: 500 14px/20px var(--font); text-decoration: none; text-align: left; cursor: pointer; white-space: nowrap; }
 .adm-link svg { flex: none; opacity: .85; }
@@ -51,17 +51,17 @@
 .adm h1 { margin-bottom: var(--s-4); }
 .adm-only-mobile { display: none; }
 .adm-scrim { display: none; }
-.adm-login-wrap { min-height: 100vh; padding: 24px; background: var(--c-bg); }
+.adm-login-wrap { min-height: 100dvh; padding: 24px; background: var(--c-bg); }
 
 /* поиск Ctrl+K */
-.adm-cmd { width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 80px)); margin: 10vh auto auto; padding: 0; border: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-3); overflow: hidden; }
+.adm-cmd { width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 80px)); margin: 10dvh auto auto; padding: 0; border: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-3); overflow: hidden; }
 .adm-cmd::backdrop { background: rgba(31,41,51,.45); }
 .adm-cmd-box { display: flex; flex-direction: column; max-height: inherit; }
 .adm-cmd-input { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--c-border); color: var(--c-muted); }
 .adm-cmd-input input:focus-visible { box-shadow: none; } /* поле и так в фокусе диалога — без второй рамки */
 .adm-cmd-input input { flex: 1; min-width: 0; height: 36px; border: 0; outline: 0; font: 400 16px var(--font); color: var(--c-ink); background: none; }
 .adm-cmd-list { list-style: none; margin: 0; padding: 6px 8px 8px; overflow-y: auto; }
-.adm-cmd-head { padding: 10px 10px 4px; font: 600 11px/16px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--c-subtle); }
+.adm-cmd-head { padding: 10px 10px 4px; font: 600 12px/16px var(--font); color: var(--c-subtle); }
 .adm-cmd-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: none; font: 400 14px/20px var(--font); color: var(--c-ink); text-align: left; cursor: pointer; }
 .adm-cmd-item svg { flex: none; color: var(--c-muted); }
 .adm-cmd-item.on { background: var(--c-accent-soft); }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
+import BrandLogo, { hasBrandLogo } from "@/components/BrandLogo";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { allBrands, brandsInStock, catalog, filterPath, rub } from "@/lib/catalog";
 import { brandKey, brandSummary } from "@/lib/brands";
@@ -32,7 +33,7 @@ export default async function Brands() {
       <div className="brand-models brand-index">
         {list.map((b) => (
           <Link key={b.slug} href={filterPath({ brand: b.slug })} className="brand-model">
-            <b className="brand-index-name">{b.name}</b>
+            {hasBrandLogo(b.slug) && <BrandLogo slug={b.slug} name="" height={22} />}<b className="brand-index-name">{b.name}</b>
             {texts[brandKey(b.slug, texts)]?.tagline && <span className="small">{texts[brandKey(b.slug, texts)].tagline}</span>}
             <span className="small muted">{b.models.length} моделей · {b.sizes.length} размеров{b.countries.length ? ` · ${b.countries.join(", ")}` : ""}</span>
             <span className="num">от {rub(b.min)}</span>
@@ -46,7 +47,7 @@ export default async function Brands() {
           <div className="brand-models brand-index">
             {rest.map((b) => (
               <Link key={b.slug} href={filterPath({ brand: b.slug })} className="brand-model">
-                <b className="brand-index-name">{b.name}</b>
+                {hasBrandLogo(b.slug) && <BrandLogo slug={b.slug} name="" height={22} />}<b className="brand-index-name">{b.name}</b>
                 {texts[brandKey(b.slug, texts)]?.tagline && <span className="small">{texts[brandKey(b.slug, texts)].tagline}</span>}
                 <span className="small muted">нет в наличии</span>
               </Link>

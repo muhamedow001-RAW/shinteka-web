@@ -13,6 +13,7 @@ import { SITE } from "@/lib/site";
 import { getActivePoints, getBrandTexts } from "@/lib/store";
 import { brandKey, brandQuick, brandQuickNoStock, brandSummary } from "@/lib/brands";
 import { ShMark } from "@/components/Logo";
+import BrandLogo from "@/components/BrandLogo";
 import { FRESH_TEXT } from "@/lib/stock";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string; page?: string }> };
@@ -108,6 +109,7 @@ export default async function Listing(props: Props) {
         <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "Бренды", href: "/brendy/" }, { name: noStockBrand.name }]} />
         <section className="section-tight brand-hero">
           <div>
+            <BrandLogo slug={noStockBrand.slug} name={noStockBrand.name} height={36} />
             <h1>Шины {noStockBrand.name}</h1>
             {nt?.tagline && <p className="lead">{nt.tagline}</p>}
             {nt?.about && nt.about.split(/\n{2,}/).map((p, i) => <p key={i} className="brand-about">{p}</p>)}
@@ -182,6 +184,7 @@ export default async function Listing(props: Props) {
       {bs ? (
         <section className="section-tight brand-hero">
           <div>
+            <BrandLogo slug={bs.slug} name={bs.name} height={36} />
             <h1>{title} в Санкт-Петербурге</h1>
             {bt?.tagline && <p className="lead">{bt.tagline}</p>}
             {bt?.about ? bt.about.split(/\n{2,}/).map((p, i) => <p key={i} className="brand-about">{p}</p>)
