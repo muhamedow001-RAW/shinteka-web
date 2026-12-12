@@ -78,6 +78,35 @@ function RimFields({ id, r, onChange }: { id: string; r: Rim; onChange: (r: Rim)
   );
 }
 
+/** «Что изменится» — тот же расчёт, но словами: то, что водитель заметит сам */
+function Changes({ sa, sb, a, b, clearance }: { sa: Size; sb: Size; a: Geometry; b: Geometry; clearance: number }) {
+  const same = (x: number) => Math.abs(x) < 0.5;
+  const real60 = realSpeed(60, a, b);
+  const dw = sb.width - sa.width;
+  const dsw = b.sidewall - a.sidewall;
+  const items = [
+    same(clearance) ? "Высота машины не изменится." : `Машина станет ${clearance > 0 ? "выше" : "ниже"} на ${n1(Math.abs(clearance))} мм.`,
+    Math.abs(real60 - 60) < 0.1 ? "Спидометр будет показывать как раньше." : `Когда на приборе 60 км/ч, реальная скорость — ${n1(real60)} км/ч.`,
+    same(dw) ? "Ширина шины та же." : `Шина ${dw > 0 ? "шире" : "уже"} на ${n0(Math.abs(dw))} мм — пятно контакта ${dw > 0 ? "больше" : "меньше"}.`,
+    same(dsw) ? "Высота боковины та же." : `Боковина ${dsw > 0 ? "выше" : "ниже"} на ${n1(Math.abs(dsw))} мм.`,
+  ];
+  return (
+    <div className={s.changes}>
+      <h2 className={s.h}>Что изменится</h2>
+      <ul>{items.map((t) => <li key={t}>{t}</li>)}</ul>
+    </div>
+  );
+}
+
+/** Ссылка на это сравнение: размеры и диски уже в адресе страницы */
+function CopyLink() {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); setDone(true); setTimeout(() => setDone(false), 2500); } catch { /* буфер недоступен — адрес и так в строке браузера */ }
+  };
+  return <button type="button" className="btn btn-quiet btn-sm" onClick={copy}>{done ? "Ссылка скопирована" : "Скопировать ссылку на сравнение"}</button>;
+}
+
 /** Спидометр: шкала 0–220, стрелка на показаниях, рядом реальная скорость */
 function Speedometer({ a, b }: { a: Geometry; b: Geometry }) {
   const [v, setV] = useState(100);
@@ -191,6 +220,8 @@ export default function Calculator({ initialA, initialB, initialRims, catalog }:
         <b>{sizeName(sb)}: {signed(c.diffPct)}% по диаметру.</b> {v.text}.
       </p>
 
+      <Changes sa={sa} sb={sb} a={c.a} b={c.b} clearance={c.clearance} />
+
       <Speedometer a={c.a} b={c.b} />
 
       <section className={s.block}>
@@ -274,6 +305,7 @@ export default function Calculator({ initialA, initialB, initialRims, catalog }:
           ? <Link className="btn btn-primary" href="/shiny/">Каталог шин</Link>
           : <Link className="btn btn-primary" href={`/shiny/${sizeSlug(sb)}/`}>Показать шины {sizeName(sb)}</Link>}
         <Link className="btn btn-quiet" href="/shinomontazh/ceny/">Цены на шиномонтаж</Link>
+        <CopyLink />
       </div>
     </div>
   );

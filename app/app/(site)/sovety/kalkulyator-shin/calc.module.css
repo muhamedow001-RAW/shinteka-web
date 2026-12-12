@@ -133,3 +133,9 @@
   .config, .speed { padding: var(--s-4); }
   .alts th:nth-child(2), .alts td:nth-child(2) { display: none; }
 }
+
+/* «Что изменится» — вывод словами под вердиктом */
+.changes { margin: var(--s-5) 0 0; padding: var(--s-5); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+.changes ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-2) var(--s-5); padding-left: 1.1em; max-width: none; }
+.changes li { font: var(--t-body); }
+.changes .h { margin-bottom: var(--s-3); }

@@ -7,6 +7,11 @@ test("калькулятор: смена размера пересчитывае
   await expect(page.locator("h1")).toHaveText("Шинный калькулятор");
   await expect(page.getByText("+1,7% по диаметру")).toBeVisible();
   await expect(page.getByText("Допустимо: 1,5–3%")).toBeVisible();
+  // «Что изменится» — вывод словами (205/55 R16 → 215/55 R16: +5,5 мм по высоте, шире на 10 мм)
+  await expect(page.getByRole("heading", { name: "Что изменится" })).toBeVisible();
+  await expect(page.getByText("Машина станет выше на 5,5 мм.")).toBeVisible();
+  await expect(page.getByText("Шина шире на 10 мм")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Скопировать ссылку на сравнение" })).toBeVisible();
   await page.locator("#bd").selectOption("18");
   await expect(page.locator("[aria-live=polite]")).toContainText("Не рекомендуется");
   await expect(page).toHaveURL(/\?a=205-55-16&b=215-55-18$/);
