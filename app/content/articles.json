@@ -630,6 +630,10 @@
       {
         "href": "/tochki/",
         "label": "Адреса точек"
+      },
+      {
+        "href": "/voprosy/mozhno-li-ezdit-na-letney-rezine-zimoy/",
+        "label": "Можно ли ездить на летней резине зимой"
       }
     ],
     "status": "published",
@@ -643,8 +647,8 @@
     "author": "agent",
     "createdAt": "2026-12-02T09:00:00.000Z",
     "publishedAt": "2026-12-02T09:00:00.000Z",
-    "updatedAt": "2026-12-06T22:20:24.462Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-06.",
+    "updatedAt": "2026-12-14T09:22:53.779Z",
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
     "sources": [
       {
         "title": "ТР ТС 018/2011 «О безопасности колёсных транспортных средств», приложение 8, раздел 5 «Требования к шинам и колёсам»",
@@ -1114,6 +1118,10 @@
       {
         "href": "/tochki/",
         "label": "Адреса точек"
+      },
+      {
+        "href": "/voprosy/skolko-stoit-balansirovka-koles/",
+        "label": "Сколько стоит балансировка колёс"
       }
     ],
     "status": "published",
@@ -1127,8 +1135,8 @@
     "author": "agent",
     "createdAt": "2026-12-02T09:00:00.000Z",
     "publishedAt": "2026-12-02T09:00:00.000Z",
-    "updatedAt": "2026-12-06T22:20:24.462Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-06.",
+    "updatedAt": "2026-12-14T09:22:53.779Z",
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
     "sources": [],
     "shop": {
       "label": "Шины в наличии"
@@ -2479,6 +2487,10 @@
       {
         "href": "/sovety/markirovka-shin-i-god-vypuska/",
         "label": "Как прочитать маркировку шины и год выпуска (DOT)"
+      },
+      {
+        "href": "/voprosy/kak-uznat-razmer-shin-svoey-mashiny/",
+        "label": "Как узнать размер шин своей машины"
       }
     ],
     "section": "voprosy",
@@ -2596,8 +2608,8 @@
     "author": "agent",
     "createdAt": "2026-12-03T10:39:03.051Z",
     "publishedAt": "2026-12-03T16:21:26.060Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-07.",
-    "updatedAt": "2026-12-07T17:33:15.756Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "pervyy-gololed-spb",
@@ -4149,6 +4161,10 @@
       {
         "href": "/voprosy/nuzhna-li-balansirovka-pri-smene-sezona/",
         "label": "Нужна ли балансировка при сезонной замене колёс?"
+      },
+      {
+        "href": "/voprosy/skolko-stoit-shinomontazh-r17/",
+        "label": "Сколько стоит шиномонтаж R17"
       }
     ],
     "section": "voprosy",
@@ -4248,8 +4264,8 @@
     "author": "agent",
     "createdAt": "2026-12-03T22:02:58.646Z",
     "publishedAt": "2026-12-03T22:03:31.926Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-06.",
-    "updatedAt": "2026-12-06T23:29:26.210Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "zimniy-komplekt-na-diskah",
@@ -5618,6 +5634,10 @@
       {
         "href": "/tochki/",
         "label": "Точки на карте"
+      },
+      {
+        "href": "/voprosy/skolko-stoit-balansirovka-koles/",
+        "label": "Сколько стоит балансировка колёс"
       }
     ],
     "section": "blog",
@@ -5708,7 +5728,7 @@
     "createdAt": "2026-12-04T12:43:15.221Z",
     "publishedAt": "2026-12-04T12:43:40.972Z",
     "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
-    "updatedAt": "2026-12-14T09:16:09.669Z"
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "kak-sekonomit-na-shinah",
@@ -6378,6 +6398,10 @@
       {
         "href": "/shinomontazh/",
         "label": "Шиномонтаж: цены и адреса"
+      },
+      {
+        "href": "/voprosy/skolko-vesit-shina/",
+        "label": "Сколько весит шина и колесо в сборе"
       }
     ],
     "section": "voprosy",
@@ -6491,8 +6515,8 @@
     "author": "agent",
     "createdAt": "2026-12-04T16:08:31.286Z",
     "publishedAt": "2026-12-04T16:08:41.163Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-06.",
-    "updatedAt": "2026-12-06T23:29:07.992Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "chto-znachit-ms-i-snezhinka",
@@ -6601,6 +6625,10 @@
       {
         "href": "/voprosy/kogda-menyat-shiny-na-zimnie-spb/",
         "label": "Когда менять летние шины на зимние в Петербурге?"
+      },
+      {
+        "href": "/voprosy/kak-otlichit-zimnyuyu-rezinu-ot-letney/",
+        "label": "Как отличить зимнюю резину от летней"
       }
     ],
     "section": "voprosy",
@@ -6710,8 +6738,8 @@
     "author": "agent",
     "createdAt": "2026-12-04T16:13:57.530Z",
     "publishedAt": "2026-12-04T16:14:06.663Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-06.",
-    "updatedAt": "2026-12-06T23:43:37.001Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "litye-ili-shtampovannye-diski",
@@ -7130,6 +7158,10 @@
       {
         "href": "/shiny/",
         "label": "Каталог шин"
+      },
+      {
+        "href": "/voprosy/germetik-dlya-shin/",
+        "label": "Герметик для шин: поможет ли при проколе"
       }
     ],
     "section": "voprosy",
@@ -7239,8 +7271,8 @@
     "author": "agent",
     "createdAt": "2026-12-04T16:13:51.943Z",
     "publishedAt": "2026-12-04T16:14:06.653Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-06.",
-    "updatedAt": "2026-12-06T23:43:37.001Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "mozhno-li-postavit-shiny-drugogo-razmera",
@@ -8639,6 +8671,10 @@
       {
         "href": "/tochki/",
         "label": "Точки на карте"
+      },
+      {
+        "href": "/voprosy/skolko-stoit-balansirovka-koles/",
+        "label": "Сколько стоит балансировка колёс"
       }
     ],
     "section": "voprosy",
@@ -8738,8 +8774,8 @@
     "author": "agent",
     "createdAt": "2026-12-04T16:41:59.766Z",
     "publishedAt": "2026-12-04T16:42:23.754Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-08.",
-    "updatedAt": "2026-12-08T14:30:38.353Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "chto-takoe-runflat",
@@ -11850,6 +11886,10 @@
       {
         "href": "/tochki/",
         "label": "Адреса точек"
+      },
+      {
+        "href": "/voprosy/germetik-dlya-shin/",
+        "label": "Герметик для шин: поможет ли при проколе"
       }
     ],
     "section": "voprosy",
@@ -11955,7 +11995,8 @@
     "author": "agent",
     "createdAt": "2026-12-06T23:26:34.411Z",
     "publishedAt": "2026-12-06T23:27:19.232Z",
-    "reviewNote": "проверено: автопроверки, факт-чек, уникальность (выдача Яндекса по точным фразам)"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "skolko-kachat-kolesa",
@@ -12081,6 +12122,10 @@
       {
         "href": "/tochki/",
         "label": "Адреса точек"
+      },
+      {
+        "href": "/voprosy/kak-podkachat-koleso-na-zapravke/",
+        "label": "Как подкачать колесо на заправке"
       }
     ],
     "section": "voprosy",
@@ -12186,7 +12231,8 @@
     "author": "agent",
     "createdAt": "2026-12-06T23:45:38.857Z",
     "publishedAt": "2026-12-06T23:46:06.089Z",
-    "reviewNote": "проверено: автопроверки, факт-чек, уникальность (выдача Яндекса по точным фразам)"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
+    "updatedAt": "2026-12-14T09:22:53.779Z"
   },
   {
     "slug": "datchiki-davleniya-tpms",
