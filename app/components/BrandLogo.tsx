@@ -12,6 +12,7 @@ const LOGOS: Record<string, { w: number; h: number; onDark?: boolean; ext?: "png
   pirelli: { w: 92, h: 28, source: "https://www.pirelli.com/tyres/en-ww/car/homepage (SVG логотипа из шапки)" },
   // PNG маленький (184×17) — не растягиваем больше родного размера
   nexen: { w: 184, h: 17, ext: "png", source: "https://www.nexentire.com/ru/assets/images/common/logo_black.png" },
+  doublestar: { w: 287, h: 26, source: "https://doublestar.ru/ (SVG логотипа из шапки)" },
 };
 
 export const hasBrandLogo = (slug: string) => slug in LOGOS;
