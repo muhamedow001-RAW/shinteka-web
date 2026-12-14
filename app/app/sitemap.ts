@@ -10,8 +10,11 @@ import type { Season } from "@/lib/types";
 export const SITEMAP_IDS = ["pages", "landings", "tires"] as const;
 type Id = (typeof SITEMAP_IDS)[number];
 
-// точки и каталог меняются — пересобираем раз в час
-export const revalidate = 3600;
+// Каталог TS обновляется фоновым обменом каждые 15 мин, а revalidatePath из фонового цикла не работает (вне запроса).
+// Страницы /shiny/ динамические, поэтому и карта сайта строится на каждый запрос — иначе до часа в ней оставались
+// посадочные, которые уже стали noindex (меньше MIN_LANDING товаров), и не было свежих статей. Расчёт дешёвый, роботы
+// запрашивают карту редко.
+export const dynamic = "force-dynamic";
 
 export function generateSitemaps() {
   return SITEMAP_IDS.map((id) => ({ id }));

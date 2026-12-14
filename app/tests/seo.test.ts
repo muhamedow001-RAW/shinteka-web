@@ -8,6 +8,11 @@ describe("SEO-помощники", () => {
     expect(fitTitle("Зимние шины шипованные 205/55 R16 купить в СПб — от 6 270 ₽, 4 модели")).toEqual({ absolute: "Зимние шины шипованные 205/55 R16 купить в СПб — от 6 270 ₽, 4 модели" });
     const t = fitTitle("Зимние шины шипованные Yokohama R16 купить в СПб — от 9 170 ₽, 1 модель");
     expect(typeof t === "object" && t.absolute.length).toBeLessThanOrEqual(70);
+    // бренд + шипы + размер: без «, N моделей» всё ещё > 70 — убираем цену, «купить в СПб» остаётся
+    expect(fitTitle("Зимние шины шипованные Ikon Tyres 265/70 R17 купить в СПб — от 14 100 ₽, 1 модель")).toEqual({ absolute: "Зимние шины шипованные Ikon Tyres 265/70 R17 купить в СПб" });
+    const long = fitTitle("Очень длинный заголовок без запятых и тире который никак не помещается в семьдесят знаков никогда");
+    expect(typeof long === "object" && long.absolute.length).toBeLessThanOrEqual(70);
+    expect(typeof long === "object" && long.absolute.endsWith(" ")).toBe(false);
   });
   it("description ≤ 160 и не обрывается посередине слова", () => {
     const d = fitDesc("Слово ".repeat(60));

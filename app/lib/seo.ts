@@ -12,7 +12,11 @@ const SUFFIX = " | Шинтека";
 export function fitTitle(t: string): string | { absolute: string } {
   if (t.length + SUFFIX.length <= 70) return t;
   // всё равно длинно — отбрасываем хвост после последней запятой («…, 1 модель»)
-  const short = t.length > 70 && t.lastIndexOf(", ") > 40 ? t.slice(0, t.lastIndexOf(", ")) : t;
+  let short = t.length > 70 && t.lastIndexOf(", ") > 40 ? t.slice(0, t.lastIndexOf(", ")) : t;
+  // и всё ещё длинно (бренд + шипы + размер) — без части после « — » («— от 14 100 ₽»), «купить в СПб» остаётся
+  if (short.length > 70 && short.lastIndexOf(" — ") > 30) short = short.slice(0, short.lastIndexOf(" — "));
+  // крайний случай — по границе слова
+  if (short.length > 70) short = short.slice(0, 70).replace(/\s+\S*$/, "").replace(/[,;:—–-]\s*$/, "");
   return { absolute: short };
 }
 
