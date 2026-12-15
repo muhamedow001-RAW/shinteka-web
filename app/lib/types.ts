@@ -17,6 +17,8 @@ export interface Tire {
   season: Season;
   studded: boolean;
   runflat: boolean;
+  /** лёгкогрузовая шина (маркировка C в размере: 185/75 R16C) — из фида TS carType "C" */
+  lightTruck?: boolean;
   dotYear: number; // год производства из фида, если есть; на сайте НЕ показываем (данных по каждой шине нет, владелец 05.12)
   price: number; // ₽ за 1 шт
   euGrip: "A" | "B" | "C" | "D" | "E";

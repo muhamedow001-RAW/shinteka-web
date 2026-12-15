@@ -97,7 +97,7 @@ export async function createOrder(input: unknown): Promise<FormState> {
     const avail = t.stock.reduce((a, s) => a + s.qty, 0);
     if (l.qty > avail) return { ok: false, message: `${t.brand} ${t.model}: доступно только ${avail} шт` };
     lines.push({ tireId: t.id, qty: l.qty, price: t.price });
-    if (o.withMounting) mountingPrice += l.qty * mountForWheel(prices, service, tireKind(t), t.diameter);
+    if (o.withMounting) mountingPrice += l.qty * mountForWheel(prices, service, tireKind(t), t.diameter, t.lightTruck);
   }
   let delivery: Order["delivery"];
   if (o.delivery) {

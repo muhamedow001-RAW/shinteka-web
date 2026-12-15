@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshStore } from "./helpers";
-import { pointIdMap, prettyCountry, sitePointToTs } from "@/lib/sync/map";
+import { mapOffer, pointIdMap, prettyCountry, sitePointToTs } from "@/lib/sync/map";
 import type { TsPoint, TsTire } from "@/lib/tires-sync/types";
 
 const pt = (id: number, name: string, slug = ""): TsPoint =>
@@ -28,6 +28,14 @@ describe("точки TS ↔ точки сайта", () => {
   it("обратно: точка сайта → id TS (для заказа)", () => {
     expect(sitePointToTs([pt(1, "Юнона"), pt(3, "Янино")], "yanino", site)).toBe(3);
     expect(sitePointToTs([pt(1, "Юнона")], "rustaveli", site)).toBeUndefined();
+  });
+});
+
+describe("лёгкогрузовые шины (C) из фида", () => {
+  it("carType C → lightTruck, легковая — без признака, LT не продаём", () => {
+    expect(mapOffer(tire("1", { carType: "C" }), { 3: "yanino" }, "2026-12-15")?.lightTruck).toBe(true);
+    expect(mapOffer(tire("2"), { 3: "yanino" }, "2026-12-15")).not.toHaveProperty("lightTruck");
+    expect(mapOffer(tire("3", { carType: "LT" }), { 3: "yanino" }, "2026-12-15")).toBeNull();
   });
 });
 

@@ -82,6 +82,7 @@ export function mapOffer(t: TsTire, points: Record<number, string>, today: strin
     season,
     studded: t.studded,
     runflat: t.runflat,
+    ...(t.carType === "C" ? { lightTruck: true } : {}),
     dotYear: t.dotYear ?? 0,
     price: t.offer.price,
     euGrip: undefined as unknown as Tire["euGrip"],

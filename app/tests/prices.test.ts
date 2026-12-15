@@ -16,6 +16,17 @@ describe("прайс шиномонтажа", () => {
     expect(setFull(P, "lp", 21)).toBe(7000);
     expect(setFull(P, "car", 13)).toBe(2800);
   });
+  it("лёгкогрузовые (C) — колонка «Кат. C» легковой таблицы, не по диаметру", () => {
+    expect(tireKind({ profile: 40, runflat: false, lightTruck: true })).toBe("car");
+    expect(wheelFull(P, "car", 16, true)).toBe(P.mount[0].total1[9]);
+    expect(wheelFull(P, "car", 16, true)).not.toBe(wheelFull(P, "car", 16));
+    expect(setFull(P, "car", 16, true)).toBe(P.mount[0].total1[9] * 4);
+    const t = P.mount[0];
+    expect(mountForWheel(P, "assemble", "car", 15, true)).toBe(["demount", "mount", "balance"].reduce((a, id) => a + t.rows.find((r) => r.id === id)!.cells[9], 0));
+    // нет колонки «Кат. C» — по диаметру, а не 0
+    const noC = { ...P, mount: P.mount.map((m) => ({ ...m, cols: m.cols.slice(0, 9) })) };
+    expect(wheelFull(noC, "car", 16, true)).toBe(900);
+  });
   it("сборка колеса = демонтаж + монтаж + балансировка", () => {
     expect(wheelAssemble(P, "car", 16)).toBe(200 + 200 + 200);
     expect(mountForWheel(P, "assemble", "lp", 18)).toBe(300 + 300 + 300);

@@ -119,6 +119,8 @@ export interface Filter {
 }
 
 export const sizeLabel = (t: { width: number; profile: number; diameter: number }) => `${t.width}/${t.profile} R${t.diameter}`;
+/** Размер с буквой C у лёгкогрузовых — как на боковине (185/75 R16C) */
+export const sizeFull = (t: { width: number; profile: number; diameter: number; lightTruck?: boolean }) => sizeLabel(t) + (t.lightTruck ? "C" : "");
 export const sizeSlug = (w: number, p: number, d: number) => `${w}-${p}-r${d}`;
 
 export function parseSegments(segs: string[]): Filter | null {
@@ -203,6 +205,9 @@ export const pointQty = (t: Tire) => t.stock.filter((s) => s.pointId !== "suppli
 
 /** Шина для кроссоверов и внедорожников — производитель сам пометил модель «SUV» или «4x4» (Ikon Autograph Ice 9 SUV). Без догадок по размеру. */
 export const isSuv = (t: Pick<Tire, "model">) => /(^|[^a-z0-9])(suv|4x4)([^a-z0-9]|$)/i.test(t.model);
+
+/** Лёгкогрузовая шина (C) — для микроавтобусов, фургонов, малотоннажных грузовиков; по маркировке из фида TS */
+export const isLightTruck = (t: Pick<Tire, "lightTruck">) => t.lightTruck === true;
 
 /** Посадочная индексируется, только если в ней ≥3 товаров (research.md) */
 export const MIN_LANDING = 3;

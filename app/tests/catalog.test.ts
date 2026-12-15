@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  brandsInStock, catalog, isSuv, MIN_LANDING, applyFilter, filterPath, filterTitle, parseSegments, rub,
+  brandsInStock, catalog, isLightTruck, isSuv, sizeFull, MIN_LANDING, applyFilter, filterPath, filterTitle, parseSegments, rub,
 } from "@/lib/catalog";
 
 describe("parseSegments", () => {
@@ -116,6 +116,17 @@ describe("константы и форматирование", () => {
     expect(new Set(catalog().map((t) => t.id)).size).toBe(catalog().length);
     expect(new Set(catalog().map((t) => t.slug)).size).toBe(catalog().length);
     expect(catalog().every((t) => t.price > 0 && t.stock.length > 0)).toBe(true);
+  });
+});
+
+describe("лёгкогрузовые (C): признак и размер с буквой C", () => {
+  it("isLightTruck только по признаку из фида", () => {
+    expect(isLightTruck({ lightTruck: true })).toBe(true);
+    expect(isLightTruck({})).toBe(false);
+  });
+  it("sizeFull: 185/75 R16C у лёгкогрузовой, без C у легковой", () => {
+    expect(sizeFull({ width: 185, profile: 75, diameter: 16, lightTruck: true })).toBe("185/75 R16C");
+    expect(sizeFull({ width: 205, profile: 55, diameter: 16 })).toBe("205/55 R16");
   });
 });
 

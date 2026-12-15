@@ -119,24 +119,34 @@ export function colIndex(d: number): number {
 }
 
 /** Низкий профиль (40 и ниже) и RunFlat — по второй таблице */
-export const tireKind = (t: { profile: number; runflat: boolean }): MountKind => (t.profile <= 40 || t.runflat ? "lp" : "car");
+/** Лёгкогрузовые (C) — колонка «Кат. C» легковой таблицы, поэтому всегда "car" */
+export const tireKind = (t: { profile: number; runflat: boolean; lightTruck?: boolean }): MountKind => (t.lightTruck ? "car" : t.profile <= 40 || t.runflat ? "lp" : "car");
 
 const table = (p: Prices, kind: MountKind) => p.mount.find((m) => m.kind === kind) ?? p.mount[0];
 
+/** Колонка прайса: лёгкогрузовая шина — «Кат. C» (если колонка есть в таблице), иначе по диаметру */
+const col = (t: { cols: string[] }, d: number, lightTruck = false) => {
+  const c = lightTruck ? t.cols.findIndex((x) => /кат\.?\s*[cс]$/i.test(x.trim())) : -1;
+  return c >= 0 ? c : colIndex(d);
+};
+
 /** Полный шиномонтаж 1 колеса (снятие-установка, перебортовка, балансировка, мойка) — «Итого за 1 колесо» из прайса */
-export const wheelFull = (p: Prices, kind: MountKind, d: number) => table(p, kind).total1[colIndex(d)] ?? 0;
+export const wheelFull = (p: Prices, kind: MountKind, d: number, lightTruck = false) => {
+  const t = table(p, kind);
+  return t.total1[col(t, d, lightTruck)] ?? 0;
+};
 
 /** Сборка колеса: шина на диск без снятия с машины — демонтаж + монтаж + балансировка */
-export function wheelAssemble(p: Prices, kind: MountKind, d: number): number {
-  const t = table(p, kind), i = colIndex(d);
+export function wheelAssemble(p: Prices, kind: MountKind, d: number, lightTruck = false): number {
+  const t = table(p, kind), i = col(t, d, lightTruck);
   return (["demount", "mount", "balance"] as const).reduce((a, id) => a + (t.rows.find((r) => r.id === id)?.cells[i] ?? 0), 0);
 }
 
 export type OrderMount = "replace" | "assemble";
-export const mountForWheel = (p: Prices, svc: OrderMount, kind: MountKind, d: number) => (svc === "replace" ? wheelFull(p, kind, d) : wheelAssemble(p, kind, d));
+export const mountForWheel = (p: Prices, svc: OrderMount, kind: MountKind, d: number, lightTruck = false) => (svc === "replace" ? wheelFull(p, kind, d, lightTruck) : wheelAssemble(p, kind, d, lightTruck));
 
 /** Цена комплекта (4 колеса) — для таблиц и подписей */
-export const setFull = (p: Prices, kind: MountKind, d: number) => wheelFull(p, kind, d) * 4;
+export const setFull = (p: Prices, kind: MountKind, d: number, lightTruck = false) => wheelFull(p, kind, d, lightTruck) * 4;
 
 /** Строки прайса, где «Итого» не равно сумме операций — показать владельцу */
 export function totalsMismatch(p: Prices): string[] {

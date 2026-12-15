@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Tire } from "@/lib/types";
-import { SEASON_NAME, pointQty, rub, sizeLabel, totalQty } from "@/lib/catalog";
+import { SEASON_NAME, pointQty, rub, sizeFull, totalQty } from "@/lib/catalog";
 import { SUPPLIER_DAYS, stockWords } from "@/lib/stock";
 import { AddToCart } from "./cart";
 import TireImage from "./TireImage";
@@ -37,12 +37,13 @@ export default function TireCard({ t, names }: { t: Tire; names?: Record<string,
         <TireImage seed={t.id} season={t.season} src={t.image} alt={`${t.brand} ${t.model}`} />
         <span className="small muted">{t.brand}</span>
         <h2 className="tc-title">{t.model}</h2>
-        <span className="tc-size num">{sizeLabel(t)} {t.loadIndex}{t.speedIndex}</span>
+        <span className="tc-size num">{sizeFull(t)} {t.loadIndex}{t.speedIndex}</span>
       </Link>
       <div className="row" style={{ gap: 6 }}>
         <SeasonBadge t={t} />
         {t.studded && <span className="badge b-all">Шипы</span>}
         {t.season === "winter" && !t.studded && <span className="badge b-all">Липучка</span>}
+        {t.lightTruck && <span className="badge b-all">Лёгкогрузовая</span>}
       </div>
       {t.euGrip && t.euNoise ? <div className="small muted">Сцепление {t.euGrip} · Шум {t.euNoise} дБ</div> : null}
       <div>

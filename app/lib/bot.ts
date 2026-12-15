@@ -106,7 +106,7 @@ function sizeReply(s: string, size: NonNullable<ReturnType<typeof parseSize>>, d
   const lines = top.map((t) => {
     const here = pointQty(t);
     const where = here > 0 ? `на точках ${here >= 4 ? "есть комплект" : `${here} шт`}` : "со склада — 1–2 дня";
-    return `• ${t.brand} ${t.model} ${t.loadIndex}${t.speedIndex}${t.studded ? ", шипы" : ""} — ${rub(t.price)}/шт, комплект ${rub(t.price * 4)}; ${where}`;
+    return `• ${t.brand} ${t.model} ${t.loadIndex}${t.speedIndex}${t.lightTruck ? ", лёгкогрузовая (C)" : ""}${t.studded ? ", шипы" : ""} — ${rub(t.price)}/шт, комплект ${rub(t.price * 4)}; ${where}`;
   });
   const mount = setFull(d.prices, "car", size.diameter!);
   const fromStock = top.some((t) => pointQty(t) === 0) ? "\nСо склада готовим к выдаче 1–2 дня и бесплатно привозим на выбранную точку; когда будет готово — сообщим." : "";
