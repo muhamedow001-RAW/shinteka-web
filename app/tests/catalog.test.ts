@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  brandsInStock, catalog, MIN_LANDING, applyFilter, filterPath, filterTitle, parseSegments, rub,
+  brandsInStock, catalog, isSuv, MIN_LANDING, applyFilter, filterPath, filterTitle, parseSegments, rub,
 } from "@/lib/catalog";
 
 describe("parseSegments", () => {
@@ -116,5 +116,19 @@ describe("константы и форматирование", () => {
     expect(new Set(catalog().map((t) => t.id)).size).toBe(catalog().length);
     expect(new Set(catalog().map((t) => t.slug)).size).toBe(catalog().length);
     expect(catalog().every((t) => t.price > 0 && t.stock.length > 0)).toBe(true);
+  });
+});
+
+describe("isSuv — шины для кроссоверов по маркировке производителя", () => {
+  it("SUV и 4x4 в названии модели — да", () => {
+    expect(isSuv({ model: "Ikon Autograph Ice 9 SUV" })).toBe(true);
+    expect(isSuv({ model: "NORD FROST 200 ID FR SUV" })).toBe(true);
+    expect(isSuv({ model: "SUV Ice" })).toBe(true);
+    expect(isSuv({ model: "Wintercraft 4x4" })).toBe(true);
+  });
+  it("без маркировки и внутри слова — нет (не гадаем по размеру)", () => {
+    expect(isSuv({ model: "Nordman 8" })).toBe(false);
+    expect(isSuv({ model: "Suvorov 1" })).toBe(false);
+    expect(isSuv({ model: "X4x45" })).toBe(false);
   });
 });

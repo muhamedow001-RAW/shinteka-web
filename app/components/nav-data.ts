@@ -1,4 +1,4 @@
-import { brandsInStock, catalog, SEASON_NAME, applyFilter, filterPath, sizeLabel, sizeSlug, type Filter } from "@/lib/catalog";
+import { brandsInStock, catalog, isSuv, MIN_LANDING, SEASON_NAME, applyFilter, filterPath, sizeLabel, sizeSlug, type Filter } from "@/lib/catalog";
 import type { MenuData } from "./CatalogMenu";
 
 const count = (f: Filter) => applyFilter(f).length;
@@ -28,6 +28,7 @@ export function menuData(): MenuData {
     brands: brandCount.slice(0, 12).map((b) => ({ href: filterPath({ brand: b.slug }), label: b.name, count: b.n })),
     extra: [
       { href: "/shiny/", label: "Все шины" },
+      ...(catalog().filter(isSuv).length >= MIN_LANDING ? [{ href: "/shiny/dlya-krossoverov/", label: "Для кроссоверов и внедорожников" }] : []),
       { href: "/shiny-s-ustanovkoy/", label: "Шины с установкой" },
       { href: "/sovety/kalkulyator-shin/", label: "Шинный калькулятор" },
       { href: "/shinomontazh/ceny/", label: "Цены на шиномонтаж" },

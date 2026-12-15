@@ -1,6 +1,6 @@
 import { SEED_BRANDS, canonicalBrandSlug } from "@/lib/brands-seed";
 import type { MetadataRoute } from "next";
-import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { SECTIONS, articlePath, listPublished } from "@/lib/content";
@@ -41,6 +41,7 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
     { url: abs("/shinomontazh/"), changeFrequency: "weekly", priority: 0.8 },
     { url: abs("/shinomontazh/ceny/"), changeFrequency: "monthly", priority: 0.7 },
     { url: abs("/shiny-s-ustanovkoy/"), changeFrequency: "weekly", priority: 0.8 },
+    ...(catalog().filter(isSuv).length >= MIN_LANDING ? [{ url: abs("/shiny/dlya-krossoverov/"), changeFrequency: "daily" as const, priority: 0.8 }] : []),
     ...points.map((p) => ({ url: abs(`/shinomontazh/${p.slug}/`), changeFrequency: "weekly" as const, priority: 0.7 })),
     { url: abs("/tochki/"), changeFrequency: "weekly", priority: 0.6 },
     { url: abs("/brendy/"), changeFrequency: "weekly", priority: 0.6 },

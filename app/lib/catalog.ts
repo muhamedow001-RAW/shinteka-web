@@ -201,6 +201,9 @@ export const getTireById = (id: string) => derived().byId.get(id);
 export const totalQty = (t: Tire) => t.stock.reduce((a, s) => a + s.qty, 0);
 export const pointQty = (t: Tire) => t.stock.filter((s) => s.pointId !== "supplier").reduce((a, s) => a + s.qty, 0);
 
+/** Шина для кроссоверов и внедорожников — производитель сам пометил модель «SUV» или «4x4» (Ikon Autograph Ice 9 SUV). Без догадок по размеру. */
+export const isSuv = (t: Pick<Tire, "model">) => /(^|[^a-z0-9])(suv|4x4)([^a-z0-9]|$)/i.test(t.model);
+
 /** Посадочная индексируется, только если в ней ≥3 товаров (research.md) */
 export const MIN_LANDING = 3;
 
