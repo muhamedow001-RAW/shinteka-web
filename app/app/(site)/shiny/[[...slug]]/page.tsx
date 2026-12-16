@@ -51,10 +51,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       robots: bt?.about && !(sp.sort || sp.tochka || sp.komplekt) ? undefined : { index: false, follow: true },
     };
   }
+  // корневая страница бренда в наличии: короткая характеристика бренда первой в описании — в ней прежние имена
+  // (Ikon — «бывший Nokian Tyres»), по которым ищут (владелец 16.12)
+  const brandRoot = f.brand && !f.season && !f.width && !f.diameter && f.studded === undefined;
+  const tagline = brandRoot && items.length ? (await getBrandTexts())[brandKey(f.brand!, await getBrandTexts())]?.tagline : "";
   return {
     title: fitTitle(`${title} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : " с установкой"}`),
     description: fitDesc(
-      items.length
+      tagline
+        ? `${title}: ${tagline} В наличии ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}${min ? ` от ${rub(min)}` : ""}, монтаж в день покупки, оплата при получении.`
+        : items.length
         ? `${title}${sizeAlt} в Санкт-Петербурге: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`
         : `${title}${sizeAlt} в Санкт-Петербурге: ассортимент обновляется каждую неделю. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
     ),
