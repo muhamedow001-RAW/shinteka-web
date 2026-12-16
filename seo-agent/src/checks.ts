@@ -153,7 +153,10 @@ export function runChecks(a: AgentDraft, ctx: CheckContext): Check[] {
   const catalogBrands = new Set([...brandsInStock(), ...allBrands()].map((b) => b.name.toLowerCase()));
   // «Ikon» в тексте = «Ikon Tyres» в каталоге: название из списка совпадает с началом названия бренда сайта целым словом
   const inCatalog = (b: string) => [...catalogBrands].some((n) => n === b.toLowerCase() || n.startsWith(b.toLowerCase() + " "));
-  const foreignBrands = KNOWN_BRANDS.filter((b) => new RegExp(`(^|[^\\p{L}])${b}([^\\p{L}]|$)`, "iu").test(all) && !inCatalog(b));
+  // Прежние имена и владельцы наших брендов — по ним ищут (владелец 16.12): Ikon = бывший Nokian Tyres (Hakkapeliitta → Autograph),
+  // Gislaved и Torero — бывшие Continental и Matador. Упоминать можно в контексте истории; обещать наличие — нет (проверка текстов ниже).
+  const HISTORY_BRANDS = ["nokian", "continental", "matador"];
+  const foreignBrands = KNOWN_BRANDS.filter((b) => new RegExp(`(^|[^\\p{L}])${b}([^\\p{L}]|$)`, "iu").test(all) && !inCatalog(b) && !HISTORY_BRANDS.includes(b.toLowerCase()));
   const sizeRe = /(\d{3})\s?\/\s?(\d{2})\s?R\s?(\d{2})/giu;
   const unknownSizes = Array.from(all.matchAll(sizeRe))
     .filter((m) => !sizesList().some((s) => s.width === +m[1] && s.profile === +m[2] && s.diameter === +m[3]))

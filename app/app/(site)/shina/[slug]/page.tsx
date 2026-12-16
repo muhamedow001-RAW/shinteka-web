@@ -101,7 +101,8 @@ export default async function TirePage({ params }: Props) {
               <tr><th>Индекс скорости</th><td>{speedText(t.speedIndex)}</td></tr>
               <tr><th>Сезон</th><td>{SEASON_NAME[t.season].many}{t.season === "winter" ? (t.studded ? ", шипованные" : ", нешипованные") : ""}</td></tr>
               {t.euGrip && t.euNoise ? <tr><th>Евроэтикетка</th><td>Сцепление на мокрой дороге {t.euGrip}, шум {t.euNoise} дБ</td></tr> : null}
-              {t.country ? <tr><th>Страна производства</th><td>{t.country}</td></tr> : null}
+              {/* в фиде TS — страна бренда, не завода (Pirelli → «Италия», а продаём российского производства); страна производства — на боковине */}
+              {t.country ? <tr><th>Страна бренда</th><td>{t.country}</td></tr> : null}
               {t.lightTruck ? <tr><th>Тип</th><td>Лёгкогрузовая (C) — для микроавтобусов, фургонов, малотоннажных грузовиков</td></tr> : null}
               <tr><th>RunFlat</th><td>{t.runflat ? "Да" : "Нет"}</td></tr>
             </tbody>

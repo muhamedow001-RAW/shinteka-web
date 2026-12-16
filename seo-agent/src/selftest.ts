@@ -75,6 +75,10 @@ ok("«Ikon» в тексте — это «Ikon Tyres» из списка бре�
   const d = { ...good, blocks: [...good.blocks, { type: "p" as const, text: "Например, шины Ikon с шипами." }] };
   assert.ok(!failed(d).includes("Факты по каталогу (бренды и размеры есть у нас)"));
 });
+ok("прежние имена брендов (Nokian, Continental) в контексте истории — не «чужой бренд»", () => {
+  const d = { ...good, blocks: [...good.blocks, { type: "p" as const, text: "Бывший завод Nokian Tyres теперь выпускает Ikon; завод Continental в Калуге делает Gislaved." }] };
+  assert.ok(!failed(d).includes("Факты по каталогу (бренды и размеры есть у нас)"));
+});
 ok("мёртвая ссылка ловится", () => {
   const d = { ...good, relatedLinks: [...good.relatedLinks, { href: "/shiny/nokian/", label: "Nokian" }] };
   assert.ok(failed(d).some((x) => x.startsWith("Ссылки живые")));

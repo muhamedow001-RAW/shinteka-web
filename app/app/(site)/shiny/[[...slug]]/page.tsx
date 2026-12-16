@@ -200,7 +200,7 @@ export default async function Listing(props: Props) {
             <dl>
               <div><dt>Моделей</dt><dd className="num">{bs.models.length}</dd></div>
               <div><dt>Цены за шт.</dt><dd className="num">{rub(bs.min)} – {rub(bs.max)}</dd></div>
-              {bs.countries.length > 0 && <div><dt>Производство</dt><dd>{bs.countries.join(", ")}</dd></div>}
+              {bs.countries.length > 0 && <div><dt>Страна бренда</dt><dd>{bs.countries.join(", ")}</dd></div>}
               <div><dt>Сезоны</dt><dd>{[bs.seasons.winter && `зимние ${bs.seasons.winter}`, bs.seasons.summer && `летние ${bs.seasons.summer}`, bs.seasons.allseason && `всесезонные ${bs.seasons.allseason}`].filter(Boolean).join(" · ")}</dd></div>
             </dl>
           </div>
@@ -333,7 +333,7 @@ export default async function Listing(props: Props) {
           </section>
           <section className="section-tight prose">
             <h2>Вопросы о шинах {bs.name}</h2>
-            {bs.countries.length > 0 && <details className="faq"><summary>Где производят шины {bs.name}, которые вы продаёте?</summary><p>Страна производства указана в карточке каждой шины. Сейчас в наличии шины {bs.name} производства: {bs.countries.join(", ")}.</p></details>}
+            {bs.countries.length > 0 && <details className="faq"><summary>Где производят шины {bs.name}, которые вы продаёте?</summary><p>Страна бренда {bs.name} — {bs.countries.join(", ")}. Страна, где выпущена конкретная шина, может от неё отличаться: она указана на боковине шины рядом с надписью Made in.</p></details>}
             <details className="faq"><summary>Сколько стоит купить {bs.name} с установкой?</summary><p>Шины — от {rub(bs.min)} за штуку. Монтаж комплекта считается по диаметру — <Link href="/shinomontazh/ceny/">цены на шиномонтаж</Link>; итог «шины + монтаж» видно в корзине до заказа.</p></details>
             <details className="faq"><summary>Какого года будут шины {bs.name}?</summary><p>{FRESH_TEXT}</p></details>
             <details className="faq"><summary>Как выбрать модель {bs.name}?</summary><p>Выберите сезон вкладками выше и размер в поиске — останутся только подходящие шины {bs.name}.</p></details>
