@@ -71,6 +71,10 @@ ok("бренд и размер не из каталога ловятся", () =>
   const d = { ...good, blocks: [...good.blocks, { type: "p" as const, text: "Например, Michelin X-Ice в размере 255/40 R19." }] };
   assert.ok(failed(d).includes("Факты по каталогу (бренды и размеры есть у нас)"));
 });
+ok("«Ikon» в тексте — это «Ikon Tyres» из списка брендов сайта, не чужой бренд", () => {
+  const d = { ...good, blocks: [...good.blocks, { type: "p" as const, text: "Например, шины Ikon с шипами." }] };
+  assert.ok(!failed(d).includes("Факты по каталогу (бренды и размеры есть у нас)"));
+});
 ok("мёртвая ссылка ловится", () => {
   const d = { ...good, relatedLinks: [...good.relatedLinks, { href: "/shiny/nokian/", label: "Nokian" }] };
   assert.ok(failed(d).some((x) => x.startsWith("Ссылки живые")));

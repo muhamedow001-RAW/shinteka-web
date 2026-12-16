@@ -151,7 +151,9 @@ export function runChecks(a: AgentDraft, ctx: CheckContext): Check[] {
 
   // бренды в наличии + постоянный список брендов сайта (у каждого своя страница, решение 05.12): упоминать можно
   const catalogBrands = new Set([...brandsInStock(), ...allBrands()].map((b) => b.name.toLowerCase()));
-  const foreignBrands = KNOWN_BRANDS.filter((b) => new RegExp(`(^|[^\\p{L}])${b}([^\\p{L}]|$)`, "iu").test(all) && !catalogBrands.has(b.toLowerCase()));
+  // «Ikon» в тексте = «Ikon Tyres» в каталоге: название из списка совпадает с началом названия бренда сайта целым словом
+  const inCatalog = (b: string) => [...catalogBrands].some((n) => n === b.toLowerCase() || n.startsWith(b.toLowerCase() + " "));
+  const foreignBrands = KNOWN_BRANDS.filter((b) => new RegExp(`(^|[^\\p{L}])${b}([^\\p{L}]|$)`, "iu").test(all) && !inCatalog(b));
   const sizeRe = /(\d{3})\s?\/\s?(\d{2})\s?R\s?(\d{2})/giu;
   const unknownSizes = Array.from(all.matchAll(sizeRe))
     .filter((m) => !sizesList().some((s) => s.width === +m[1] && s.profile === +m[2] && s.diameter === +m[3]))
