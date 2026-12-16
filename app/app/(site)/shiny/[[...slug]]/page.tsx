@@ -7,7 +7,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, filterTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, isLightTruck, listingTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
 import { getActivePoints, getBrandTexts } from "@/lib/store";
@@ -37,7 +37,7 @@ async function resolve(props: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
-  const title = filterTitle(f);
+  const title = listingTitle(f, items);
   const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
   const sizeAlt = f.width ? ` (${f.width} ${f.profile} ${f.diameter})` : "";
   // бренд без наличия: страница с описанием (индексируем, если описание есть)
@@ -83,7 +83,9 @@ function sortItems(items: Tire[], sort?: string, month = 0) {
   const s = [...items];
   if (!sort) {
     const rank = (t: Tire) => (t.season === "allseason" ? 1 : (t.season === "winter") === winterFirst(month) ? 0 : 2);
-    return s.sort((a, b) => rank(a) - rank(b) || a.price - b.price);
+    // в одном размере легковые — раньше лёгкогрузовых (C): их ищут реже и ставят на другие машины
+    const c = (t: Tire) => (isLightTruck(t) ? 1 : 0);
+    return s.sort((a, b) => rank(a) - rank(b) || c(a) - c(b) || a.price - b.price);
   }
   if (sort === "price-desc") return s.sort((a, b) => b.price - a.price);
   return s.sort((a, b) => a.price - b.price);
@@ -159,7 +161,10 @@ export default async function Listing(props: Props) {
     const s = q.toString();
     return s ? `${canonical}?${s}` : canonical;
   };
-  const title = filterTitle(f);
+  const title = listingTitle(f, items);
+  // размер, где есть и легковые, и лёгкогрузовые (C), — подсказка, чтобы не перепутать
+  const nC = items.filter(isLightTruck).length;
+  const mixedC = f.width && nC > 0 && nC < items.length ? nC : 0;
   const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
   const crumbs: { name: string; href?: string }[] = [{ name: "Шины", href: "/shiny/" }];
   if (f.season) crumbs.push({ name: SEASON_NAME[f.season].many, href: filterPath({ season: f.season }) });
@@ -204,6 +209,7 @@ export default async function Listing(props: Props) {
         <section className="section-tight">
           <h1>{title} в Санкт-Петербурге</h1>
           <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : isSeasonRoot(f) ? `${SEASON_NAME[f.season!].many} шины сейчас не в сезоне — ассортимент обновляется каждую неделю, нужный размер подскажем по телефону или по заявке «Перезвоните мне». ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
+          {mixedC > 0 && <p className="small muted">Из них {mixedC} {plural(mixedC, "позиция", "позиции", "позиций")} — <Link href="/shiny/legkogruzovye/">лёгкогрузовые шины C</Link> для микроавтобусов и фургонов, в карточках отмечены значком «Лёгкогрузовая».</p>}
         </section>
       )}
       {quick.length > 0 && (

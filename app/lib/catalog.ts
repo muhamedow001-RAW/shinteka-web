@@ -172,6 +172,12 @@ export function filterTitle(f: Filter): string {
   return `${season}${studs}${brand}${size}`;
 }
 
+/** Заголовок листинга: размер, где в наличии только лёгкогрузовые, пишем как на боковине — «R16C» */
+export function listingTitle(f: Filter, items: Pick<Tire, "lightTruck">[]): string {
+  const t = filterTitle(f);
+  return f.width && items.length > 0 && items.every(isLightTruck) ? t + "C" : t;
+}
+
 // Производные списки пересчитываются, только когда сменился сам каталог
 type Derived = { brands: { slug: string; name: string }[]; all: { slug: string; name: string }[]; sizes: { slug: string; width: number; profile: number; diameter: number }[]; bySlug: Map<string, Tire>; byId: Map<string, Tire> };
 let memo: { list: Tire[]; d: Derived } | null = null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  brandsInStock, catalog, isLightTruck, isSuv, sizeFull, MIN_LANDING, applyFilter, filterPath, filterTitle, parseSegments, rub,
+  brandsInStock, catalog, isLightTruck, isSuv, sizeFull, MIN_LANDING, applyFilter, filterPath, filterTitle, listingTitle, parseSegments, rub,
 } from "@/lib/catalog";
 
 describe("parseSegments", () => {
@@ -141,5 +141,19 @@ describe("isSuv — шины для кроссоверов по маркиров
     expect(isSuv({ model: "Nordman 8" })).toBe(false);
     expect(isSuv({ model: "Suvorov 1" })).toBe(false);
     expect(isSuv({ model: "X4x45" })).toBe(false);
+  });
+});
+
+describe("listingTitle", () => {
+  const f = { width: 205, profile: 75, diameter: 16 };
+  it("в размере только лёгкогрузовые — «R16C», как на боковине", () => {
+    expect(listingTitle(f, [{ lightTruck: true }, { lightTruck: true }])).toBe("Шины 205/75 R16C");
+  });
+  it("смешанный размер и пустой — без C", () => {
+    expect(listingTitle(f, [{ lightTruck: true }, {}])).toBe("Шины 205/75 R16");
+    expect(listingTitle(f, [])).toBe("Шины 205/75 R16");
+  });
+  it("без размера (диаметр) — без C", () => {
+    expect(listingTitle({ diameter: 16 }, [{ lightTruck: true }])).toBe("Шины R16");
   });
 });
