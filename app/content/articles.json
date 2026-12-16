@@ -21345,7 +21345,7 @@
       "label": "Зимние шины в наличии",
       "season": "winter"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -21425,8 +21425,8 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-15T04:14:16.599Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-16T13:56:46.003Z",
+    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек, прайс, расчёты, решения владельца"
   },
   {
     "slug": "skolko-stoit-shinomontazh-r15",
@@ -21585,7 +21585,7 @@
     "shop": {
       "label": "Шины R15 в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -21675,8 +21675,8 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-15T04:14:24.348Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-16T13:56:46.028Z",
+    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек, прайс, расчёты, решения владельца"
   },
   {
     "slug": "chto-takoe-profil-shiny",
@@ -21885,7 +21885,7 @@
     "shop": {
       "label": "Шины в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -21975,8 +21975,8 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-16T04:14:02.365Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-16T13:56:46.049Z",
+    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек, прайс, расчёты, решения владельца"
   },
   {
     "slug": "uhod-za-shinami-chernitel",
@@ -22205,7 +22205,7 @@
     "shop": {
       "label": "Шины в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -22285,7 +22285,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-16T04:14:09.090Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-16T13:56:46.071Z",
+    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек, прайс, расчёты, решения владельца"
   }
 ]
