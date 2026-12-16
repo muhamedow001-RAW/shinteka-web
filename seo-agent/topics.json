@@ -2005,6 +2005,58 @@
         "Ikon — это Nokian?",
         "Ikon Tyres — что за бренд?"
       ]
+    },
+    {
+      "slug": "kak-teper-nazyvayutsya-shiny-nokian",
+      "keyword": "нокиан теперь называется",
+      "title": "Как теперь называются шины Nokian в России",
+      "angle": "Nokian Tyres → Ikon Tyres, Hakkapeliitta/Hakka → Autograph, Nordman → Character; завод во Всеволожске, «Татнефть»; источники с авторами",
+      "priority": 1,
+      "links": [
+        "/shiny/ikon/",
+        "/brendy/"
+      ],
+      "section": "blog",
+      "category": "shiny",
+      "demand": {
+        "ru": 1340,
+        "peak": [
+          10,
+          11
+        ],
+        "checked": "2026-12-16"
+      },
+      "questions": [
+        "Как теперь называется Нокиан в России?",
+        "Хакапелита как теперь называется?",
+        "Nordman как теперь называется?"
+      ]
+    },
+    {
+      "slug": "pirelli-kto-proizvoditel",
+      "keyword": "пирелли кто производитель",
+      "title": "Pirelli — кто производитель и где делают шины для России?",
+      "angle": "итальянский бренд; где выпускают шины Pirelli для российского рынка (заводы в России — только по источникам autonews/kolesa/zr), Formula — бюджетный бренд группы; страна бренда ≠ страна производства, смотреть Made in на боковине; без оценок",
+      "priority": 1,
+      "links": [
+        "/brendy/",
+        "/shiny/zimnie/"
+      ],
+      "section": "voprosy",
+      "category": "shiny",
+      "demand": {
+        "ru": 1631,
+        "peak": [
+          10,
+          11
+        ],
+        "checked": "2026-12-16"
+      },
+      "questions": [
+        "Pirelli — кто производитель?",
+        "Где производят шины Pirelli для России?",
+        "Pirelli и Formula — одна компания?"
+      ]
     }
   ]
 }
