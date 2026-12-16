@@ -14,6 +14,8 @@ export const SOURCE_HOSTS = [
   "consultant.ru", "garant.ru", "pravo.gov.ru", "publication.pravo.gov.ru", "eec.eaeunion.org", "docs.eaeunion.org", "docs.cntd.ru", "gost.ru", "rst.gov.ru",
   "gibdd.ru", "мвд.рф", "rospotrebnadzor.ru", "fas.gov.ru", "ecfr.gov", "nhtsa.gov", "unece.org", "iso.org",
   "ikon-tyres.ru", "cordiant.ru", "viatti.ru", "kumhotire.com", "kumho-tire.ru", "yokohama.ru", "y-yokohama.com", "hankooktire.com",
+  // Отраслевые издания (владелец 16.12): только факты о компаниях, владельцах брендов и заводах, не нормы и не цифры
+  "autonews.ru", "kolesa.ru", "zr.ru",
 ];
 /** Признаки норм и цифр в тексте — тогда источник обязателен */
 const NEEDS_SOURCE = /тр\s?тс|техрегламент|технический\s+регламент|пдд|правил\p{L}*\s+дорожного|коап|закон|(?<!\p{L})гост|штраф|постановлени|\d+[.,]?\d*\s?(мм|бар|атм|кпа|км\/ч)/iu;

@@ -1861,7 +1861,7 @@
       "priority": 3,
       "links": [
         "/voprosy/chto-oznachaet-xl-na-shinah/",
-        "/shiny/legkogruzovye/"
+        "/shiny/"
       ],
       "section": "blog",
       "category": "shiny",
@@ -1926,6 +1926,84 @@
       "questions": [
         "Шиномонтаж R20: цена в СПб",
         "Сколько стоит переобуть R20?"
+      ]
+    },
+    {
+      "slug": "gislaved-chey-brend",
+      "keyword": "gislaved чей бренд",
+      "title": "Gislaved — чей бренд и где делают шины?",
+      "angle": "шведское происхождение (1893), с 2023 г. для России шины выпускает «Кордиант» в Калуге на бывшем заводе Continental (источники — autonews.ru, kolesa.ru, zr.ru), линейки Nord*Frost/Soft*Frost, страна на боковине; без оценок",
+      "priority": 1,
+      "links": [
+        "/brendy/",
+        "/shiny/zimnie/"
+      ],
+      "section": "voprosy",
+      "category": "shiny",
+      "demand": {
+        "ru": 542,
+        "peak": [
+          10,
+          11
+        ],
+        "checked": "2026-12-16"
+      },
+      "questions": [
+        "Gislaved — чей бренд?",
+        "Где производят шины Gislaved?",
+        "Gislaved — это Continental?"
+      ]
+    },
+    {
+      "slug": "tunga-kto-proizvoditel",
+      "keyword": "tunga кто производитель",
+      "title": "Tunga — кто производитель шин?",
+      "angle": "российский бренд (Уральский шинный завод, 2005), сейчас в шинном кластере «Кордиант» — проверить по autonews/kolesa/zr; линейка Nordway — только подтверждённое; без оценок",
+      "priority": 1,
+      "links": [
+        "/brendy/",
+        "/shiny/"
+      ],
+      "section": "voprosy",
+      "category": "shiny",
+      "demand": {
+        "ru": 1654,
+        "peak": [
+          10,
+          11
+        ],
+        "checked": "2026-12-16"
+      },
+      "questions": [
+        "Tunga — кто производитель?",
+        "Шины Tunga Nordway — кто производитель?",
+        "Tunga — российские шины?"
+      ]
+    },
+    {
+      "slug": "ikon-tyres-chye-proizvodstvo",
+      "keyword": "ikon tyres чье производство",
+      "title": "Ikon Tyres — чьё производство и это бывшие Nokian?",
+      "angle": "бывший завод Nokian Tyres во Всеволожске, сделка с «Татнефтью» закрыта 30.03.2023 (zr.ru и др.), бренд Ikon, линейки Character Ice, Autograph Snow, Nordman; без отзывов и оценок",
+      "priority": 1,
+      "links": [
+        "/shiny/ikon/",
+        "/brendy/"
+      ],
+      "section": "voprosy",
+      "category": "shiny",
+      "demand": {
+        "ru": 581,
+        "peak": [
+          10,
+          11
+        ],
+        "checked": "2026-12-16"
+      },
+      "questions": [
+        "Ikon Tyres — чьё производство?",
+        "Ikon — это Nokian?",
+        "Ikon Tyres — что за бренд?"
       ]
     }
   ]
