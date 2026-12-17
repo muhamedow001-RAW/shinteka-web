@@ -23935,7 +23935,7 @@
     "shop": {
       "label": "Шины в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -24015,8 +24015,8 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-17T04:15:16.225Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-17T13:14:42.399Z",
+    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек (Autonews, За рулём, Колёса.ру — с авторами), уникальность по Яндексу, решения владельца"
   },
   {
     "slug": "tunga-kto-proizvoditel",
@@ -24186,7 +24186,7 @@
       "label": "Зимние шины в наличии",
       "season": "winter"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -24276,7 +24276,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-17T04:15:16.291Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-17T13:14:42.399Z",
+    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек (Autonews, За рулём, Колёса.ру — с авторами), уникальность по Яндексу, решения владельца"
   }
 ]
