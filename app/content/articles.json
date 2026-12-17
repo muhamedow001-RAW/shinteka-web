@@ -8992,8 +8992,8 @@
     ],
     "relatedLinks": [
       {
-        "href": "/shiny/",
-        "label": "Каталог шин"
+        "href": "/shiny/runflat/",
+        "label": "Шины RunFlat в наличии"
       },
       {
         "href": "/shinomontazh/ceny/",
@@ -9109,8 +9109,8 @@
     "author": "agent",
     "createdAt": "2026-12-04T18:44:56.559Z",
     "publishedAt": "2026-12-04T18:45:06.751Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
-    "updatedAt": "2026-12-14T22:51:40.274Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-17.",
+    "updatedAt": "2026-12-17T16:05:37.624Z"
   },
   {
     "slug": "kak-podobrat-diski-na-avto",
@@ -21041,6 +21041,10 @@
     ],
     "relatedLinks": [
       {
+        "href": "/shiny/runflat/",
+        "label": "Шины RunFlat в наличии"
+      },
+      {
         "href": "/voprosy/pochemu-spuskaet-koleso/",
         "label": "Почему спускает колесо"
       },
@@ -21168,7 +21172,8 @@
     "author": "agent",
     "createdAt": "2026-12-14T22:51:18.212Z",
     "publishedAt": "2026-12-14T22:51:39.639Z",
-    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек, прайс, решения владельца"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-17.",
+    "updatedAt": "2026-12-17T16:05:37.624Z"
   },
   {
     "slug": "shiny-v-moroz",

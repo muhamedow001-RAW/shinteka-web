@@ -10,7 +10,7 @@
 import { promises as fs } from "fs";
 import { randomBytes } from "crypto";
 import path from "path";
-import { brandsInStock, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "./catalog";
+import { brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "./catalog";
 
 export type ArticleStatus = "draft" | "checks_failed" | "approved" | "published" | "rejected";
 
@@ -276,6 +276,10 @@ export async function sitePaths(): Promise<Map<string, string>> {
   for (const s of sizesList()) landing({ width: s.width, profile: s.profile, diameter: s.diameter }, `Шины ${s.width}/${s.profile} R${s.diameter}`);
   for (const d of Array.from(new Set(sizesList().map((s) => s.diameter)))) landing({ diameter: d }, `Шины R${d}`);
   for (const b of brandsInStock()) landing({ brand: b.slug }, `Шины ${b.name}`);
+  // особые посадочные — по признакам фида TS, при ≥ MIN_LANDING товарах
+  if (catalog().filter(isSuv).length >= MIN_LANDING) add("/shiny/dlya-krossoverov/", "Шины для кроссоверов и внедорожников");
+  if (catalog().filter(isLightTruck).length >= MIN_LANDING) add("/shiny/legkogruzovye/", "Лёгкогрузовые шины C");
+  if (catalog().filter(isRunflat).length >= MIN_LANDING) add("/shiny/runflat/", "Шины RunFlat в наличии");
   add("/shinomontazh/", "Шиномонтаж: цены и адреса");
   for (const p of await activePoints()) add(`/shinomontazh/${p.slug}/`, `Шиномонтаж — ${p.name}`);
   add("/tochki/", "Точки на карте");

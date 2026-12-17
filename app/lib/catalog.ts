@@ -210,6 +210,8 @@ export const totalQty = (t: Tire) => t.stock.reduce((a, s) => a + s.qty, 0);
 export const pointQty = (t: Tire) => t.stock.filter((s) => s.pointId !== "supplier").reduce((a, s) => a + s.qty, 0);
 
 /** Шина для кроссоверов и внедорожников — производитель сам пометил модель «SUV» или «4x4» (Ikon Autograph Ice 9 SUV). Без догадок по размеру. */
+/** RunFlat — только по признаку из фида (посадочная /shiny/runflat/) */
+export const isRunflat = (t: Pick<Tire, "runflat">) => t.runflat;
 export const isSuv = (t: Pick<Tire, "model">) => /(^|[^a-z0-9])(suv|4x4)([^a-z0-9]|$)/i.test(t.model);
 
 /** Лёгкогрузовая шина (C) — для микроавтобусов, фургонов, малотоннажных грузовиков; по маркировке из фида TS */

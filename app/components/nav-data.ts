@@ -1,4 +1,4 @@
-import { brandsInStock, catalog, isLightTruck, isSuv, MIN_LANDING, SEASON_NAME, applyFilter, filterPath, sizeLabel, sizeSlug, type Filter } from "@/lib/catalog";
+import { brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, applyFilter, filterPath, sizeLabel, sizeSlug, type Filter } from "@/lib/catalog";
 import type { MenuData } from "./CatalogMenu";
 
 const count = (f: Filter) => applyFilter(f).length;
@@ -30,6 +30,7 @@ export function menuData(): MenuData {
       { href: "/shiny/", label: "Все шины" },
       ...(catalog().filter(isSuv).length >= MIN_LANDING ? [{ href: "/shiny/dlya-krossoverov/", label: "Для кроссоверов и внедорожников" }] : []),
       ...(catalog().filter(isLightTruck).length >= MIN_LANDING ? [{ href: "/shiny/legkogruzovye/", label: "Лёгкогрузовые (C) — для Газели" }] : []),
+      ...(catalog().filter(isRunflat).length >= MIN_LANDING ? [{ href: "/shiny/runflat/", label: "RunFlat (ранфлет)" }] : []),
       { href: "/shiny-s-ustanovkoy/", label: "Шины с установкой" },
       { href: "/sovety/kalkulyator-shin/", label: "Шинный калькулятор" },
       { href: "/shinomontazh/ceny/", label: "Цены на шиномонтаж" },

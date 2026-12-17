@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  brandsInStock, catalog, isLightTruck, isSuv, sizeFull, MIN_LANDING, applyFilter, filterPath, filterTitle, listingTitle, parseSegments, rub,
+  brandsInStock, catalog, isLightTruck, isRunflat, isSuv, sizeFull, MIN_LANDING, applyFilter, filterPath, filterTitle, listingTitle, parseSegments, rub,
 } from "@/lib/catalog";
 
 describe("parseSegments", () => {
@@ -141,6 +141,13 @@ describe("isSuv — шины для кроссоверов по маркиров
     expect(isSuv({ model: "Nordman 8" })).toBe(false);
     expect(isSuv({ model: "Suvorov 1" })).toBe(false);
     expect(isSuv({ model: "X4x45" })).toBe(false);
+  });
+});
+
+describe("isRunflat — только по признаку из фида", () => {
+  it("runflat: true — да, false — нет", () => {
+    expect(isRunflat({ runflat: true })).toBe(true);
+    expect(isRunflat({ runflat: false })).toBe(false);
   });
 });
 
