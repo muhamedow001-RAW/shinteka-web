@@ -120,3 +120,36 @@ test.describe("мобильный 375px — нет горизонтальной 
     await noHorizontalScroll(page);
   });
 });
+
+test.describe("страница модели", () => {
+  test("бренд → модель: размеры, цены, разметка, карточка ведёт обратно", async ({ page }) => {
+    await page.goto("/shiny/ikon/");
+    await page.locator("a.brand-model").first().click();
+    await expect(page).toHaveURL(/\/shiny\/ikon\/[a-z0-9-]+\/$/);
+    const path = new URL(page.url()).pathname;
+    await expect(page.locator("h1")).toContainText("Ikon");
+    expect(await page.locator('link[rel="canonical"]').first().getAttribute("href")).toContain(path);
+    // в title и разметке — минимальная цена из карточек страницы
+    const min = Math.min(...(await page.locator("article.tc .tc-price").allTextContents()).map(money));
+    expect(money((await page.title()).match(/ от ([\d\s\u00a0\u202f]+)₽/)![1])).toBe(min);
+    const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((x) => JSON.parse(x)).find((x) => x["@type"] === "Product");
+    expect(ld.offers.lowPrice).toBe(min);
+    await page.locator("table.t tbody a").first().click();
+    await expect(page).toHaveURL(/\/shina\//);
+    await expect(page.locator(`a[href="${path}"]`)).toHaveCount(1);
+  });
+
+  test("на телефоне страница модели без горизонтальной прокрутки", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/shiny/ikon/");
+    await page.goto((await page.locator("a.brand-model").first().getAttribute("href"))!);
+    await noHorizontalScroll(page);
+    // цена за комплект видна без прокрутки таблицы вбок
+    const box = await page.locator("table.t-fit tbody tr").first().locator("td").last().boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  });
+
+  test("неизвестная модель бренда → 404", async ({ page }) => {
+    expect((await page.goto("/shiny/ikon/net-takoy-modeli/"))?.status()).toBe(404);
+  });
+});

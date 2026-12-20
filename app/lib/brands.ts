@@ -4,6 +4,7 @@
  * показываем только факты из каталога: модели, сезоны, цены, страна производства. Выдуманного не пишем.
  */
 import type { Season, Tire } from "./types";
+import { lineOf } from "./model-line";
 
 export interface BrandText {
   /** одна строка под заголовком */
@@ -46,8 +47,9 @@ export function brandSummary(items: Tire[], slug: string): BrandSummary | null {
   const sizes = new Map<string, { width: number; profile: number; diameter: number }>();
   for (const t of own) {
     seasons[t.season]++;
-    const m = models.get(t.model);
-    if (!m) models.set(t.model, { model: t.model, season: t.season, studded: t.studded, min: t.price, count: 1, cheapest: t.slug });
+    const line = lineOf(t.model); // «… SUV» — та же модель, как на страницах моделей
+    const m = models.get(line);
+    if (!m) models.set(line, { model: line, season: t.season, studded: t.studded, min: t.price, count: 1, cheapest: t.slug });
     else {
       m.count++;
       if (t.price < m.min) Object.assign(m, { min: t.price, cheapest: t.slug });
