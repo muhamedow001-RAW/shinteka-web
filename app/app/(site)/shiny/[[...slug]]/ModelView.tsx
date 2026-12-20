@@ -76,12 +76,11 @@ export default async function ModelView({ m }: { m: ModelLine }) {
         {diams.length > 1 && <div className="row" style={{ marginBottom: 12 }}>{diams.map((x) => <a key={x.d} className="chip" href={`#r${x.d}`}>R{x.d} — от {rub(x.min)}</a>)}</div>}
         <div className="table-scroll">
           <table className="t t-fit">
-            <thead><tr><th>Размер</th><th>Индексы</th>{mixed && <th>Шипы</th>}<th>За шину</th><th>За 4 шт</th></tr></thead>
+            <thead><tr><th>Размер и индекс</th>{mixed && <th>Шипы</th>}<th>За шину</th><th>За 4 шт</th></tr></thead>
             <tbody>
               {m.items.map((t, i) => (
                 <tr key={t.id} id={t.diameter !== m.items[i - 1]?.diameter ? `r${t.diameter}` : undefined}>
-                  <td><Link href={`/shina/${t.slug}/`}>{sizeFull(t)}</Link>{/suv$/i.test(t.model) ? " SUV" : ""}</td>
-                  <td>{t.loadIndex}{t.speedIndex}</td>
+                  <td><Link href={`/shina/${t.slug}/`}>{sizeFull(t)}</Link> {t.loadIndex}{t.speedIndex}{/suv$/i.test(t.model) ? " SUV" : ""}</td>
                   {mixed && <td>{t.studded ? "да" : "нет"}</td>}
                   <td className="num">{rub(t.price)}</td>
                   <td className="num">{rub(t.price * 4)}</td>

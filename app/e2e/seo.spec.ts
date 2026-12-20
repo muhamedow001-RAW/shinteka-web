@@ -147,6 +147,10 @@ test.describe("страница модели", () => {
     // цена за комплект видна без прокрутки таблицы вбок
     const box = await page.locator("table.t-fit tbody tr").first().locator("td").last().boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+    // запас под более широкий системный шрифт: таблица помещается и на экране 340
+    await page.setViewportSize({ width: 340, height: 740 });
+    const t = await page.locator(".table-scroll").first().evaluate((e) => e.scrollWidth - e.clientWidth);
+    expect(t).toBeLessThanOrEqual(0);
   });
 
   test("неизвестная модель бренда → 404", async ({ page }) => {
