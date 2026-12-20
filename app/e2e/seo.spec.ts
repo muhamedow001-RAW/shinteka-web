@@ -1,3 +1,5 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { jsonLd, money, noHorizontalScroll, openWinterCard, robots } from "./helpers";
 
@@ -151,6 +153,26 @@ test.describe("страница модели", () => {
     await page.setViewportSize({ width: 340, height: 740 });
     const t = await page.locator(".table-scroll").first().evaluate((e) => e.scrollWidth - e.clientWidth);
     expect(t).toBeLessThanOrEqual(0);
+  });
+
+  test("модель ушла из каталога: страница жива, предлагает замену; проданная карточка ведёт на неё", async ({ page }) => {
+    const file = path.join(__dirname, "..", "data-e2e", "models-seen.json");
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ "ikon/test-ice-1": { brandSlug: "ikon", slug: "test-ice-1", brand: "Ikon Tyres", line: "Test Ice 1", name: "Ikon Tyres Test Ice 1", season: "winter", studded: true, hasSuv: false, sizes: ["205/55 R16"], count: 5, cards: ["ikon-tyres-ikon-test-ice-1"], seenAt: new Date().toISOString().slice(0, 10) } }));
+    try {
+      await page.setViewportSize({ width: 360, height: 740 });
+      const res = await page.goto("/shina/ikon-tyres-ikon-test-ice-1-205-55-r16-94t-777/");
+      expect(res?.status()).toBe(200);
+      await expect(page).toHaveURL(/\/shiny\/ikon\/test-ice-1\/$/);
+      await expect(page.locator("h1")).toHaveText("Шины Ikon Tyres Test Ice 1");
+      await expect(page.locator(".lead")).toContainText("Сейчас нет в наличии");
+      await expect(page.locator("a.brand-model").first()).toBeVisible();
+      await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
+      await noHorizontalScroll(page);
+      expect(await (await page.request.get("/sitemap/landings.xml")).text()).toContain("/shiny/ikon/test-ice-1/");
+    } finally {
+      rmSync(file, { force: true });
+    }
   });
 
   test("неизвестная модель бренда → 404", async ({ page }) => {

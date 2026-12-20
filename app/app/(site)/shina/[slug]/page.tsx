@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CallbackButton from "@/components/CallbackButton";
 import { setFull, tireKind } from "@/lib/prices";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import TireImage from "@/components/TireImage";
 import TireCard, { SeasonBadge, StockBadge } from "@/components/TireCard";
 import { AddToCart } from "@/components/cart";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { catalog, SEASON_NAME, filterPath, getTire, pointQty, rub, sizeFull, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
 import { lineName, modelPath } from "@/lib/models";
+import { modelPathOfCard } from "@/lib/models-seen";
 import { FRESH_TEXT, SUPPLIER_DAYS, stockWords } from "@/lib/stock";
 import { getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
@@ -38,8 +39,14 @@ export function generateStaticParams() {
 }
 
 export default async function TirePage({ params }: Props) {
-  const t = getTire((await params).slug);
-  if (!t) notFound();
+  const { slug } = await params;
+  const t = getTire(slug);
+  if (!t) {
+    // шину продали — ведём на страницу модели с другими размерами; переадресация временная: позиция может вернуться
+    const model = modelPathOfCard(slug);
+    if (model) redirect(model);
+    notFound();
+  }
   const [points, prices] = await Promise.all([getPoints(), getPrices()]);
   const name = `${t.brand} ${t.model}`;
   const mount = setFull(prices, tireKind(t), t.diameter, t.lightTruck);

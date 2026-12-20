@@ -3706,12 +3706,16 @@
     ],
     "relatedLinks": [
       {
-        "href": "/shiny/",
-        "label": "Каталог шин"
-      },
-      {
         "href": "/shiny/zimnie/",
         "label": "Зимние шины"
+      },
+      {
+        "href": "/shiny/dlya-krossoverov/",
+        "label": "Шины для кроссоверов и внедорожников"
+      },
+      {
+        "href": "/shiny/pirelli/scorpion-ice-zero-2/",
+        "label": "Pirelli Scorpion Ice Zero 2: размеры и цены"
       },
       {
         "href": "/sovety/kalkulyator-shin/",
@@ -3828,8 +3832,8 @@
     "author": "agent",
     "createdAt": "2026-12-03T22:02:58.614Z",
     "publishedAt": "2026-12-03T22:03:31.944Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-10.",
-    "updatedAt": "2026-12-10T18:46:36.408Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-20.",
+    "updatedAt": "2026-12-20T16:15:25.227Z"
   },
   {
     "slug": "kogda-menyat-zimnie-na-letnie",
@@ -16420,6 +16424,14 @@
         "label": "Зимние нешипованные шины (липучка)"
       },
       {
+        "href": "/shiny/ikon/autograph-snow-5/",
+        "label": "Ikon Autograph Snow 5: размеры и цены"
+      },
+      {
+        "href": "/shiny/pirelli/w-ice-zero-friction/",
+        "label": "Pirelli Ice Zero Friction: размеры и цены"
+      },
+      {
         "href": "/sovety/kak-vybrat-zimnie-shiny/",
         "label": "Как выбрать зимние шины: шипы или липучка"
       },
@@ -16545,7 +16557,8 @@
     "author": "agent",
     "createdAt": "2026-12-14T09:06:47.921Z",
     "publishedAt": "2026-12-14T09:07:58.367Z",
-    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек, прайс, решения владельца"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-20.",
+    "updatedAt": "2026-12-20T16:15:25.227Z"
   },
   {
     "slug": "treshchiny-na-rezine-mozhno-li-ezdit",
@@ -22660,6 +22673,14 @@
         "label": "Шины Gislaved в наличии"
       },
       {
+        "href": "/shiny/gislaved/nord-frost-200-id/",
+        "label": "Gislaved Nord Frost 200: размеры и цены"
+      },
+      {
+        "href": "/shiny/gislaved/soft-frost-200/",
+        "label": "Gislaved Soft Frost 200: размеры и цены"
+      },
+      {
         "href": "/brendy/",
         "label": "Все бренды шин"
       },
@@ -22788,8 +22809,8 @@
     "author": "agent",
     "createdAt": "2026-12-16T14:29:44.212Z",
     "publishedAt": "2026-12-16T14:31:10.434Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-16.",
-    "updatedAt": "2026-12-16T17:40:24.059Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-20.",
+    "updatedAt": "2026-12-20T16:15:25.227Z"
   },
   {
     "slug": "ikon-tyres-chye-proizvodstvo",
@@ -22895,16 +22916,20 @@
         "label": "Шины Ikon Tyres в наличии"
       },
       {
+        "href": "/shiny/ikon/autograph-ice-9/",
+        "label": "Ikon Autograph Ice 9: размеры и цены"
+      },
+      {
+        "href": "/shiny/ikon/character-ice-8/",
+        "label": "Ikon Character Ice 8: размеры и цены"
+      },
+      {
         "href": "/brendy/",
         "label": "Все бренды шин"
       },
       {
         "href": "/voprosy/shiny-lipuchka-chto-eto/",
         "label": "Шины-липучка: что это"
-      },
-      {
-        "href": "/shiny/zimnie/shipovannye/",
-        "label": "Зимние шипованные шины"
       },
       {
         "href": "/blog/kak-teper-nazyvayutsya-shiny-nokian/",
@@ -23027,8 +23052,8 @@
     "author": "agent",
     "createdAt": "2026-12-16T14:30:52.885Z",
     "publishedAt": "2026-12-16T14:31:10.471Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-16.",
-    "updatedAt": "2026-12-16T17:44:17.279Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-20.",
+    "updatedAt": "2026-12-20T16:15:25.227Z"
   },
   {
     "slug": "skolko-stoit-shinomontazh-r19",
@@ -23604,6 +23629,18 @@
         "label": "Шины Ikon Tyres в наличии"
       },
       {
+        "href": "/shiny/ikon/autograph-ice-9/",
+        "label": "Ikon Autograph Ice 9: размеры и цены"
+      },
+      {
+        "href": "/shiny/ikon/autograph-snow-3/",
+        "label": "Ikon Autograph Snow 3: размеры и цены"
+      },
+      {
+        "href": "/shiny/ikon/character-ice-8/",
+        "label": "Ikon Character Ice 8: размеры и цены"
+      },
+      {
         "href": "/voprosy/ikon-tyres-chye-proizvodstvo/",
         "label": "Ikon Tyres — чьё производство"
       },
@@ -23722,7 +23759,8 @@
     "author": "agent",
     "createdAt": "2026-12-16T17:43:18.373Z",
     "publishedAt": "2026-12-16T17:43:32.175Z",
-    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек (Колёса.ру, За рулём, Autonews — с авторами), решения владельца"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-20.",
+    "updatedAt": "2026-12-20T16:15:25.227Z"
   },
   {
     "slug": "rossiyskie-proizvoditeli-shin",
@@ -24391,6 +24429,18 @@
         "label": "Шины Pirelli"
       },
       {
+        "href": "/shiny/pirelli/w-ice-zero/",
+        "label": "Pirelli Ice Zero: размеры и цены"
+      },
+      {
+        "href": "/shiny/pirelli/scorpion-ice-zero-2/",
+        "label": "Pirelli Scorpion Ice Zero 2: размеры и цены"
+      },
+      {
+        "href": "/shiny/pirelli/w-ice-zero-friction/",
+        "label": "Pirelli Ice Zero Friction: размеры и цены"
+      },
+      {
         "href": "/brendy/",
         "label": "Бренды шин"
       },
@@ -24401,10 +24451,6 @@
       {
         "href": "/blog/rossiyskie-proizvoditeli-shin/",
         "label": "Российские производители шин"
-      },
-      {
-        "href": "/sovety/markirovka-shin-i-god-vypuska/",
-        "label": "Как прочитать маркировку шины"
       }
     ],
     "section": "voprosy",
@@ -24519,8 +24565,8 @@
     "author": "agent",
     "createdAt": "2026-12-18T04:13:36.297Z",
     "publishedAt": "2026-12-18T08:05:27.023Z",
-    "reviewNote": "Проверено задачей по расписанию 18.12: факты по источникам, цены по прайсу, уникальность по Яндексу",
-    "updatedAt": "2026-12-18T08:05:27.023Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-20.",
+    "updatedAt": "2026-12-20T16:15:25.227Z"
   },
   {
     "slug": "podgotovka-avtomobilya-k-zime-kolesa",
@@ -24872,11 +24918,11 @@
       },
       {
         "type": "p",
-        "text": "Постоянно ездить так на легковой машине не стоит, а ремонтировать камерой повреждённую шину нельзя считать решением. Камера удержит воздух, но не вылечит каркас: место повреждения останется слабым и может протереть саму камеру. Национальное управление безопасности движения США (NHTSA) прямо указывает, что камера не годится как постоянный ремонт повреждённой бескамерной шины."
+        "text": "Как постоянное решение — не стоит. Камера удержит воздух, но не вылечит каркас: место повреждения останется слабым и может протереть саму камеру. Американское ведомство по безопасности движения (NHTSA) в своём разъяснении указало, что камеру нельзя использовать как постоянный ремонт повреждённой бескамерной шины."
       },
       {
         "type": "p",
-        "text": "Некоторые автопроизводители запрещают камеры в бескамерных шинах полностью — такая запись есть, например, в сервисных документах Porsche. Поэтому сначала проверьте руководство к своей машине."
+        "text": "Некоторые автопроизводители не допускают камеры в бескамерных шинах — такая запись есть, например, в сервисном документе Porsche. Поэтому сначала проверьте руководство к своей машине."
       },
       {
         "type": "p",
@@ -24996,7 +25042,7 @@
     "shop": {
       "label": "Шины в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -25086,8 +25132,8 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-20T15:59:55.714Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-20T16:15:26.330Z",
+    "reviewNote": "Проверено 20.12: источники, цены, уникальность по Яндексу."
   },
   {
     "slug": "shiny-dlya-elektromobilya",
@@ -25338,7 +25384,7 @@
       "label": "Зимние шины в наличии",
       "season": "winter"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -25418,7 +25464,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-20T16:00:02.230Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-20T16:15:26.357Z",
+    "reviewNote": "Проверено 20.12: источники, цены, уникальность по Яндексу."
   }
 ]

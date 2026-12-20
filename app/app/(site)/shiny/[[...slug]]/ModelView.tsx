@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { catalog, filterPath, MIN_LANDING, rub, SEASON_NAME, sizeFull } from "@/lib/catalog";
+import { catalog, filterPath, rub, SEASON_NAME, sizeFull } from "@/lib/catalog";
 import { brandModels, type ModelLine } from "@/lib/models";
+import { modelIndexable } from "@/lib/models-seen";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 import { getActivePoints } from "@/lib/store";
@@ -35,7 +36,7 @@ export function modelMetadata(m: ModelLine): Metadata {
     description: fitDesc(`${m.name}${m.hasSuv ? " и SUV" : ""}: ${kind(m)}, ${n} ${plural(n, "размер", "размера", "размеров")} ${diamRange(m)} в наличии от ${rub(m.min)} за шину. Монтаж в день покупки на своих точках в СПб, оплата при получении.`),
     alternates: { canonical: path },
     openGraph: og(path),
-    robots: m.items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
+    robots: !modelIndexable(m) ? { index: false, follow: true } : undefined,
   };
 }
 

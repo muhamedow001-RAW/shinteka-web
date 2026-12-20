@@ -2,7 +2,7 @@ import { SEED_BRANDS, canonicalBrandSlug } from "@/lib/brands-seed";
 import type { MetadataRoute } from "next";
 import { allBrands, brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
-import { brandModels } from "@/lib/models";
+import { modelPages } from "@/lib/models-seen";
 import { SITE } from "@/lib/site";
 import { SECTIONS, articlePath, listPublished } from "@/lib/content";
 import type { Season } from "@/lib/types";
@@ -75,8 +75,8 @@ export function landingPaths(): string[] {
   ];
   const out = new Set<string>(["/shiny/"]);
   for (const f of filters) if (applyFilter(f).length >= MIN_LANDING) out.add(filterPath(f));
-  // страницы моделей (/shiny/<бренд>/<модель>/) — с тем же порогом, что и посадочные
-  for (const b of brandsInStock()) for (const m of brandModels(catalog(), b.slug)) if (m.items.length >= MIN_LANDING) out.add(`/shiny/${b.slug}/${m.slug}/`);
+  // страницы моделей (/shiny/<бренд>/<модель>/) — с тем же порогом; модель временно ушла из каталога — страница остаётся
+  for (const m of modelPages()) out.add(m.path);
   // «Зимние шины» и «Летние шины» — в карте сайта всегда, и вне сезона (страница индексируется круглый год)
   out.add(filterPath({ season: "winter" }));
   out.add(filterPath({ season: "summer" }));

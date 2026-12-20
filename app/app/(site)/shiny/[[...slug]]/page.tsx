@@ -16,7 +16,9 @@ import { ShMark } from "@/components/Logo";
 import BrandLogo from "@/components/BrandLogo";
 import { FRESH_TEXT } from "@/lib/stock";
 import { brandModels, findModel, lineOf, modelPath } from "@/lib/models";
+import { goneModel } from "@/lib/models-seen";
 import ModelView, { modelMetadata } from "./ModelView";
+import GoneModelView, { goneMetadata } from "./GoneModelView";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string; page?: string }> };
 
@@ -29,6 +31,12 @@ async function modelOf(props: Props) {
   const { slug = [] } = await props.params;
   if (slug.length !== 2 || !brandsInStock().some((b) => b.slug === slug[0])) return null;
   return findModel(catalog(), slug[0], slug[1]);
+}
+
+/** Модель была в каталоге, но сейчас её нет — страница остаётся (lib/models-seen.ts) */
+async function goneOf(props: Props) {
+  const { slug = [] } = await props.params;
+  return slug.length === 2 ? goneModel(slug[0], slug[1]) : null;
 }
 
 async function resolve(props: Props) {
@@ -46,6 +54,8 @@ async function resolve(props: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const model = await modelOf(props);
   if (model) return modelMetadata(model);
+  const gone = await goneOf(props);
+  if (gone) return goneMetadata(gone);
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
   const title = listingTitle(f, items);
@@ -111,6 +121,8 @@ function sortItems(items: Tire[], sort?: string, month = 0) {
 export default async function Listing(props: Props) {
   const model = await modelOf(props);
   if (model) return <ModelView m={model} />;
+  const gone = await goneOf(props);
+  if (gone) return <GoneModelView m={gone} />;
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
   const [points, texts] = await Promise.all([getActivePoints(), getBrandTexts()]);

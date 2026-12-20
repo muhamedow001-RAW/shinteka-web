@@ -24,6 +24,12 @@ const readJson = <T,>(name: string, fallback: T): T => {
   }
 };
 
+/** Каталог сразу после записи копии (без паузы в 2 с) — для обмена */
+export function freshTsCatalog(): Tire[] | null {
+  checkedAt = 0;
+  return tsCatalog();
+}
+
 export function tsCatalog(): Tire[] | null {
   if (process.env.CATALOG_SOURCE !== "ts") return null;
   const now = Date.now();

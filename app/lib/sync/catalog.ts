@@ -2,6 +2,8 @@ import "server-only";
 import { refreshCustomerStatus } from "../order-notify";
 import { revalidatePath } from "next/cache";
 import { catalog } from "../catalog";
+import { freshTsCatalog } from "../catalog-source";
+import { rememberModels } from "../models-seen";
 import type { Tire } from "../types";
 import { LIMITS } from "../tires-sync/contract";
 import { ts } from "../tires-sync/client";
@@ -52,6 +54,16 @@ function revalidate(tag: string) {
   }
 }
 
+/** Запомнить модели каталога: когда модель уйдёт из выгрузки, её страница останется. Сбой памяти обмену не мешает. */
+async function remember() {
+  try {
+    const list = freshTsCatalog();
+    if (list) rememberModels(list);
+  } catch (e) {
+    await journal({ kind: "error", type: "rememberModels", result: "error", detail: errText(e) }).catch(() => {});
+  }
+}
+
 export interface SyncResult {
   mode: "full" | "delta";
   rev: number;
@@ -81,6 +93,7 @@ export function fullSync(): Promise<SyncResult> {
       const now = new Date().toISOString();
       await writeJson(FILES.points, points);
       await updateJson<CatalogFile>(FILES.catalog, EMPTY, () => ({ rev, fullAt: now, deltaAt: now, items }));
+      await remember();
       revalidate(CATALOG_TAG);
       revalidate(POINTS_TAG);
       const total = Object.keys(items).length;
@@ -131,6 +144,7 @@ export async function deltaSync(): Promise<SyncResult> {
         total = Object.keys(f.items).length;
         return f;
       });
+      await remember();
       revalidate(CATALOG_TAG);
       await journal({ kind: "sync", type: "deltaSync", result: "ok", detail: `rev ${cur.rev}→${rev}, изменено ${n}, снято ${removed.size}` });
       return { mode: "delta" as const, rev, changed: n, removed: removed.size, total };

@@ -11,6 +11,7 @@ import { promises as fs } from "fs";
 import { randomBytes } from "crypto";
 import path from "path";
 import { brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "./catalog";
+import { modelPages } from "./models-seen";
 
 export type ArticleStatus = "draft" | "checks_failed" | "approved" | "published" | "rejected";
 
@@ -280,6 +281,7 @@ export async function sitePaths(): Promise<Map<string, string>> {
   if (catalog().filter(isSuv).length >= MIN_LANDING) add("/shiny/dlya-krossoverov/", "Шины для кроссоверов и внедорожников");
   if (catalog().filter(isLightTruck).length >= MIN_LANDING) add("/shiny/legkogruzovye/", "Лёгкогрузовые шины C");
   if (catalog().filter(isRunflat).length >= MIN_LANDING) add("/shiny/runflat/", "Шины RunFlat в наличии");
+  for (const p of modelPages()) add(p.path, `Шины ${p.name}`);
   add("/shinomontazh/", "Шиномонтаж: цены и адреса");
   for (const p of await activePoints()) add(`/shinomontazh/${p.slug}/`, `Шиномонтаж — ${p.name}`);
   add("/tochki/", "Точки на карте");
