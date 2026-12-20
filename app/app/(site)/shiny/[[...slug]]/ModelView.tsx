@@ -1,0 +1,129 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import TireCard from "@/components/TireCard";
+import JsonLd, { Crumbs } from "@/components/JsonLd";
+import { catalog, filterPath, MIN_LANDING, rub, SEASON_NAME, sizeFull } from "@/lib/catalog";
+import { brandModels, type ModelLine } from "@/lib/models";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
+import { SITE } from "@/lib/site";
+import { getActivePoints } from "@/lib/store";
+import { FRESH_TEXT } from "@/lib/stock";
+
+// Страница модели /shiny/<бренд>/<модель>/: все размеры модели в наличии. Только данные каталога TS и
+// подтверждённые условия магазина (монтаж в день покупки, оплата при получении, склад 1–2 дня → бесплатно до точки).
+
+const plural = (n: number, one: string, few: string, many: string) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+const pathOf = (m: ModelLine) => `/shiny/${m.brandSlug}/${m.slug}/`;
+const kind = (m: ModelLine) => {
+  const s = SEASON_NAME[m.season].many.toLowerCase();
+  if (m.season !== "winter") return `${s} шины`;
+  return m.studded === true ? "зимние шипованные шины" : m.studded === false ? "зимние нешипованные шины (липучка)" : "зимние шины — есть шипованные и без шипов";
+};
+const diamRange = (m: ModelLine) => {
+  const d = [...new Set(m.items.map((t) => t.diameter))].sort((a, b) => a - b);
+  return d.length > 1 ? `R${d[0]}–R${d[d.length - 1]}` : `R${d[0]}`;
+};
+
+/** Разных размеров (один размер с разными индексами — один) */
+const sizeCount = (m: ModelLine) => new Set(m.items.map((t) => sizeFull(t))).size;
+
+export function modelMetadata(m: ModelLine): Metadata {
+  const n = sizeCount(m);
+  const path = pathOf(m);
+  return {
+    title: fitTitle(`Шины ${m.name} купить в СПб — от ${rub(m.min)}`),
+    description: fitDesc(`${m.name}${m.hasSuv ? " и SUV" : ""}: ${kind(m)}, ${n} ${plural(n, "размер", "размера", "размеров")} ${diamRange(m)} в наличии от ${rub(m.min)} за шину. Монтаж в день покупки на своих точках в СПб, оплата при получении.`),
+    alternates: { canonical: path },
+    openGraph: og(path),
+    robots: m.items.length < MIN_LANDING ? { index: false, follow: true } : undefined,
+  };
+}
+
+export default async function ModelView({ m }: { m: ModelLine }) {
+  const points = await getActivePoints();
+  const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
+  const n = m.items.length;
+  const others = brandModels(catalog(), m.brandSlug).filter((x) => x.slug !== m.slug);
+  const sizes = [...new Map(m.items.map((t) => [sizeFull(t), t])).values()];
+  const suv = m.hasSuv;
+  const mixed = m.studded === null; // колонка «Шипы» — только если в модели есть и те и другие: на телефоне важнее цена
+  const photo = m.items.find((t) => t.image)?.image;
+  // «… r18», «… r20» — самый частый хвост запросов по модели: цена «от» по каждому диаметру
+  const diams = [...new Set(m.items.map((t) => t.diameter))].map((d) => ({ d, min: Math.min(...m.items.filter((t) => t.diameter === d).map((t) => t.price)) }));
+
+  const FAQ: [string, string][] = [
+    [`Сколько стоят шины ${m.name}?`, `Сейчас от ${rub(m.min)} до ${rub(m.max)} за шину, комплект из 4 шин — от ${rub(m.min * 4)}. Цена зависит от размера; цены по каждому размеру — в таблице на этой странице.`],
+    [`Какие размеры ${m.name} есть в наличии?`, `${n} ${plural(n, "позиция", "позиции", "позиций")}, диаметры ${diamRange(m)}: ${sizes.slice(0, 8).map((t) => sizeFull(t)).join(", ")}${sizes.length > 8 ? " и другие" : ""}. Ассортимент обновляется каждую неделю.`],
+    ...(m.season === "winter" ? [[`${m.name} — шипованная или нет?`, m.studded === true ? `Шипованная: все размеры ${m.name} в нашем каталоге — с шипами.` : m.studded === false ? `Нешипованная (липучка): все размеры ${m.name} в нашем каталоге — без шипов.` : `В нашем каталоге есть размеры и с шипами, и без — это указано в карточке каждой шины.`] as [string, string]] : []),
+    ...(suv ? [[`Есть ли ${m.name} для кроссовера?`, `Да, часть размеров — версия SUV для кроссоверов и внедорожников, это указано в названии позиции. Подходящий размер — в руководстве по эксплуатации или на табличке в проёме водительской двери.`] as [string, string]] : []),
+    [`Где купить ${m.name} в Санкт-Петербурге?`, `Закажите на сайте — оплата при получении. Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на выбранную точку${points.length ? ` (${points.map((p) => p.name).join(", ")})` : ""}; монтаж — в день покупки. Есть и доставка по СПб и Ленобласти.`],
+  ];
+
+  return (
+    <div className="wrap">
+      <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: m.brand, href: filterPath({ brand: m.brandSlug }) }, { name: m.line }]} />
+      <section className="section-tight">
+        <h1>Шины {m.name}</h1>
+        <p className="lead">
+          {kind(m)[0].toUpperCase() + kind(m).slice(1)}. В наличии {sizes.length} {plural(sizes.length, "размер", "размера", "размеров")} {diamRange(m)} — от {rub(m.min)} за шину, комплект от {rub(m.min * 4)}.
+          {suv ? " Есть версия SUV для кроссоверов." : ""}
+        </p>
+        <p className="small muted">Монтаж в день покупки на своих точках, оплата при получении. {FRESH_TEXT}</p>
+      </section>
+
+      <section className="section-tight">
+        <h2>Размеры и цены {m.name}</h2>
+        {diams.length > 1 && <div className="row" style={{ marginBottom: 12 }}>{diams.map((x) => <a key={x.d} className="chip" href={`#r${x.d}`}>R{x.d} — от {rub(x.min)}</a>)}</div>}
+        <div className="table-scroll">
+          <table className="t t-fit">
+            <thead><tr><th>Размер</th><th>Индексы</th>{mixed && <th>Шипы</th>}<th>За шину</th><th>За 4 шт</th></tr></thead>
+            <tbody>
+              {m.items.map((t, i) => (
+                <tr key={t.id} id={t.diameter !== m.items[i - 1]?.diameter ? `r${t.diameter}` : undefined}>
+                  <td><Link href={`/shina/${t.slug}/`}>{sizeFull(t)}</Link>{/suv$/i.test(t.model) ? " SUV" : ""}</td>
+                  <td>{t.loadIndex}{t.speedIndex}</td>
+                  {mixed && <td>{t.studded ? "да" : "нет"}</td>}
+                  <td className="num">{rub(t.price)}</td>
+                  <td className="num">{rub(t.price * 4)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="section-tight">
+        <h2>{m.name} в наличии</h2>
+        <div className="grid-4">{m.items.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
+      </section>
+
+      {others.length > 0 && (
+        <section className="section-tight">
+          <h2>Другие модели {m.brand}</h2>
+          <div className="brand-models">
+            {others.map((x) => (
+              <Link key={x.slug} href={pathOf(x)} className="brand-model">
+                <b>{x.name}</b>
+                <span className="small muted">{SEASON_NAME[x.season].many.toLowerCase()}{x.season === "winter" ? (x.studded === true ? " · шипы" : x.studded === false ? " · липучка" : "") : ""} · {x.items.length} {plural(x.items.length, "размер", "размера", "размеров")}</span>
+                <span className="num">от {rub(x.min)}</span>
+              </Link>
+            ))}
+          </div>
+          <p className="small" style={{ marginTop: 12 }}><Link href={filterPath({ brand: m.brandSlug })}>Все шины {m.brand} →</Link></p>
+        </section>
+      )}
+
+      <section className="section-tight prose">
+        <h2>Частые вопросы</h2>
+        {FAQ.map(([q, a]) => <details key={q} className="faq"><summary>{q}</summary><p>{a}</p></details>)}
+        <p>Цены на монтаж — в <Link href="/shinomontazh/ceny/">прайсе шиномонтажа</Link>, адреса — на странице <Link href="/tochki/">точек</Link>.</p>
+      </section>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
+      <JsonLd data={{
+        "@context": "https://schema.org", "@type": "Product", name: `Шины ${m.name}`, ...(photo ? { image: [photo] } : {}), brand: { "@type": "Brand", name: m.brand },
+        url: `${SITE.url}${pathOf(m)}`,
+        offers: { "@type": "AggregateOffer", priceCurrency: "RUB", lowPrice: m.min, highPrice: m.max, offerCount: n, availability: "https://schema.org/InStock" },
+      }} />
+    </div>
+  );
+}

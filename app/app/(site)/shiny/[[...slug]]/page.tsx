@@ -15,12 +15,21 @@ import { brandKey, brandQuick, brandQuickNoStock, brandSummary } from "@/lib/bra
 import { ShMark } from "@/components/Logo";
 import BrandLogo from "@/components/BrandLogo";
 import { FRESH_TEXT } from "@/lib/stock";
+import { brandModels, findModel, lineOf, modelPath } from "@/lib/models";
+import ModelView, { modelMetadata } from "./ModelView";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string; page?: string }> };
 
 /** Шин на странице листинга: с настоящим каталогом (тысячи позиций) — постранично */
 const PAGE_SIZE = 48;
 const pageOf = (v?: string) => Math.max(1, Math.floor(Number(v)) || 1);
+
+/** /shiny/<бренд>/<модель>/ — страница модели (бренд в наличии + слаг модели из каталога) */
+async function modelOf(props: Props) {
+  const { slug = [] } = await props.params;
+  if (slug.length !== 2 || !brandsInStock().some((b) => b.slug === slug[0])) return null;
+  return findModel(catalog(), slug[0], slug[1]);
+}
 
 async function resolve(props: Props) {
   const { slug = [] } = await props.params;
@@ -35,6 +44,8 @@ async function resolve(props: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
+  const model = await modelOf(props);
+  if (model) return modelMetadata(model);
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
   const title = listingTitle(f, items);
@@ -75,7 +86,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 const isSeasonRoot = (f: Filter) => (f.season === "winter" || f.season === "summer") && !f.brand && !f.width && !f.diameter && f.studded === undefined;
 
 /** Число разных моделей (одна модель в нескольких размерах — одна) */
-const modelsCount = (items: Tire[]) => new Set(items.map((t) => `${t.brand} ${t.model}`)).size;
+const modelsCount = (items: Tire[]) => new Set(items.map((t) => `${t.brand} ${lineOf(t.model)}`)).size;
 
 /** Текущий месяц по Москве (0–11) */
 const monthMsk = () => new Date(Date.now() + 3 * 3600e3).getUTCMonth();
@@ -98,6 +109,8 @@ function sortItems(items: Tire[], sort?: string, month = 0) {
 }
 
 export default async function Listing(props: Props) {
+  const model = await modelOf(props);
+  if (model) return <ModelView m={model} />;
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
   const [points, texts] = await Promise.all([getActivePoints(), getBrandTexts()]);
@@ -324,10 +337,10 @@ export default async function Listing(props: Props) {
           <section className="section-tight">
             <h2>Модели {bs.name}</h2>
             <div className="brand-models">
-              {bs.models.map((m) => (
-                <Link key={m.model} href={`/shina/${m.cheapest}/`} className="brand-model">
-                  <b>{bs.name} {m.model}</b>
-                  <span className="small muted">{SEASON_NAME[m.season].many.toLowerCase()}{m.season === "winter" ? (m.studded ? " · шипы" : " · липучка") : ""} · {m.count} {plural(m.count, "размер", "размера", "размеров")}</span>
+              {brandModels(catalog(), bs.slug).map((m) => (
+                <Link key={m.slug} href={modelPath(bs.slug, bs.name, m.items[0].model)} className="brand-model">
+                  <b>{m.name}</b>
+                  <span className="small muted">{SEASON_NAME[m.season].many.toLowerCase()}{m.season === "winter" ? (m.studded === true ? " · шипы" : m.studded === false ? " · липучка" : "") : ""} · {m.items.length} {plural(m.items.length, "размер", "размера", "размеров")}</span>
                   <span className="num">от {rub(m.min)}</span>
                 </Link>
               ))}

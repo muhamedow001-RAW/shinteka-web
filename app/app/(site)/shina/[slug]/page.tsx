@@ -10,6 +10,7 @@ import TireCard, { SeasonBadge, StockBadge } from "@/components/TireCard";
 import { AddToCart } from "@/components/cart";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { catalog, SEASON_NAME, filterPath, getTire, pointQty, rub, sizeFull, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
+import { lineName, modelPath } from "@/lib/models";
 import { FRESH_TEXT, SUPPLIER_DAYS, stockWords } from "@/lib/stock";
 import { getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
@@ -119,6 +120,7 @@ export default async function TirePage({ params }: Props) {
           </div>
           {sizes.length > 0 && (<>
             <h2>Другие размеры {name}</h2>
+            <p className="small"><Link href={modelPath(t.brandSlug, t.brand, t.model)}>Все размеры и цены {t.brand} {lineName(t.brand, t.model)} →</Link></p>
             <div className="row">{sizes.map((x) => <Link key={x.id} className="chip" href={`/shina/${x.slug}/`}>{sizeFull(x)}</Link>)}</div>
           </>)}
           <div className="advice" style={{ marginTop: 24 }}>

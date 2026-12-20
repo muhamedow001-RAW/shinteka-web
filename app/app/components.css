@@ -79,6 +79,9 @@
 
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll .t { min-width: 640px; }
+.table-scroll .t-fit { min-width: 0; } /* короткая таблица: на телефоне цена видна без прокрутки */
+@media (max-width: 480px) { .t-fit th, .t-fit td { padding: 10px 6px; } .t-fit .num, .t-fit a { white-space: nowrap; } }
+.t-fit tr[id] { scroll-margin-top: 140px; }
 
 /* главная: плитки категорий */
 .cat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
