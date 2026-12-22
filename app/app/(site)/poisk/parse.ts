@@ -1,12 +1,14 @@
-import { brandsInStock, catalog, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { modelPath } from "@/lib/models";
 import type { Season, Tire } from "@/lib/types";
+import { brandFromRu, latinWord, oldName } from "@/lib/ru-names";
 
-// Русские написания брендов → slug каталога (люди часто пишут кириллицей)
-const BRAND_ALIASES: Record<string, string> = {
-  икон: "ikon", айкон: "ikon", кордиант: "cordiant", виатти: "viatti", кумхо: "kumho",
-  йокогама: "yokohama", йокохама: "yokohama", ханкук: "hankook", нокиан: "nokian", мишлен: "michelin",
-  континенталь: "continental", бриджстоун: "bridgestone", пирелли: "pirelli", тойо: "toyo", гудиер: "goodyear",
-};
+// Русские написания брендов → slug каталога (люди часто пишут кириллицей): основные — lib/ru-names.ts, здесь — бренды не из списка сайта
+const BRAND_ALIASES: Record<string, string> = { нокиан: "nokian", мишлен: "michelin", континенталь: "continental", тойо: "toyo" };
+const aliasOf = (w: string): string | undefined => brandFromRu(w) ?? BRAND_ALIASES[w];
+
+/** Слова, которые не относятся к названию шины: «шины айкон характер купить в спб» → айкон характер */
+const NOISE = /^(шин[аыу]?|резин[аыу]|покрышк[аиу]|колес[ао]|купить|цен[аы]|стоимость|отзывы?|недорого|дешево|наличи[ие]|спб|санкт|петербурге?|в|на|с|и|для|suv|r)$/;
 
 const SEASON_WORDS: [RegExp, Season][] = [
   [/всесез|all ?season/, "allseason"],
@@ -36,7 +38,7 @@ export function parseSize(q: string): Pick<Filter, "width" | "profile" | "diamet
 export function parseBrand(q: string): string | undefined {
   const tokens = words(q).split(" ");
   for (const t of tokens) {
-    const slug = brandsInStock().some((b) => b.slug === t) ? t : BRAND_ALIASES[t];
+    const slug = brandsInStock().some((b) => b.slug === t) ? t : aliasOf(t);
     if (slug && brandsInStock().some((b) => b.slug === slug)) return slug;
   }
   return undefined;
@@ -67,15 +69,66 @@ export function brandLandingFor(q: string): string | null {
   return filterPath({ brand });
 }
 
-/** Поиск по бренду и модели: каждое слово запроса должно встретиться в «бренд модель» */
+/** Прежнее название в запросе: «нокиан», «хакапелита 9» → чем это стало (для пояснения на странице поиска) */
+export function renamed(q: string) {
+  const o = oldName(words(q).split(" ").filter(Boolean));
+  return o && brandsInStock().some((b) => b.slug === o.brand) ? o : null;
+}
+
+/** Разбор запроса о модели: бренд, прежнее название и слова модели (без размера, сезона и общих слов), как в каталоге */
+function modelQuery(q: string) {
+  const old = renamed(q);
+  const brand = old?.brand ?? parseBrand(q);
+  const text = (old ? old.rest.join(" ") : words(q))
+    .replace(/(^| )\d{3} ?\d{2} ?z?[rр]? ?\d{2}(?= |$)/g, " ")
+    .replace(/(^| )[rр] ?\d{2}(?= |$)/g, " ");
+  const need = text.split(" ")
+    // другой бренд в запросе («пирелли формула айс») — не лишнее слово, а условие
+    .filter((w) => w && w !== brand && (!brand || aliasOf(w) !== brand) && !NOISE.test(w) && !/шип|липуч|^зим|^лет|всесез/.test(w))
+    .map((w) => aliasOf(w) ?? latinWord(w));
+  return { old, brand, text, need };
+}
+
+/** Поиск по бренду и модели: каждое слово запроса должно встретиться в «бренд модель»; кириллица и прежние названия понимаются */
 export function searchText(q: string): Tire[] {
-  const brand = parseBrand(q);
-  const rest = words(q).split(" ").filter((w) => w && w !== brand && !BRAND_ALIASES[w]);
-  if (!brand && !rest.length) return [];
-  return catalog().filter((t) => {
+  const { old, brand, text, need } = modelQuery(q);
+  if (!brand && !need.length) return [];
+  const season = SEASON_WORDS.find(([re]) => re.test(text))?.[1];
+  const studded = /нешип|липуч/.test(text) ? false : /шип/.test(text) ? true : undefined;
+  const find = (list: string[]) => catalog().filter((t) => {
     if (brand && t.brandSlug !== brand) return false;
+    if (season && t.season !== season) return false;
+    if (studded !== undefined && t.studded !== studded) return false;
     const hay = words(`${t.brand} ${t.model}`);
+    const tokens = hay.split(" ");
     const compact = hay.replace(/ /g, "");
-    return rest.every((w) => hay.includes(w) || compact.includes(w));
+    // число — целое слово или диаметр: «ice 1» — не Ice 10, «ice 9 18» — Ice 9 в R18
+    return list.every((w) => (/^\d+$/.test(w) ? tokens.includes(w) || t.diameter === +w : hay.includes(w) || compact.includes(w)));
   }).sort((a, b) => a.price - b.price);
+  if (!old) return find(need);
+  // «хакапелита r3», «нордман 5»: такого обозначения у новых моделей может не быть — показываем всю линейку
+  const line = old.line ? [old.line] : [];
+  const exact = find([...line, ...need]);
+  return exact.length ? exact : find(line);
+}
+
+/** Запрос однозначно про одну модель («айкон автограф айс 9», «ikon autograph ice 9 r17») → её страница; иначе null */
+export function modelLandingFor(q: string): string | null {
+  const size = parseSize(q);
+  const { old, need } = modelQuery(q);
+  // прежнее название ведём в список: там пояснение, во что оно превратилось
+  if (size?.width || old || !need.length) return null;
+  const found = searchText(q);
+  const paths = new Set(found.map((t) => modelPath(t.brandSlug, t.brand, t.model)));
+  if (paths.size !== 1) return null;
+  const path = [...paths][0];
+  return size?.diameter && found.some((t) => t.diameter === size.diameter) ? `${path}r${size.diameter}/` : path;
+}
+
+/** Бренд есть на сайте, но сейчас не в наличии («кумхо винтер») → его страница: там описание и что есть взамен */
+export function absentBrandFor(q: string): string | null {
+  const stock = new Set(brandsInStock().map((b) => b.slug));
+  const site = new Set(allBrands().map((b) => b.slug));
+  const slug = words(q).split(" ").map((t) => (site.has(t) ? t : aliasOf(t))).find((x) => x && site.has(x) && !stock.has(x));
+  return slug ? filterPath({ brand: slug }) : null;
 }

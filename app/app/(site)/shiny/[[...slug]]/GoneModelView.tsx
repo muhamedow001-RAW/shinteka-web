@@ -5,6 +5,7 @@ import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { filterPath, MIN_LANDING, rub, SEASON_NAME, sizesList } from "@/lib/catalog";
 import { similarModels, type SeenModel } from "@/lib/models-seen";
+import { ruModelName } from "@/lib/ru-names";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 
 // Модель была в каталоге, сейчас её нет: страница остаётся (адрес в поиске и ссылки из статей), честно говорит «нет в наличии»
@@ -34,6 +35,7 @@ export default function GoneModelView({ m }: { m: SeenModel }) {
     return { label, href: live ? filterPath({ width: +x[1], profile: +x[2], diameter: +x[3] }) : null };
   });
   const kind = kindOf(m);
+  const ru = ruModelName(m.brandSlug, m.line);
   const FAQ: [string, string][] = [
     [`Есть ли ${m.name} в наличии?`, `Сейчас нет. Ассортимент обновляется каждую неделю, поэтому наличие можно уточнить по телефону или оставить заявку на звонок.`],
     ...(m.season === "winter" && m.studded !== null ? [[`${m.name} — шипованная или нет?`, m.studded ? "Шипованная: все размеры этой модели в нашем каталоге были с шипами." : "Нешипованная (липучка): все размеры этой модели в нашем каталоге были без шипов."] as [string, string]] : []),
@@ -44,7 +46,7 @@ export default function GoneModelView({ m }: { m: SeenModel }) {
       <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: m.brand, href: filterPath({ brand: m.brandSlug }) }, { name: m.line }]} />
       <section className="section-tight">
         <h1>Шины {m.name}</h1>
-        <p className="lead">{kind[0].toUpperCase() + kind.slice(1)}.{m.hasSuv ? " Есть версия SUV для кроссоверов." : ""} Сейчас нет в наличии — ассортимент обновляется каждую неделю.</p>
+        <p className="lead">{ru ? `${ru} — ${kind}` : kind[0].toUpperCase() + kind.slice(1)}.{m.hasSuv ? " Есть версия SUV для кроссоверов." : ""} Сейчас нет в наличии — ассортимент обновляется каждую неделю.</p>
         <div className="row" style={{ alignItems: "center", marginTop: 16 }}>
           <Link className="btn btn-primary" href={filterPath({ season: m.season })}>{SEASON_NAME[m.season].many} шины в наличии</Link>
           <CallButton variant="link" label="Уточнить наличие" />

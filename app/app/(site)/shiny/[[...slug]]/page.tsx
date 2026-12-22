@@ -17,6 +17,7 @@ import BrandLogo from "@/components/BrandLogo";
 import { FRESH_TEXT } from "@/lib/stock";
 import { brandModels, findModel, lineOf, modelAtDiameter, modelPath, type ModelLine } from "@/lib/models";
 import { goneModel } from "@/lib/models-seen";
+import { RU_BRANDS, ruBrand } from "@/lib/ru-names";
 import ModelView, { modelMetadata } from "./ModelView";
 import GoneModelView, { goneMetadata } from "./GoneModelView";
 
@@ -86,7 +87,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const brandRoot = f.brand && !f.season && !f.width && !f.diameter && f.studded === undefined;
   const tagline = brandRoot && items.length ? (await getBrandTexts())[brandKey(f.brand!, await getBrandTexts())]?.tagline : "";
   return {
-    title: fitTitle(`${title} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : " с установкой"}`),
+    title: fitTitle(`${title}${brandRoot && ruBrand(f.brand!) ? ` (${ruBrand(f.brand!)})` : ""} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : " с установкой"}`),
     description: fitDesc(
       tagline
         ? `${title}: ${tagline} В наличии ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}${min ? ` от ${rub(min)}` : ""}, монтаж в день покупки, оплата при получении.`
@@ -238,6 +239,7 @@ export default async function Listing(props: Props) {
           <div className="brand-card" aria-label={`${bs.name} в цифрах`}>
             <div className="brand-name"><span className="logo-sh"><ShMark size={18} /></span>{bs.name}</div>
             <dl>
+              {RU_BRANDS[bs.slug] && <div><dt>По-русски</dt><dd>{RU_BRANDS[bs.slug].join(", ")}</dd></div>}
               <div><dt>Моделей</dt><dd className="num">{bs.models.length}</dd></div>
               <div><dt>Цены за шт.</dt><dd className="num">{rub(bs.min)} – {rub(bs.max)}</dd></div>
               {bs.countries.length > 0 && <div><dt>Страна бренда</dt><dd>{bs.countries.join(", ")}</dd></div>}

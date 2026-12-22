@@ -4,6 +4,7 @@ import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { catalog, filterPath, MIN_LANDING, rub, SEASON_NAME, sizeFull } from "@/lib/catalog";
 import { brandModels, modelAtDiameter, modelDiameters, modelDiamIndexable, modelDiamPath, type ModelLine } from "@/lib/models";
+import { ruModelName } from "@/lib/ru-names";
 import { modelIndexable } from "@/lib/models-seen";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import { SITE } from "@/lib/site";
@@ -29,6 +30,12 @@ const diamRange = (m: ModelLine) => {
 /** Разных размеров (один размер с разными индексами — один) */
 const sizeCount = (m: ModelLine) => new Set(m.items.map((t) => sizeFull(t))).size;
 
+/** Русское написание модели — так её тоже ищут («пирелли айс зеро») */
+const ruOf = (m: ModelLine, d?: number) => {
+  const ru = ruModelName(m.brandSlug, m.line);
+  return ru && d ? `${ru} R${d}` : ru;
+};
+
 /** Страница «модель + диаметр» в поиске и в ссылках — только если она не тонкая и не повторяет страницу модели */
 const diamLinked = (full: ModelLine, d: number) => modelDiamIndexable(full, d, MIN_LANDING);
 
@@ -38,7 +45,7 @@ export function modelMetadata(m: ModelLine, full?: ModelLine, d?: number): Metad
   const name = d ? `${m.name} R${d}` : m.name;
   return {
     title: fitTitle(`Шины ${name} купить в СПб — от ${rub(m.min)}`),
-    description: fitDesc(`${name}${m.hasSuv ? " и SUV" : ""}: ${kind(m)}, ${n} ${plural(n, "размер", "размера", "размеров")}${d ? "" : ` ${diamRange(m)}`} в наличии от ${rub(m.min)} за шину. Монтаж в день покупки на своих точках в СПб, оплата при получении.`),
+    description: fitDesc(`${name}${ruOf(m) ? ` (${ruOf(m, d)})` : ""}${m.hasSuv ? " и SUV" : ""}: ${kind(m)}, ${n} ${plural(n, "размер", "размера", "размеров")}${d ? "" : ` ${diamRange(m)}`} в наличии от ${rub(m.min)} за шину. Монтаж в день покупки на своих точках в СПб, оплата при получении.`),
     alternates: { canonical: path },
     openGraph: og(path),
     robots: (d && full ? !diamLinked(full, d) : !modelIndexable(m)) ? { index: false, follow: true } : undefined,
@@ -80,7 +87,7 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
       <section className="section-tight">
         <h1>Шины {name}</h1>
         <p className="lead">
-          {kind(m)[0].toUpperCase() + kind(m).slice(1)}. В наличии {sizes.length} {plural(sizes.length, "размер", "размера", "размеров")} {diamRange(m)} — от {rub(m.min)} за шину, комплект от {rub(m.min * 4)}.
+          {ruOf(m) ? `${ruOf(m, d)} — ${kind(m)}` : kind(m)[0].toUpperCase() + kind(m).slice(1)}. В наличии {sizes.length} {plural(sizes.length, "размер", "размера", "размеров")} {diamRange(m)} — от {rub(m.min)} за шину, комплект от {rub(m.min * 4)}.
           {suv ? " Есть версия SUV для кроссоверов." : ""}
         </p>
         <p className="small muted">Монтаж в день покупки на своих точках, оплата при получении. {FRESH_TEXT}</p>
@@ -141,7 +148,7 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
       </section>
       <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
       <JsonLd data={{
-        "@context": "https://schema.org", "@type": "Product", name: `Шины ${name}`, ...(photo ? { image: [photo] } : {}), brand: { "@type": "Brand", name: m.brand },
+        "@context": "https://schema.org", "@type": "Product", name: `Шины ${name}`, ...(ruOf(m) ? { alternateName: `Шины ${ruOf(m, d)}` } : {}), ...(photo ? { image: [photo] } : {}), brand: { "@type": "Brand", name: m.brand },
         url: `${SITE.url}${path}`,
         offers: { "@type": "AggregateOffer", priceCurrency: "RUB", lowPrice: m.min, highPrice: m.max, offerCount: n, availability: "https://schema.org/InStock" },
       }} />

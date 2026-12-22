@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
 import { Crumbs } from "@/components/JsonLd";
 import { brandsInStock, sizesList, filterPath, sizeLabel } from "@/lib/catalog";
-import { brandLandingFor, landingFor, searchText } from "./parse";
+import { absentBrandFor, brandLandingFor, landingFor, modelLandingFor, renamed, searchText } from "./parse";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
@@ -32,11 +32,15 @@ const MAX = 48;
 
 export default async function Poisk(props: Props) {
   const q = await query(props);
-  // размер в запросе → сразу на посадочную (там фильтры, цены и FAQ)
-  const landing = q ? landingFor(q) ?? brandLandingFor(q) : null;
+  // одна модель → её страница; размер → сразу на посадочную (там фильтры, цены и FAQ)
+  const was = q ? renamed(q) : null;
+  // прежнее название модели («хакапелита 9») — остаёмся на поиске: там объяснение, что во что переименовали
+  const landing = q ? (was ? null : modelLandingFor(q)) ?? landingFor(q) ?? brandLandingFor(q) : null;
   if (landing) redirect(landing);
 
   const found = q ? searchText(q) : [];
+  const absent = q && !found.length ? absentBrandFor(q) : null;
+  if (absent) redirect(absent);
   const popular = sizesList().slice(0, 8);
 
   return (
@@ -45,6 +49,7 @@ export default async function Poisk(props: Props) {
       <section className="section-tight">
         <h1>{q ? <>Поиск: «{q}»</> : "Поиск шин"}</h1>
         {q && found.length > 0 && <p className="lead">Найдено: {found.length}{found.length > MAX ? `, показаны первые ${MAX}` : ""}.</p>}
+        {was && found.length > 0 && <p>{was.was} в России теперь выпускают под названием {was.now} — показываем эти шины. <Link href="/blog/kak-teper-nazyvayutsya-shiny-nokian/">Что во что переименовали</Link></p>}
         <form action="/poisk/" role="search" className="row" style={{ marginTop: 16, maxWidth: 560 }}>
           <div className="field" style={{ flex: 1, minWidth: 220 }}>
             <label htmlFor="poisk-q">Размер, бренд или модель</label>

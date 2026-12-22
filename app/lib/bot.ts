@@ -6,11 +6,12 @@
  * точки ежедневно, живая очередь, доставка по СПб и ЛО.
  */
 import { applyFilter, brandsInStock, filterPath, filterTitle, rub, sizeLabel, totalQty, pointQty, type Filter } from "./catalog";
-import { parseSize, words, brandLandingFor } from "@/app/(site)/poisk/parse";
+import { brandLandingFor, parseBrand, parseSize, renamed, searchText, words } from "@/app/(site)/poisk/parse";
 import { setFull } from "./prices";
 import type { Prices } from "./prices";
 import type { Point, Season } from "./types";
 import { seasonByDate } from "./season";
+import { brandModels } from "./models";
 
 export interface BotData {
   points: Pick<Point, "name" | "address" | "hours" | "lat" | "lng">[];
@@ -70,6 +71,17 @@ export function botReply(input: string, d: BotData): BotReply {
     return { text: "Оплата — при получении заказа.", buttons: base };
   }
 
+  // «пирелли айс зеро», «хакапелита 9» — модели с ценой «от» и ссылкой на страницу модели
+  const found = searchText(input).filter((t) => totalQty(t) > 0);
+  if (found.length) {
+    const was = renamed(input);
+    const models = [...new Set(found.map((t) => t.brandSlug))].flatMap((b) => brandModels(found, b)).sort((a, b) => a.min - b.min).slice(0, MAX_OFFERS);
+    return {
+      text: `${was ? `${was.was} в России теперь выпускают под названием ${was.now}.\n` : ""}В наличии:\n${models.map((m) => `• ${m.name} — от ${rub(m.min)}/шт`).join("\n")}\n\nНапишите размер — покажу наличие и цену именно в нём.`,
+      buttons: models.slice(0, 3).map((m) => ({ text: m.name, url: url(`/shiny/${m.brandSlug}/${m.slug}/`) })),
+    };
+  }
+
   return { text: `Не понял запрос. ${HELP}`, buttons: base };
 }
 
@@ -79,8 +91,8 @@ function sizeReply(s: string, size: NonNullable<ReturnType<typeof parseSize>>, d
   if (/нешип|липуч/.test(s)) f.studded = false;
   else if (/шип/.test(s)) f.studded = true;
   f.season = f.studded !== undefined ? "winter" : said ?? seasonByDate(d.now ?? new Date());
-  const brand = brandsInStock().find((b) => s.split(" ").includes(b.slug));
-  if (brand) f.brand = brand.slug;
+  const brand = renamed(s)?.brand ?? parseBrand(s);
+  if (brand) f.brand = brand;
 
   let list = applyFilter(f).filter((t) => totalQty(t) > 0);
   let note = "";
