@@ -3,7 +3,7 @@ import { fitDesc, fitTitle, og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
 import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
@@ -15,7 +15,7 @@ import { brandKey, brandQuick, brandQuickNoStock, brandSummary } from "@/lib/bra
 import { ShMark } from "@/components/Logo";
 import BrandLogo from "@/components/BrandLogo";
 import { FRESH_TEXT } from "@/lib/stock";
-import { brandModels, findModel, lineOf, modelPath } from "@/lib/models";
+import { brandModels, findModel, lineOf, modelAtDiameter, modelPath, type ModelLine } from "@/lib/models";
 import { goneModel } from "@/lib/models-seen";
 import ModelView, { modelMetadata } from "./ModelView";
 import GoneModelView, { goneMetadata } from "./GoneModelView";
@@ -26,11 +26,20 @@ type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sor
 const PAGE_SIZE = 48;
 const pageOf = (v?: string) => Math.max(1, Math.floor(Number(v)) || 1);
 
-/** /shiny/<бренд>/<модель>/ — страница модели (бренд в наличии + слаг модели из каталога) */
-async function modelOf(props: Props) {
+/** /shiny/<бренд>/<модель>/ — страница модели (бренд в наличии + слаг модели из каталога);
+ *  /shiny/<бренд>/<модель>/r18/ — та же модель одного диаметра */
+async function modelOf(props: Props): Promise<{ m: ModelLine; full?: ModelLine; d?: number } | null> {
   const { slug = [] } = await props.params;
-  if (slug.length !== 2 || !brandsInStock().some((b) => b.slug === slug[0])) return null;
-  return findModel(catalog(), slug[0], slug[1]);
+  if ((slug.length !== 2 && slug.length !== 3) || !brandsInStock().some((b) => b.slug === slug[0])) return null;
+  const m = findModel(catalog(), slug[0], slug[1]);
+  if (!m) return null;
+  if (slug.length === 2) return { m };
+  const d = /^r(\d{2})$/.exec(slug[2]);
+  if (!d) return null;
+  const md = modelAtDiameter(m, Number(d[1]));
+  // диаметр модели закончился — временно на страницу модели (может вернуться с поставкой)
+  if (!md) redirect(`/shiny/${m.brandSlug}/${m.slug}/`);
+  return { m: md, full: m, d: Number(d[1]) };
 }
 
 /** Модель была в каталоге, но сейчас её нет — страница остаётся (lib/models-seen.ts) */
@@ -53,7 +62,7 @@ async function resolve(props: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const model = await modelOf(props);
-  if (model) return modelMetadata(model);
+  if (model) return modelMetadata(model.m, model.full, model.d);
   const gone = await goneOf(props);
   if (gone) return goneMetadata(gone);
   const { f, canonical, items } = await resolve(props);
@@ -120,7 +129,7 @@ function sortItems(items: Tire[], sort?: string, month = 0) {
 
 export default async function Listing(props: Props) {
   const model = await modelOf(props);
-  if (model) return <ModelView m={model} />;
+  if (model) return <ModelView m={model.m} full={model.full} d={model.d} />;
   const gone = await goneOf(props);
   if (gone) return <GoneModelView m={gone} />;
   const { f, canonical, items } = await resolve(props);

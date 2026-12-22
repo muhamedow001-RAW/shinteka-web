@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandModels, findModel, lineName, lineOf, modelSlug } from "@/lib/models";
+import { brandModels, findModel, lineName, lineOf, modelAtDiameter, modelDiameters, modelDiamIndexable, modelDiamPath, modelSlug } from "@/lib/models";
 import type { Tire } from "@/lib/types";
 
 const tire = (p: Partial<Tire>): Tire => ({
@@ -38,5 +38,28 @@ describe("страницы моделей", () => {
 
   it("слаг, совпадающий с сегментом каталога, страницы не получает", () => {
     expect(brandModels([tire({ model: "R16" })], "ikon")).toEqual([]);
+  });
+
+  it("модель + диаметр: позиции, цены, шипы и SUV одного диаметра; индексация — от порога и при нескольких диаметрах", () => {
+    const list = [
+      tire({ id: "1", diameter: 17, price: 11000 }),
+      tire({ id: "2", diameter: 17, price: 12000, studded: false }),
+      tire({ id: "3", diameter: 17, price: 13000, model: "Ikon Autograph Ice 9 SUV" }),
+      tire({ id: "4", diameter: 18, price: 15000 }),
+    ];
+    const m = brandModels(list, "ikon")[0];
+    expect(modelDiameters(m)).toEqual([{ d: 17, count: 3, min: 11000 }, { d: 18, count: 1, min: 15000 }]);
+    const r17 = modelAtDiameter(m, 17)!;
+    expect(r17.items.map((t) => t.id)).toEqual(["1", "2", "3"]);
+    expect([r17.min, r17.max, r17.studded, r17.hasSuv]).toEqual([11000, 13000, null, true]);
+    const r18 = modelAtDiameter(m, 18)!;
+    expect([r18.studded, r18.hasSuv]).toEqual([true, false]);
+    expect(modelAtDiameter(m, 20)).toBeNull();
+    expect(modelDiamPath(m, 17)).toBe("/shiny/ikon/autograph-ice-9/r17/");
+    expect(modelDiamIndexable(m, 17, 3)).toBe(true);
+    expect(modelDiamIndexable(m, 18, 3)).toBe(false);
+    // один диаметр — страница повторяла бы страницу модели
+    const one = brandModels(list.slice(0, 3), "ikon")[0];
+    expect(modelDiamIndexable(one, 17, 3)).toBe(false);
   });
 });

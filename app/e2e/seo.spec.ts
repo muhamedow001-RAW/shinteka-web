@@ -175,6 +175,23 @@ test.describe("страница модели", () => {
     }
   });
 
+  test("модель + диаметр: страница диаметра, соседние диаметры; нет диаметра → страница модели", async ({ page }) => {
+    await page.goto("/shiny/ikon/");
+    const model = (await page.locator("a.brand-model").first().getAttribute("href"))!;
+    await page.goto(model);
+    const d = Number((await page.locator("table.t tbody td a").first().textContent())!.match(/R(\d{2})/)![1]);
+    // страница диаметра есть всегда, когда диаметр в наличии (в поиске — только с порогом и при нескольких диаметрах)
+    const res = await page.goto(`${model}r${d}/`);
+    expect(res?.status()).toBe(200);
+    await expect(page.locator("h1")).toContainText(`R${d}`);
+    expect(await page.locator('link[rel="canonical"]').first().getAttribute("href")).toContain(`${model}r${d}/`);
+    for (const t of await page.locator("table.t tbody td a").allTextContents()) expect(t).toContain(`R${d}`);
+    await expect(page.locator(`nav a[href="${model}"], a[href="${model}"]`).first()).toBeVisible();
+    // такого диаметра у модели нет → временно на страницу модели
+    await page.goto(`${model}r99/`);
+    await expect(page).toHaveURL(new RegExp(`${model.replace(/\//g, "\\/")}$`));
+  });
+
   test("неизвестная модель бренда → 404", async ({ page }) => {
     expect((await page.goto("/shiny/ikon/net-takoy-modeli/"))?.status()).toBe(404);
   });

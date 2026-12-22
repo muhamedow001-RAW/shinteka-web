@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { allBrands, brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
 import { modelPages } from "@/lib/models-seen";
+import { brandModels, modelDiameters, modelDiamIndexable, modelDiamPath } from "@/lib/models";
 import { SITE } from "@/lib/site";
 import { SECTIONS, articlePath, listPublished } from "@/lib/content";
 import type { Season } from "@/lib/types";
@@ -77,6 +78,8 @@ export function landingPaths(): string[] {
   for (const f of filters) if (applyFilter(f).length >= MIN_LANDING) out.add(filterPath(f));
   // страницы моделей (/shiny/<бренд>/<модель>/) — с тем же порогом; модель временно ушла из каталога — страница остаётся
   for (const m of modelPages()) out.add(m.path);
+  // «модель + диаметр» (/shiny/<бренд>/<модель>/r18/) — только модели в наличии, диаметр с порогом и при нескольких диаметрах
+  for (const b of brandsInStock()) for (const m of brandModels(catalog(), b.slug)) for (const x of modelDiameters(m)) if (modelDiamIndexable(m, x.d, MIN_LANDING)) out.add(modelDiamPath(m, x.d));
   // «Зимние шины» и «Летние шины» — в карте сайта всегда, и вне сезона (страница индексируется круглый год)
   out.add(filterPath({ season: "winter" }));
   out.add(filterPath({ season: "summer" }));

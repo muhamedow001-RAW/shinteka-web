@@ -66,3 +66,36 @@ export function brandModels(list: Tire[], brandSlug: string): ModelLine[] {
 }
 
 export const findModel = (list: Tire[], brandSlug: string, slug: string) => brandModels(list, brandSlug).find((x) => x.slug === slug) ?? null;
+
+/**
+ * Страница «модель + диаметр»: /shiny/<бренд>/<модель>/r18/. Хвост запросов по модели — диаметр
+ * (Вордстат, СПб, 22.12: «pirelli ice zero r18» 492/мес, «r17» 441, «r20» 382; «ikon autograph ice 9 r17» 52).
+ */
+export const modelDiamPath = (m: Pick<ModelLine, "brandSlug" | "slug">, d: number) => `/shiny/${m.brandSlug}/${m.slug}/r${d}/`;
+
+/** Та же модель, только позиции одного диаметра (цены, шипы, SUV пересчитаны); нет такого диаметра — null */
+export function modelAtDiameter(m: ModelLine, d: number): ModelLine | null {
+  const items = m.items.filter((t) => t.diameter === d);
+  if (!items.length) return null;
+  const prices = items.map((t) => t.price);
+  const studded = new Set(items.map((t) => t.studded)).size > 1 ? null : items[0].studded;
+  return { ...m, items, min: Math.min(...prices), max: Math.max(...prices), studded, hasSuv: items.some((t) => lineOf(t.model) !== t.model) };
+}
+
+/** Диаметры модели: число позиций и цена «от», по возрастанию */
+export function modelDiameters(m: ModelLine): { d: number; count: number; min: number }[] {
+  const out = new Map<number, { d: number; count: number; min: number }>();
+  for (const t of m.items) {
+    const x = out.get(t.diameter);
+    if (!x) out.set(t.diameter, { d: t.diameter, count: 1, min: t.price });
+    else { x.count++; x.min = Math.min(x.min, t.price); }
+  }
+  return [...out.values()].sort((a, b) => a.d - b.d);
+}
+
+/** Страницу «модель + диаметр» индексируем, если в диаметре не меньше `min` позиций и у модели больше одного диаметра
+ *  (иначе она повторяет страницу модели) */
+export const modelDiamIndexable = (m: ModelLine, d: number, min: number) => {
+  const ds = modelDiameters(m);
+  return ds.length > 1 && (ds.find((x) => x.d === d)?.count ?? 0) >= min;
+};
