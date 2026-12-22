@@ -182,7 +182,13 @@ function codeByStatus(status: number): TsApiError["code"] {
 
 function parse<S extends z.ZodTypeAny>(schema: S, raw: Raw, what: string): z.infer<S> {
   const r = schema.safeParse(raw.json);
-  if (!r.success) throw new TsApiError(raw.status, "bad_response", `TS вернул неожиданный ответ (${what})`);
+  if (!r.success) {
+    // в журнал — чем именно ответ не сошёлся: пустой/не JSON (страница входа, выкладка TS) или поле схемы
+    const hint = raw.json === undefined || raw.json === null || typeof raw.json !== "object"
+      ? "не JSON"
+      : r.error.issues.slice(0, 2).map((i) => `${i.path.join(".") || "корень"}: ${i.message}`).join("; ");
+    throw new TsApiError(raw.status, "bad_response", `TS вернул неожиданный ответ (${what}; HTTP ${raw.status}; ${hint})`);
+  }
   return r.data;
 }
 
