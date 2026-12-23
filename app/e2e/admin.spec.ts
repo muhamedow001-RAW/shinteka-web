@@ -201,6 +201,13 @@ test("интеграции и синхронизация: Tires Sync, канал
   expect(await page.content()).not.toMatch(/bot\d+:|TELEGRAM_BOT_TOKEN=/);
 });
 
+test("посты в канал: выключено, очередь видна", async () => {
+  await page.goto("/admin/integracii/");
+  const box = page.locator("#posty");
+  await expect(box).toContainText("не подключён");
+  await expect(box.locator("ol li")).toHaveCount(7);
+});
+
 test("доступы: смена пароля — проверки, старый пароль больше не входит, новый входит", async ({ browser }) => {
   await page.goto("/admin/dostupy/");
   const form = page.locator("form[data-ready]");

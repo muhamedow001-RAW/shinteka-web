@@ -93,8 +93,8 @@ export default async function MountPrices() {
           <table className="t num" style={{ marginTop: 12 }}>
             <thead><tr><th></th>{p.storage.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
             <tbody>
-              <tr><td>Шины без дисков</td>{p.storage.noRims.map((v, i) => <td key={i}>{rub(v)}</td>)}</tr>
-              <tr><td>Колёса с дисками</td>{p.storage.withRims.map((v, i) => <td key={i}>{rub(v)}</td>)}</tr>
+              <tr><td>Шины без дисков</td>{p.storage.noRims.map((v, i) => <td key={i}>от {rub(v)}</td>)}</tr>
+              <tr><td>Колёса с дисками</td>{p.storage.withRims.map((v, i) => <td key={i}>от {rub(v)}</td>)}</tr>
             </tbody>
           </table>
         </div>

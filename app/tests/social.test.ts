@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Article } from "@/lib/content";
-import { dzenFeed, offSeason, pickNext, postText, socialChannels, socialTick, type Posted } from "@/lib/social";
+import { dzenFeed, offSeason, pickNext, postBody, postText, promo, socialChannels, socialQueue, socialTick, type Posted } from "@/lib/social";
 
 const art = (slug: string, h1: string, at: string, p: Partial<Article> = {}): Article => ({
   slug, h1, title: h1, description: "Описание", section: "blog", answer: "Короткий ответ.", keywords: [], relatedLinks: [], status: "published", checks: [], author: "agent", createdAt: at, publishedAt: at, reviewNote: "",
@@ -15,7 +15,9 @@ const NOON = new Date("2026-12-23T09:00:00Z"); // 12:00 МСК
 describe("что публиковать в канале", () => {
   it("самое свежее, не черновик и по сезону", () => {
     expect(pickNext(LIST, [], "telegram", NOON)?.slug).toBe("novaya");
-    expect(offSeason({ h1: "Когда менять зимние шины на летние" }, NOON)).toBe(false);
+    expect(offSeason({ h1: "Когда менять зимние шины на летние" }, NOON)).toBe(true);
+    expect(offSeason({ h1: "Когда менять зимние шины на летние" }, new Date("2027-03-10T09:00:00Z"))).toBe(false);
+    expect(offSeason({ h1: "Как отличить зимнюю резину от летней" }, NOON)).toBe(false);
     expect(offSeason({ h1: "Как тормозить на льду" }, new Date("2026-07-01T09:00:00Z"))).toBe(true);
   });
   it("один пост в день на канал, без повторов, не ночью", () => {
@@ -27,10 +29,38 @@ describe("что публиковать в канале", () => {
   });
 });
 
+describe("очередь и закон о рекламе", () => {
+  it("чередует новое и старое, без повторов", () => {
+    const five = ["1", "2", "3", "4", "5"].map((n) => art(`s${n}`, `Вопрос ${n}`, `2026-12-0${n}T10:00:00Z`));
+    expect(socialQueue(five, [], "telegram", NOON).map((a) => a.slug)).toEqual(["s5", "s1", "s4", "s2", "s3"]);
+    expect(socialQueue(five, [{ slug: "s5", channel: "telegram", at: "2026-12-22T09:00:00Z" }], "telegram", NOON, 1)[0].slug).toBe("s1");
+  });
+  it("цены, товар и наши точки в канал не идут, советы — идут", () => {
+    const x = (h1: string, answer: string) => promo(art("x", h1, "2026-12-01T10:00:00Z", { answer }));
+    expect(x("Сколько стоит шиномонтаж R16?", "Цена зависит от диаметра.")).toBe(true);
+    expect(x("Ремонт прокола", "Жгут стоит 400 ₽.")).toBe(true);
+    expect(x("Где хранить шины", "Например, на точке Руставели.")).toBe(true);
+    expect(x("Pirelli — кто производитель?", "Итальянский концерн.")).toBe(true);
+    expect(x("Как выбрать зимние шины", "Смотрите на маркировку и размер.")).toBe(false);
+  });
+  it("до запуска сайта — без ссылок, после — кнопка на статью", () => {
+    expect(JSON.stringify(postBody("telegram", LIST[0]))).not.toContain("http");
+    expect(JSON.stringify(postBody("max", LIST[0]))).not.toContain("http");
+    vi.stubEnv("VK_GROUP_ID", "123");
+    expect(postBody("vk", LIST[0])).toMatchObject({ owner_id: "-123", from_group: "1" });
+    expect(JSON.stringify(postBody("vk", LIST[0]))).not.toContain("http");
+    vi.stubEnv("SOCIAL_LINKS", "1");
+    expect(JSON.stringify(postBody("telegram", LIST[0]))).toContain("/blog/staraya/?utm_source=telegram");
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("пост и лента Дзена", () => {
-  it("пост полезен сам: ответ и три пункта, без разметки", () => {
+  it("пост полезен сам: ответ и шаги первого раздела целиком, без разметки", () => {
     const t = postText(LIST[0]);
-    expect(t).toBe("Как хранить шины\n\nКороткий ответ.\n\n• Первый\n• Второй\n• Третий");
+    expect(t).toBe("Как хранить шины\n\nКороткий ответ.\n\nШаги\n1. Первый\n2. Второй\n3. Третий\n4. Четвёртый");
+    const deep = art("d", "SUV", "2026-12-01T10:00:00Z", { blocks: [{ type: "h2", text: "Что это" }, { type: "p", text: "…" }, { type: "h2", text: "Отличия одной модели" }, { type: "ul", items: ["Частность", "Ещё одна"] }] });
+    expect(postText(deep)).toBe("SUV\n\nКороткий ответ.");
   });
   it("лента: полный текст, noindex, ссылка на сайт без меток, спецсимволы экранированы", () => {
     const x = dzenFeed([art("a", "Шины <R16> & диски", "2026-12-01T10:00:00Z")], "https://shinteka.ru");
@@ -46,6 +76,15 @@ describe("отправка", () => {
   let dir = "";
   beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), "social-")); vi.stubEnv("SHINTEKA_DATA_DIR", dir); });
   afterEach(() => vi.unstubAllEnvs());
+  it("ВКонтакте — только с номером группы и ключом", () => {
+    vi.stubEnv("SOCIAL", "1");
+    vi.stubEnv("TELEGRAM_CHANNEL", "");
+    vi.stubEnv("MAX_CHANNEL_ID", "");
+    vi.stubEnv("VK_GROUP_ID", "123");
+    expect(socialChannels()).toEqual([]);
+    vi.stubEnv("VK_TOKEN", "t");
+    expect(socialChannels()).toEqual(["vk"]);
+  });
   it("выключено, пока владелец не включил", async () => {
     const post = vi.fn(async () => true);
     expect(socialChannels()).toEqual([]);
