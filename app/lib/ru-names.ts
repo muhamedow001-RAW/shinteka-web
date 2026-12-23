@@ -13,7 +13,7 @@ export const RU_BRANDS: Record<string, string[]> = {
 
 /** слово модели латиницей → русские написания, первое — основное */
 const RU_WORDS: Record<string, string[]> = {
-  autograph: ["Автограф"], character: ["Характер"], ice: ["Айс"], snow: ["Сноу"], zero: ["Зеро"], winter: ["Винтер"], scorpion: ["Скорпион"],
+  autograph: ["Автограф"], character: ["Характер"], ice: ["Айс"], snow: ["Сноу"], zero: ["Зеро", "Зиро"], winter: ["Винтер"], scorpion: ["Скорпион"],
   friction: ["Фрикшн", "Фрикцион"], fr: ["ФР"], nord: ["Норд"], soft: ["Софт"], frost: ["Фрост"], spike: ["Спайк"], arctic: ["Арктик"],
   control: ["Контрол", "Контроль"], tyres: ["Тайерс", "Тайрес", "Тайрс", "Турес"],
 };

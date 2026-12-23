@@ -213,7 +213,11 @@
         "url": "https://www.hankooktire.com/ru/ru/help-support/tire-guide/load-speed.html"
       }
     ],
-    "updatedAt": "2026-12-23T00:28:29.975Z"
+    "updatedAt": "2026-12-23T00:33:07.116Z",
+    "shop": {
+      "label": "Зимние шины в наличии",
+      "season": "winter"
+    }
   },
   {
     "slug": "markirovka-shin-i-god-vypuska",
@@ -382,7 +386,10 @@
         "url": "https://www.hankooktire.com/ru/ru/help-support/tire-guide/tire-sidewall.html"
       }
     ],
-    "updatedAt": "2026-12-23T00:28:29.975Z"
+    "updatedAt": "2026-12-23T00:33:07.116Z",
+    "shop": {
+      "label": "Шины в наличии"
+    }
   },
   {
     "slug": "kogda-pereobuvatsya-v-spb",

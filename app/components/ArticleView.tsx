@@ -3,7 +3,7 @@ import JsonLd, { Crumbs } from "@/components/JsonLd";
 import TireCard from "@/components/TireCard";
 import Blocks, { faqItems } from "@/app/(site)/sovety/Blocks";
 import s from "@/app/(site)/sovety/sovety.module.css";
-import { applyFilter, filterPath, pointQty } from "@/lib/catalog";
+import { applyFilter, canonicalPath, filterPath, pointQty, rub } from "@/lib/catalog";
 import { CATEGORIES, SECTIONS, articlePath, sectionOf, type Article } from "@/lib/content";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
@@ -25,6 +25,13 @@ export default async function ArticleView({ a }: { a: Article }) {
   // подборка шин: по фильтру статьи, в наличии, дешёвые сверху
   const { label: shopLabel, ...shopFilter } = a.shop ?? { label: "" };
   const shop = a.shop ? applyFilter(shopFilter).filter((t) => pointQty(t) > 0).sort((x, y) => x.price - y.price).slice(0, 4) : [];
+  // короткий переход к делу сразу после ответа: не все дочитывают до подборки внизу
+  const fit = a.shop ? applyFilter(shopFilter) : [];
+  const cta =
+    a.category === "shinomontazh" ? { href: "/shinomontazh/ceny/", text: "Цены на шиномонтаж по вашему размеру" }
+    : a.category === "diski" ? { href: "/shinomontazh/remont-diskov/", text: "Ремонт дисков: цены и адреса" }
+    : a.shop ? { href: canonicalPath(shopFilter), text: fit.length ? `${shopLabel || "Шины в наличии"}: ${fit.length}, от ${rub(Math.min(...fit.map((t) => t.price)))}` : shopLabel || "Каталог шин" }
+    : null;
   const updated = a.updatedAt ?? a.publishedAt ?? a.createdAt;
   const org = { "@type": "Organization", name: SITE.name, url: SITE.url };
 
@@ -43,6 +50,7 @@ export default async function ArticleView({ a }: { a: Article }) {
             <p>{a.answer}</p>
           </div>
         )}
+        {cta && <p className="qa-cta"><Link href={cta.href}>{cta.text} →</Link></p>}
         <Blocks blocks={a.blocks} />
 
         {shop.length > 0 && (

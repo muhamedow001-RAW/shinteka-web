@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
 import { Crumbs } from "@/components/JsonLd";
 import { brandsInStock, canonicalPath, filterPath, popularSizes, rub, sizeLabel } from "@/lib/catalog";
-import { absentBrandFor, brandLandingFor, foundModels, landingFor, modelLandingFor, renamed, searchText } from "./parse";
+import { absentBrandFor, brandLandingFor, foundModels, landingFor, modelLandingFor, parseBrand, renamed, searchText } from "./parse";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
@@ -38,9 +38,12 @@ export default async function Poisk(props: Props) {
   const landing = q ? (was ? null : modelLandingFor(q)) ?? landingFor(q) ?? brandLandingFor(q) : null;
   if (landing) redirect(landing);
 
-  const found = q ? searchText(q) : [];
-  const absent = q && !found.length ? absentBrandFor(q) : null;
-  if (absent) redirect(absent);
+  const exact = q ? searchText(q) : [];
+  // бренд узнали, а модель нет (опечатка) — показываем все модели бренда, а не пустую страницу
+  const absent = q && !exact.length ? absentBrandFor(q) : null;
+  if (absent) redirect(absent); // бренд есть на сайте, но не в наличии — его страница
+  const brand = q && !exact.length ? brandsInStock().find((b) => b.slug === parseBrand(q)) : undefined;
+  const found = brand ? searchText(brand.slug) : exact;
   const models = foundModels(found);
   // карточки — в том же порядке, что модели: сначала то, что искали
   const cards = models.flatMap((m) => m.items).slice(0, MAX);
@@ -51,7 +54,8 @@ export default async function Poisk(props: Props) {
       <Crumbs items={[{ name: "Поиск" }]} />
       <section className="section-tight">
         <h1>{q ? <>Поиск: «{q}»</> : "Поиск шин"}</h1>
-        {q && found.length > 0 && <p className="lead">Найдено: {found.length}{found.length > MAX ? `, показаны первые ${MAX}` : ""}.</p>}
+        {brand && <p className="lead">Такой модели в наличии нет. Вот все шины {brand.name}, которые есть сейчас.</p>}
+        {q && !brand && found.length > 0 && <p className="lead">Найдено: {found.length}{found.length > MAX ? `, показаны первые ${MAX}` : ""}.</p>}
         {was && found.length > 0 && <p>{was.was} в России теперь выпускают под названием {was.now} — показываем эти шины. <Link href="/blog/kak-teper-nazyvayutsya-shiny-nokian/">Что во что переименовали</Link></p>}
         <form action="/poisk/" role="search" className="row" style={{ marginTop: 16, maxWidth: 560 }}>
           <div className="field" style={{ flex: 1, minWidth: 220 }}>

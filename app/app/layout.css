@@ -22,6 +22,7 @@
 .hdr .hdr-book { color: var(--c-ink); margin-left: auto; }
 .hdr .hdr-book:hover { text-decoration: none; }
 .hdr-call, .hdr-find { display: none; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: var(--r-md); }
+@media (pointer: coarse) { .hdr-cart { min-width: 44px; min-height: 44px; justify-content: center; } }
 .hdr-cart { display: flex; align-items: center; gap: 6px; font: var(--t-small); position: relative; color: #fff; text-decoration: none; }
 .hdr-count { background: var(--c-accent); color: var(--c-ink); border-radius: var(--r-pill); min-width: 20px; height: 20px; font: 700 12px/20px var(--font); text-align: center; padding: 0 5px; }
 .hdr-chips { display: none; }

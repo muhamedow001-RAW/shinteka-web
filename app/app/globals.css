@@ -56,6 +56,7 @@ h3 { font: var(--t-h3); }
 .field.err input { border-color: var(--c-error); }
 
 .chip { height: 36px; padding: 0 var(--s-4); border-radius: var(--r-pill); border: 1px solid var(--c-border); background: #fff; font: 500 14px/34px var(--font); color: var(--c-ink); text-decoration: none; display: inline-block; }
+@media (pointer: coarse) { .chip { height: 44px; line-height: 42px; } } /* палец, а не мышь */
 .chip:hover { border-color: var(--c-ink); }
 .chip.on { background: var(--c-ink); color: #fff; border-color: var(--c-ink); }
 
