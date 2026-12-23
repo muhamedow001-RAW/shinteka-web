@@ -1,6 +1,12 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { articlePath, type Article, type Block } from "./content";
+import { articlePath, listPublished, type Article, type Block } from "./content";
+import { filterPath, popularSizes, rub, sizeLabel, totalQty } from "./catalog";
+import type { Zone } from "./delivery";
+import { lineName } from "./models";
+import { setFull, type Prices } from "./prices";
+import { tsCatalog } from "./catalog-source";
+import type { Season, Tire } from "./types";
 import { MAX_API } from "./bot-max";
 import { shopToken } from "./bot-telegram";
 import { SITE } from "./site";
@@ -12,12 +18,16 @@ import { SITE } from "./site";
  * Включить: SOCIAL=1 + TELEGRAM_CHANNEL (@имя, бот — администратор канала), MAX_CHANNEL_ID, VK_GROUP_ID + VK_TOKEN (ключ сообщества
  * с правом «стена»: текст публикует, фото им загрузить нельзя). Ключи вписывает владелец: scripts/set-channels.ps1.
  * Сайта в интернете ещё нет — посты без ссылок; после запуска добавить SOCIAL_LINKS=1.
- * Реклама в Telegram с 01.01.2027 запрещена (38-ФЗ, ст. 5 ч. 10.7; ФАС, 14.12.2026), вести канал с полезными материалами можно.
- * Поэтому в очередь не попадает ничего с ценами, товаром и нашими точками — см. promo().
+ * Закон о рекламе (скилл post-publishing). Реклама в Telegram с 01.01.2027 запрещена (38-ФЗ, ст. 5 ч. 10.7). Рекламой не считается
+ * информация продавца на своей странице об ассортименте, условиях покупки и ценах; считается — когда один товар выделяют среди
+ * похожих (ФАС, приказ № 821/23). Поэтому посты с ценами — это весь список по размеру или прайс, без оценок и призывов: см. risky().
  */
 export type Channel = "telegram" | "max" | "vk";
 export const CHANNEL_NAME: Record<Channel, string> = { telegram: "Telegram", max: "Макс", vk: "ВКонтакте" };
 export interface Posted { slug: string; channel: Channel; at: string }
+/** id: у статьи — её slug, «size:205-55-r16» — наличие по размеру, «price:…» — прайс на услугу. path — страница сайта */
+export interface Post { id: string; title: string; text: string; path: string }
+export interface SocialData { articles: Article[]; tires: Tire[]; prices: Prices; zones: Zone[]; points: { name: string; hours: string }[]; phone: string }
 
 const HOUR_FROM = 10, HOUR_TO = 20; // по Москве: ночью не публикуем
 const msk = (d: Date) => new Date(d.getTime() + 3 * 3600e3);
@@ -33,32 +43,101 @@ export function offSeason(a: Pick<Article, "h1">, now: Date): boolean {
   return m >= 9 || m <= 1 ? summer : m >= 3 && m <= 7 ? winter : false;
 }
 
-/** Похоже на рекламу: цена, призыв купить, наш магазин, точки, каталог или чей-то бренд в заголовке */
-export const promo = (a: Article): boolean =>
-  /₽|руб(?:л|\.)|шинтек|юнон|руставели|янино|купи(?:ть|те)|заказ(?:ать|ыва|ите)|в наличии|каталог|скидк|дешев|дешёв|наш(?:ем|их|ей|и|а)?\s+(?:точк|прайс|магазин|сайт|цен)|у нас/i.test(postText(a)) ||
-  /сколько стоит|цен[аы]|производител|чь[её] |чей |бренд|ikon|pirelli|gislaved|viatti|cordiant|кордиант|нокиан|tunga|китайск/i.test(a.h1);
+/** Слова, которые превращают сведения в рекламу: оценки, срочность, призыв. Проверяются все посты перед отправкой */
+export const risky = (text: string): boolean =>
+  /лучш(?:ая|ее|ий|ие) (?:цен|шин|резин|выбор|предложен)|сам(?:ая|ое|ый|ые) (?:низк|дешёв|дешев|выгодн|надёжн|надежн|хорош)|№ ?1|номер один|выгодн|успей|спешите|только сегодня|последние дни|покупайте|купите|закажите|заказывайте|звоните|приходите|приезжайте|не упустите|гарантируем|супер|суперцен|хит продаж|распродаж/i.test(text);
+/** Статья об одном бренде выделяет его среди других — в каналы не ставим */
+const oneBrand = (a: Article) => /производител|чь[её] |чей |ikon|pirelli|пирелли|gislaved|viatti|cordiant|кордиант|нокиан|tunga|китайск/i.test(a.h1);
+
+const plus = (at: Date, days: number) => new Date(at.getTime() + days * 864e5);
+/** Прошло ли достаточно дней с прошлого такого поста: цены и наличие меняются, повтор полезен */
+const rested = (id: string, mine: Posted[], days: number, now: Date) => !mine.some((p) => p.slug === id && plus(new Date(p.at), days) > now);
+
+const dateRu = (d: Date) => d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" }).replace(/ г\.$/, "");
+const where = (d: SocialData) => `Точки: ${d.points.map((p) => p.name).join(", ")}. ${d.points[0]?.hours ?? ""}, живая очередь.`;
+
+/** Сезон, который сейчас продаём: сентябрь–февраль зима, март–август лето (как на главной) */
+const seasonNow = (now: Date): Season => { const m = msk(now).getUTCMonth(); return m >= 8 || m <= 1 ? "winter" : "summer"; };
 
 /**
- * Очередь канала по порядку. Каждый день на сайте выходит до двух материалов, а пост один, поэтому чередуем:
- * самый новый — самый старый. Так и свежее не ждёт, и ранние статьи доходят до читателя.
+ * Наличие по размеру: ВСЕ модели списком, одинаковыми строками, от дешёвых. Никого не выделяем — это сведения об ассортименте.
+ * Меньше четырёх моделей или один бренд — не публикуем: такой пост уже похож на продвижение конкретного товара.
  */
-export function socialQueue(list: Article[], posted: Posted[], channel: Channel, now: Date, limit = Infinity): Article[] {
-  const mine = posted.filter((p) => p.channel === channel);
+export function sizePost(d: SocialData, size: { slug: string; width: number; profile: number; diameter: number }, now: Date): Post | null {
+  const season = seasonNow(now);
+  const fit = d.tires.filter((t) => t.season === season && t.width === size.width && t.profile === size.profile && t.diameter === size.diameter && !t.lightTruck && totalQty(t) >= 4);
+  const best = new Map<string, Tire>();
+  for (const t of [...fit].sort((a, b) => a.price - b.price)) { const k = `${t.brand} ${lineName(t.brand, t.model)}${t.runflat ? " RunFlat" : ""}`; if (!best.has(k)) best.set(k, t); }
+  if (best.size < 4 || best.size > 16 || new Set([...best.values()].map((t) => t.brandSlug)).size < 2) return null;
+  const rows = (f: (t: Tire) => boolean) => [...best].filter(([, t]) => f(t)).map(([name, t]) => `• ${name}: ${rub(t.price)}, комплект ${rub(t.price * 4)}`);
+  const studs = rows((t) => t.studded), no = rows((t) => !t.studded);
+  const name = `${season === "winter" ? "Зимние" : "Летние"} шины ${sizeLabel(size)}`;
+  const lists = season === "winter" ? [studs.length ? `С шипами\n${studs.join("\n")}` : "", no.length ? `Без шипов\n${no.join("\n")}` : ""] : [[...studs, ...no].join("\n")];
+  const text = [
+    `${name}: что есть и сколько стоит`,
+    ...lists,
+    `Цены за шину и за четыре на ${dateRu(now)}. Наличие меняется каждую неделю.`,
+    `Шиномонтаж четырёх колёс R${size.diameter}: ${rub(setFull(d.prices, "car", size.diameter))}, для низкого профиля, RunFlat и больших машин ${rub(setFull(d.prices, "lp", size.diameter))}. Со склада привозим на точку за 1–2 дня, оплата при получении.`,
+    `${where(d)} Телефон ${d.phone}`,
+  ].filter(Boolean).join("\n\n");
+  return { id: `size:${size.slug}`, title: name, text, path: filterPath({ season, width: size.width, profile: size.profile, diameter: size.diameter }) };
+}
+
+/** Прайс на услуги и доставку — полными списками из админки */
+export function pricePosts(d: SocialData, now: Date): Post[] {
+  const p = d.prices, [car, lp] = p.mount, foot = `Цены на ${dateRu(now)}.\n\n${where(d)} Телефон ${d.phone}`;
+  const x = (n: string) => p.extras.find((e) => e.name === n)?.price;
+  const hole = [["жгут, колесо не снимаем", x("Установка жгута без снятия колеса")], ["грибок", x("Установка грибка")], ["заплатка", x("Установка заплатки")]].filter(([, v]) => v).map(([n, v]) => `• ${n}: ${v} ₽`);
+  return [
+    { id: "price:mount", title: "Сколько стоит шиномонтаж", path: "/shinomontazh/ceny/", text: `Сколько стоит шиномонтаж: четыре колеса\n\nЛегковая машина / низкий профиль, RunFlat и внедорожник\n${car.cols.map((c, i) => (lp.total1[i] ? `• ${c}: ${rub(car.total1[i] * 4)} / ${rub(lp.total1[i] * 4)}` : `• ${c}: ${rub(car.total1[i] * 4)}`)).join("\n")}\n\nСюда входит снятие и установка колеса, замена шины, балансировка и мойка. Со своими шинами цена та же.\n\n${foot}` },
+    { id: "price:rims", title: "Сколько стоит выправить диск", path: "/shinomontazh/remont-diskov/", text: `Сколько стоит выправить диск\n\nЛитой\n${p.rimsCast.cols.map((c, i) => `• ${c}: от ${rub(p.rimsCast.from[i])}`).join("\n")}\n\nСтальной, любой размер: от ${rub(p.rimsSteelFrom)}\n\nТочную сумму мастер называет после осмотра. Диск с трещиной надёжнее заменить.\n\n${foot}` },
+    ...(hole.length ? [{ id: "price:puncture", title: "Сколько стоит ремонт прокола", path: "/voprosy/mozhno-li-otremontirovat-prokol/", text: `Сколько стоит ремонт прокола\n\n${hole.join("\n")}\n\nРемонтируют проколы в протекторе. Порез или прокол на боковине обычно не чинят: повреждены нити, которые держат шину.\n\n${foot}` }] : []),
+    { id: "price:delivery", title: "Доставка шин: зоны и цены", path: "/dostavka/", text: `Доставка шин по Петербургу и ближайшим районам области\n\n${d.zones.map((z) => `• ${z.name}: ${rub(z.price)}`).join("\n")}\n\nЗабрать на точке можно бесплатно. Оплата при получении.\n\n${foot}` },
+  ];
+}
+
+/** Очередь статей: самая новая, самая старая, снова новая — и свежее не ждёт, и ранние доходят до читателя */
+function articlePosts(d: SocialData, mine: Posted[], now: Date): Post[] {
   const done = new Set(mine.map((p) => p.slug));
   const at = (a: Article) => a.publishedAt ?? a.createdAt;
-  const rest = list.filter((a) => a.status === "published" && !done.has(a.slug) && !offSeason(a, now) && !promo(a)).sort((a, b) => at(b).localeCompare(at(a)));
-  const out: Article[] = [];
-  for (let i = mine.length; rest.length && out.length < limit; i++) out.push(i % 2 === 0 ? rest.shift()! : rest.pop()!);
+  return d.articles
+    .filter((a) => a.status === "published" && !done.has(a.slug) && !offSeason(a, now) && !oneBrand(a))
+    .sort((a, b) => at(b).localeCompare(at(a)))
+    .map((a) => ({ id: a.slug, title: a.h1, text: postText(a), path: articlePath(a) }))
+    .filter((p) => !risky(p.text));
+}
+
+/**
+ * Что дальше в канале. Через один: полезный материал и конкретика с ценами (наличие по размеру — по спросу; каждый восьмой пост — прайс).
+ * Нечего ставить из одного вида — берём из другого.
+ */
+export function nextPost(d: SocialData, posted: Posted[], channel: Channel, now: Date): Post | null {
+  const mine = posted.filter((p) => p.channel === channel), k = mine.length;
+  const articles = articlePosts(d, mine, now), used = mine.filter((p) => !/^(size|price):/.test(p.slug)).length;
+  const article = () => (used % 2 === 0 ? articles[0] : articles.at(-1)) ?? null;
+  const ok = (p: Post | null): p is Post => !!p && !risky(p.text);
+  const size = () => { for (const s of popularSizes(seasonNow(now))) if (rested(`size:${s.slug}`, mine, 45, now)) { const p = sizePost(d, s, now); if (ok(p)) return p; } return null; };
+  const price = () => pricePosts(d, now).filter((p) => rested(p.id, mine, 90, now)).find(ok) ?? null;
+  if (k % 2 === 0) return article() ?? size() ?? price();
+  return (k % 8 === 7 ? price() ?? size() : size() ?? price()) ?? article();
+}
+
+/** Ближайшие посты для админки: представляем, что каждый день выходит по одному */
+export function socialQueue(d: SocialData, posted: Posted[], channel: Channel, now: Date, limit: number): Post[] {
+  const out: Post[] = [], past = [...posted];
+  for (let day = 0; out.length < limit; day++) {
+    const when = plus(now, day), p = nextPost(d, past, channel, when);
+    if (!p) break;
+    out.push(p);
+    past.push({ slug: p.id, channel, at: when.toISOString() });
+  }
   return out;
 }
 
-/** Что публиковать сейчас: первое в очереди, не больше одного поста в день и не ночью */
-export function pickNext(list: Article[], posted: Posted[], channel: Channel, now: Date): Article | null {
+/** Можно ли публиковать сейчас: днём и не больше одного поста в день */
+export function postTime(posted: Posted[], channel: Channel, now: Date): boolean {
   const t = msk(now), day = t.toISOString().slice(0, 10), hour = t.getUTCHours();
-  if (hour < HOUR_FROM || hour >= HOUR_TO) return null;
-  const mine = posted.filter((p) => p.channel === channel);
-  if (mine.some((p) => msk(new Date(p.at)).toISOString().slice(0, 10) === day)) return null;
-  return socialQueue(list, posted, channel, now, 1)[0] ?? null;
+  return hour >= HOUR_FROM && hour < HOUR_TO && !posted.some((p) => p.channel === channel && msk(new Date(p.at)).toISOString().slice(0, 10) === day);
 }
 
 const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(" ", n)).replace(/[,;:—–-]\s*$/, "") + "…");
@@ -77,21 +156,21 @@ export function postText(a: Article): string {
 }
 
 /** Метка источника — чтобы в Метрике было видно, какой канал приводит людей */
-export const postUrl = (a: Article, channel: Channel) => `${SITE.url}${articlePath(a)}?utm_source=${channel}&utm_medium=social`;
+export const postUrl = (p: Post, channel: Channel) => `${SITE.url}${p.path}?utm_source=${channel}&utm_medium=social`;
 
 /** Ссылки на сайт — только когда он открыт в интернете: до запуска домен не наш или не отвечает */
 export const socialLinks = () => process.env.SOCIAL_LINKS === "1" && /^https:\/\//.test(SITE.url) && !/localhost|127\.0\.0\.1/.test(SITE.url);
 
-export function postBody(channel: Channel, a: Article): object {
+export function postBody(channel: Channel, a: Post): object {
   const links = socialLinks();
-  const button = { text: "Читать на сайте", url: postUrl(a, channel) };
-  if (channel === "vk") return { owner_id: `-${process.env.VK_GROUP_ID}`, from_group: "1", message: postText(a), v: "5.199", ...(links ? { attachments: postUrl(a, channel) } : {}) };
+  const button = { text: "Подробнее на сайте", url: postUrl(a, channel) };
+  if (channel === "vk") return { owner_id: `-${process.env.VK_GROUP_ID}`, from_group: "1", message: a.text, v: "5.199", ...(links ? { attachments: postUrl(a, channel) } : {}) };
   return channel === "telegram"
-    ? { chat_id: process.env.TELEGRAM_CHANNEL, text: postText(a), link_preview_options: links ? { url: `${SITE.url}${articlePath(a)}` } : { is_disabled: true }, ...(links ? { reply_markup: { inline_keyboard: [[button]] } } : {}) }
-    : { text: postText(a), ...(links ? { attachments: [{ type: "inline_keyboard", payload: { buttons: [[{ type: "link", ...button }]] } }] } : {}) };
+    ? { chat_id: process.env.TELEGRAM_CHANNEL, text: a.text, link_preview_options: links ? { url: `${SITE.url}${a.path}` } : { is_disabled: true }, ...(links ? { reply_markup: { inline_keyboard: [[button]] } } : {}) }
+    : { text: a.text, ...(links ? { attachments: [{ type: "inline_keyboard", payload: { buttons: [[{ type: "link", ...button }]] } }] } : {}) };
 }
 
-async function send(channel: Channel, a: Article): Promise<boolean> {
+async function send(channel: Channel, a: Post): Promise<boolean> {
   if (channel === "vk") {
     // ключ — в заголовке, а не в адресе: адреса попадают в журналы. ВК отвечает 200 и на ошибку, смотрим тело
     const r = await fetch("https://api.vk.com/method/wall.post", { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams(postBody("vk", a) as Record<string, string>), signal: AbortSignal.timeout(10_000) });
@@ -129,13 +208,13 @@ export async function readPosted(): Promise<Posted[]> {
 }
 
 /** Один проход: в каждый включённый канал — не больше одного поста. Не дошло — попробуем в следующий раз. */
-export async function socialTick(list: Article[], now = new Date(), post = send): Promise<Posted[]> {
+export async function socialTick(data: SocialData, now = new Date(), post = send): Promise<Posted[]> {
   const out: Posted[] = [];
   for (const channel of socialChannels()) {
     const posted = await readPosted();
-    const a = pickNext(list, posted, channel, now);
+    const a = postTime(posted, channel, now) ? nextPost(data, posted, channel, now) : null;
     if (!a || !(await post(channel, a).catch(() => false))) continue;
-    const row = { slug: a.slug, channel, at: now.toISOString() };
+    const row = { slug: a.id, channel, at: now.toISOString() };
     const tmp = `${file()}.tmp`;
     await fs.mkdir(path.dirname(tmp), { recursive: true });
     await fs.writeFile(tmp, JSON.stringify([...posted, row], null, 1), "utf8");
@@ -146,10 +225,22 @@ export async function socialTick(list: Article[], now = new Date(), post = send)
 }
 
 let started = false;
-export function startSocial(load: () => Promise<Article[]>) {
+/**
+ * Всё, из чего собираются посты: статьи, каталог, прайс, доставка, точки. Каталог — только настоящий и свежий: без копии
+ * Tires Sync на сайте демо-шины, а при остановке обмена цены устаревают. Тогда постов о наличии просто нет.
+ */
+const FRESH_MS = 48 * 3600e3;
+export const freshTires = (list: Tire[] | null, at: string | null | undefined, now = Date.now()): Tire[] => (list && at && now - Date.parse(at) < FRESH_MS ? list : []);
+export async function socialData(): Promise<SocialData> {
+  const [store, { readCatalogFile }] = await Promise.all([import("./store"), import("./sync/catalog")]);
+  const [articles, prices, delivery, points, file] = await Promise.all([listPublished(), store.getPrices(), store.getDelivery(), store.getActivePoints(), readCatalogFile().catch(() => null)]);
+  return { articles, tires: freshTires(tsCatalog(), file?.deltaAt || file?.fullAt), prices, zones: delivery.zones, points, phone: SITE.phone };
+}
+
+export function startSocial(load = socialData) {
   if (started || !socialChannels().length) return;
   started = true;
-  const tick = () => void load().then((l) => socialTick(l)).catch((e) => console.warn("social:", e instanceof Error ? e.message : e));
+  const tick = () => void load().then((d) => socialTick(d)).catch((e) => console.warn("social:", e instanceof Error ? e.message : e));
   setTimeout(tick, 90_000).unref?.();
   setInterval(tick, 30 * 60_000).unref?.();
 }

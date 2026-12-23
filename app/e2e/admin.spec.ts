@@ -205,7 +205,9 @@ test("посты в канал: выключено, очередь видна", 
   await page.goto("/admin/integracii/");
   const box = page.locator("#posty");
   await expect(box).toContainText("не подключён");
-  await expect(box.locator("ol li")).toHaveCount(7);
+  await expect(box.locator("ol > li")).toHaveCount(7);
+  await box.locator("ol > li summary").nth(1).click();
+  await expect(box.locator("ol > li").nth(1)).toContainText("₽");
 });
 
 test("доступы: смена пароля — проверки, старый пароль больше не входит, новый входит", async ({ browser }) => {

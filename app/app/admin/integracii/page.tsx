@@ -5,8 +5,7 @@ import { catalogSource, getJournal, getOutbox, ordersLive, readCatalogFile } fro
 import { notifyConfigured } from "@/lib/notify";
 import { smsConfigured } from "@/lib/sms";
 import { lastNotice } from "@/lib/admin-stats";
-import { articlePath, listPublished } from "@/lib/content";
-import { CHANNEL_NAME, readPosted, socialChannels, socialLinks, socialQueue, type Channel } from "@/lib/social";
+import { CHANNEL_NAME, readPosted, socialChannels, socialData, socialLinks, socialQueue, type Channel } from "@/lib/social";
 import IntegrationsForm from "./IntegrationsForm";
 import ActionButton from "../_shell/ActionButton";
 import { retryOutbox, syncNow, testNotify } from "./actions";
@@ -29,11 +28,11 @@ export default async function AdminIntegrations() {
   const events = journal.slice(-25).reverse();
   // очередь постов в каналы: что уже вышло и что дальше (lib/social.ts)
   const channels = socialChannels();
-  const articles = await listPublished();
+  const social = await socialData();
   const posted = await readPosted().catch(() => null);
   const shown: Channel = channels[0] ?? "telegram";
-  const queue = posted ? socialQueue(articles, posted, shown, new Date()) : [];
-  const title = new Map(articles.map((a) => [a.slug, a.h1]));
+  const queue = posted ? socialQueue(social, posted, shown, new Date(), 7) : [];
+  const title = new Map(social.articles.map((a) => [a.slug, a.h1]));
   const ch = (on: boolean, last: { at: string; ok: boolean } | null) => (!on ? <span className="pill">не подключено</span> : last ? <span className={`pill ${last.ok ? "ok" : "off"}`}>последнее {msk(last.at)}{last.ok ? "" : " — не дошло"}</span> : <span className="pill ok">подключено</span>);
 
   return (
@@ -104,15 +103,14 @@ export default async function AdminIntegrations() {
 
       <section className="panel stack" style={{ marginTop: 16 }} id="posty">
         <h2 className="adm-h2" style={{ margin: 0 }}>Посты в канал</h2>
-        <p className="small muted">Статьи сайта выходят в канал сами: один пост в день, с 10:00 до 20:00, по сезону. Материалы с ценами и нашими услугами в очередь не попадают: реклама в Telegram в России с 1 января 2027 года запрещена.</p>
+        <p className="small muted">Один пост в день, с 10:00 до 20:00: через один — полезный материал и цены с наличием (размер целиком, прайс). Посты с ценами собираются перед отправкой из каталога и прайса, без «лучших цен» и призывов: так это сведения об ассортименте, а не реклама, которая в Telegram с 1 января 2027 года запрещена.</p>
         <dl className="adm-dl">
           <dt>Каналы</dt><dd>{channels.length ? channels.map((c) => (c === "telegram" ? `Telegram ${process.env.TELEGRAM_CHANNEL}` : CHANNEL_NAME[c])).join(", ") : <span className="pill">не подключён</span>}</dd>
           <dt>Ссылки на сайт</dt><dd>{socialLinks() ? "есть" : "пока без ссылок — включим, когда сайт откроется в интернете"}</dd>
           <dt>Вышло</dt><dd>{posted ? posted.length : <span className="err-text">журнал постов повреждён — публикация остановлена</span>}</dd>
-          <dt>В очереди</dt><dd>{queue.length}</dd>
         </dl>
-        {queue.length > 0 && <><b className="small">Следующие</b><ol className="small" style={{ paddingLeft: 20 }}>{queue.slice(0, 7).map((a) => <li key={a.slug}><a href={articlePath(a)} target="_blank">{a.h1}</a></li>)}</ol></>}
-        {posted && posted.length > 0 && <details><summary><b>Уже вышли</b></summary><ul className="small">{posted.slice(-20).reverse().map((p) => <li key={`${p.channel}-${p.slug}`}>{msk(p.at)}, {CHANNEL_NAME[p.channel]} — {title.get(p.slug) ?? p.slug}</li>)}</ul></details>}
+        {queue.length > 0 && <><b className="small">Следующие</b><ol className="small adm-posts" style={{ paddingLeft: 20 }}>{queue.map((a) => <li key={a.id}><details><summary>{a.title}</summary><p style={{ whiteSpace: "pre-line", margin: "8px 0" }}>{a.text}</p></details></li>)}</ol></>}
+        {posted && posted.length > 0 && <details><summary><b>Уже вышли</b></summary><ul className="small">{posted.slice(-20).reverse().map((p) => <li key={`${p.channel}-${p.slug}`}>{msk(p.at)}, {CHANNEL_NAME[p.channel]} — {title.get(p.slug) ?? p.slug.replace("size:", "наличие ").replace("price:", "прайс ")}</li>)}</ul></details>}
       </section>
 
       <h2 className="adm-h2" style={{ marginTop: 24 }}>Счётчики, поисковики, телефония</h2>

@@ -3,7 +3,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Article } from "@/lib/content";
-import { dzenFeed, offSeason, pickNext, postBody, postText, promo, socialChannels, socialQueue, socialTick, type Posted } from "@/lib/social";
+import { SEED_DELIVERY } from "@/lib/delivery";
+import { SEED_PRICES } from "@/lib/prices";
+import { dzenFeed, freshTires, nextPost, offSeason, postBody, postText, postTime, pricePosts, risky, sizePost, socialChannels, socialQueue, socialTick, type Post, type Posted, type SocialData } from "@/lib/social";
+import type { Tire } from "@/lib/types";
 
 const art = (slug: string, h1: string, at: string, p: Partial<Article> = {}): Article => ({
   slug, h1, title: h1, description: "Описание", section: "blog", answer: "Короткий ответ.", keywords: [], relatedLinks: [], status: "published", checks: [], author: "agent", createdAt: at, publishedAt: at, reviewNote: "",
@@ -11,56 +14,100 @@ const art = (slug: string, h1: string, at: string, p: Partial<Article> = {}): Ar
 });
 const LIST = [art("staraya", "Как хранить шины", "2026-12-01T10:00:00Z"), art("novaya", "Давление в шинах", "2026-12-20T10:00:00Z"), art("letnyaya", "Когда покупать летнюю резину", "2026-12-22T10:00:00Z"), art("chernovik", "Черновик", "2026-12-23T10:00:00Z", { status: "draft" })];
 const NOON = new Date("2026-12-23T09:00:00Z"); // 12:00 МСК
+const SIZE = { slug: "205-55-r16", width: 205, profile: 55, diameter: 16 };
 
-describe("что публиковать в канале", () => {
-  it("самое свежее, не черновик и по сезону", () => {
-    expect(pickNext(LIST, [], "telegram", NOON)?.slug).toBe("novaya");
+const tire = (id: string, brand: string, model: string, price: number, p: Partial<Tire> = {}): Tire => ({
+  id, slug: id, brand, brandSlug: brand.toLowerCase(), model, width: 205, profile: 55, diameter: 16, loadIndex: "94", speedIndex: "T", season: "winter", studded: true, runflat: false, dotYear: 0, price, euGrip: "C", euNoise: 70, country: "", stock: [{ pointId: "supplier", qty: 12, readyDate: "" }], ...p,
+} as Tire);
+const TIRES = [tire("1", "Pirelli", "Ice Zero", 9000), tire("2", "Ikon", "Autograph Ice 9", 8000), tire("3", "Gislaved", "Nord Frost", 6000), tire("4", "Ikon", "Autograph Snow 3", 7000, { studded: false }), tire("5", "Gislaved", "Nord Frost", 6500)];
+const data = (p: Partial<SocialData> = {}): SocialData => ({ articles: LIST, tires: TIRES, prices: SEED_PRICES, zones: SEED_DELIVERY.zones, points: [{ name: "Юнона", hours: "Ежедневно 9:00–20:00" }], phone: "+7 (000) 000-00-00", ...p });
+
+describe("статьи в канале", () => {
+  it("по сезону", () => {
     expect(offSeason({ h1: "Когда менять зимние шины на летние" }, NOON)).toBe(true);
     expect(offSeason({ h1: "Когда менять зимние шины на летние" }, new Date("2027-03-10T09:00:00Z"))).toBe(false);
     expect(offSeason({ h1: "Как отличить зимнюю резину от летней" }, NOON)).toBe(false);
     expect(offSeason({ h1: "Как тормозить на льду" }, new Date("2026-07-01T09:00:00Z"))).toBe(true);
   });
-  it("один пост в день на канал, без повторов, не ночью", () => {
-    const p: Posted[] = [{ slug: "novaya", channel: "telegram", at: "2026-12-22T09:00:00Z" }];
-    expect(pickNext(LIST, p, "telegram", NOON)?.slug).toBe("staraya");
-    expect(pickNext(LIST, p, "max", NOON)?.slug).toBe("novaya");
-    expect(pickNext(LIST, [{ slug: "x", channel: "telegram", at: "2026-12-23T07:30:00Z" }], "telegram", NOON)).toBeNull();
-    expect(pickNext(LIST, [], "telegram", new Date("2026-12-23T01:00:00Z"))).toBeNull();
-  });
-});
-
-describe("очередь и закон о рекламе", () => {
-  it("чередует новое и старое, без повторов", () => {
-    const five = ["1", "2", "3", "4", "5"].map((n) => art(`s${n}`, `Вопрос ${n}`, `2026-12-0${n}T10:00:00Z`));
-    expect(socialQueue(five, [], "telegram", NOON).map((a) => a.slug)).toEqual(["s5", "s1", "s4", "s2", "s3"]);
-    expect(socialQueue(five, [{ slug: "s5", channel: "telegram", at: "2026-12-22T09:00:00Z" }], "telegram", NOON, 1)[0].slug).toBe("s1");
-  });
-  it("цены, товар и наши точки в канал не идут, советы — идут", () => {
-    const x = (h1: string, answer: string) => promo(art("x", h1, "2026-12-01T10:00:00Z", { answer }));
-    expect(x("Сколько стоит шиномонтаж R16?", "Цена зависит от диаметра.")).toBe(true);
-    expect(x("Ремонт прокола", "Жгут стоит 400 ₽.")).toBe(true);
-    expect(x("Где хранить шины", "Например, на точке Руставели.")).toBe(true);
-    expect(x("Pirelli — кто производитель?", "Итальянский концерн.")).toBe(true);
-    expect(x("Как выбрать зимние шины", "Смотрите на маркировку и размер.")).toBe(false);
-  });
-  it("до запуска сайта — без ссылок, после — кнопка на статью", () => {
-    expect(JSON.stringify(postBody("telegram", LIST[0]))).not.toContain("http");
-    expect(JSON.stringify(postBody("max", LIST[0]))).not.toContain("http");
-    vi.stubEnv("VK_GROUP_ID", "123");
-    expect(postBody("vk", LIST[0])).toMatchObject({ owner_id: "-123", from_group: "1" });
-    expect(JSON.stringify(postBody("vk", LIST[0]))).not.toContain("http");
-    vi.stubEnv("SOCIAL_LINKS", "1");
-    expect(JSON.stringify(postBody("telegram", LIST[0]))).toContain("/blog/staraya/?utm_source=telegram");
-    vi.unstubAllEnvs();
-  });
-});
-
-describe("пост и лента Дзена", () => {
-  it("пост полезен сам: ответ и шаги первого раздела целиком, без разметки", () => {
-    const t = postText(LIST[0]);
-    expect(t).toBe("Как хранить шины\n\nКороткий ответ.\n\nШаги\n1. Первый\n2. Второй\n3. Третий\n4. Четвёртый");
+  it("ответ и шаги первого раздела целиком, частности — нет", () => {
+    expect(postText(LIST[0])).toBe("Как хранить шины\n\nКороткий ответ.\n\nШаги\n1. Первый\n2. Второй\n3. Третий\n4. Четвёртый");
     const deep = art("d", "SUV", "2026-12-01T10:00:00Z", { blocks: [{ type: "h2", text: "Что это" }, { type: "p", text: "…" }, { type: "h2", text: "Отличия одной модели" }, { type: "ul", items: ["Частность", "Ещё одна"] }] });
     expect(postText(deep)).toBe("SUV\n\nКороткий ответ.");
+  });
+});
+
+describe("посты с ценами — сведения об ассортименте, а не реклама", () => {
+  it("размер: все модели одинаковыми строками, цена за шину и комплект, дата, без повторов модели", () => {
+    const t = sizePost(data(), SIZE, NOON)!.text;
+    expect(t).toMatch(/С шипами\n• Gislaved Nord Frost: 6\s000 ₽, комплект 24\s000 ₽\n• Ikon Autograph Ice 9: .*\n• Pirelli Ice Zero: /);
+    expect(t).toMatch(/Без шипов\n• Ikon Autograph Snow 3: /);
+    expect(t.match(/Nord Frost/g)).toHaveLength(1);
+    expect(t).toContain("на 23 декабря 2026. ");
+    expect(t).toMatch(/четырёх колёс R16: 3\s600 ₽/);
+    expect(risky(t)).toBe(false);
+  });
+  it("мало моделей, один бренд, нет комплекта, не тот сезон — поста нет", () => {
+    expect(sizePost(data({ tires: TIRES.slice(0, 3) }), SIZE, NOON)).toBeNull();
+    expect(sizePost(data({ tires: ["a", "b", "c", "d"].map((m) => tire(m, "Ikon", `Model ${m}`, 5000)) }), SIZE, NOON)).toBeNull();
+    expect(sizePost(data({ tires: TIRES.map((t) => ({ ...t, stock: [{ pointId: "supplier", qty: 2, readyDate: "" }] })) }), SIZE, NOON)).toBeNull();
+    expect(sizePost(data(), SIZE, new Date("2027-05-10T09:00:00Z"))).toBeNull();
+  });
+  it("прайсы: полные списки, без призывов", () => {
+    const list = pricePosts(data(), NOON);
+    expect(list.map((p) => p.id)).toEqual(["price:mount", "price:rims", "price:puncture", "price:delivery"]);
+    for (const p of list) { expect(risky(p.text)).toBe(false); expect(p.text).toMatch(/₽/); expect(p.text.length).toBeLessThan(4000); }
+    expect(list[0].text).toMatch(/• R16: 3\s600 ₽ \/ 4\s600 ₽/);
+  });
+  it("каталога нет или обмен стоит больше двух суток — цены не публикуем", () => {
+    const now = NOON.getTime();
+    expect(freshTires(TIRES, "2026-12-23T08:00:00Z", now)).toHaveLength(5);
+    expect(freshTires(TIRES, "2026-12-20T08:00:00Z", now)).toEqual([]);
+    expect(freshTires(TIRES, null, now)).toEqual([]);
+    expect(freshTires(null, "2026-12-23T08:00:00Z", now)).toEqual([]);
+    expect(sizePost(data({ tires: [] }), SIZE, NOON)).toBeNull();
+  });
+  it("слова рекламы ловятся, обычные — нет", () => {
+    for (const x of ["Лучшие цены в городе", "Успейте до пятницы", "Звоните сейчас", "Самая надёжная шина", "Выгодное предложение", "Покупайте у нас"]) expect(risky(x)).toBe(true);
+    for (const x of ["Цены за шину на 23 декабря", "Оплата при получении", "Лучше проверить давление утром"]) expect(risky(x)).toBe(false);
+  });
+});
+
+describe("очередь", () => {
+  it("через один: материал и цены; без повторов статей", () => {
+    const five = ["1", "2", "3", "4", "5"].map((n) => art(`s${n}`, `Вопрос ${n}`, `2026-12-0${n}T10:00:00Z`));
+    const q = socialQueue(data({ articles: five }), [], "telegram", NOON, 8).map((p) => p.id);
+    expect(q[0]).toBe("s5");
+    expect(q[1]).toBe("size:205-55-r16");
+    expect(q[2]).toBe("s1");
+    expect(q[3]).toBe("price:mount"); // другого размера нет — прайс
+    expect(new Set(q).size).toBe(q.length);
+  });
+  it("тот же размер — не раньше чем через 45 дней", () => {
+    const at = (d: string): Posted[] => [{ slug: "novaya", channel: "telegram", at: d }, { slug: "size:205-55-r16", channel: "telegram", at: d }, { slug: "staraya", channel: "telegram", at: d }];
+    expect(nextPost(data(), at("2026-12-10T09:00:00Z"), "telegram", NOON)?.id).toBe("price:mount");
+    expect(nextPost(data(), at("2026-11-01T09:00:00Z"), "telegram", NOON)?.id).toBe("size:205-55-r16");
+  });
+  it("статьи об одном бренде и не по сезону не ставим", () => {
+    const d = data({ articles: [art("p", "Pirelli — кто производитель?", "2026-12-21T10:00:00Z"), ...LIST] });
+    expect(socialQueue(d, [], "telegram", NOON, 20).map((p) => p.id).filter((x) => !x.includes(":"))).toEqual(["novaya", "staraya"]);
+  });
+  it("один пост в день, не ночью", () => {
+    expect(postTime([], "telegram", NOON)).toBe(true);
+    expect(postTime([], "telegram", new Date("2026-12-23T01:00:00Z"))).toBe(false);
+    expect(postTime([{ slug: "x", channel: "telegram", at: "2026-12-23T07:30:00Z" }], "telegram", NOON)).toBe(false);
+    expect(postTime([{ slug: "x", channel: "telegram", at: "2026-12-23T07:30:00Z" }], "max", NOON)).toBe(true);
+  });
+});
+
+describe("ссылки и лента Дзена", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const p: Post = { id: "a", title: "T", text: "Текст", path: "/blog/staraya/" };
+  it("до запуска сайта — без ссылок, после — кнопка", () => {
+    vi.stubEnv("VK_GROUP_ID", "123");
+    for (const c of ["telegram", "max", "vk"] as const) expect(JSON.stringify(postBody(c, p))).not.toContain("http");
+    expect(postBody("vk", p)).toMatchObject({ owner_id: "-123", from_group: "1", message: "Текст" });
+    vi.stubEnv("SOCIAL_LINKS", "1");
+    expect(JSON.stringify(postBody("telegram", p))).toContain("/blog/staraya/?utm_source=telegram");
   });
   it("лента: полный текст, noindex, ссылка на сайт без меток, спецсимволы экранированы", () => {
     const x = dzenFeed([art("a", "Шины <R16> & диски", "2026-12-01T10:00:00Z")], "https://shinteka.ru");
@@ -74,12 +121,13 @@ describe("пост и лента Дзена", () => {
 
 describe("отправка", () => {
   let dir = "";
-  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), "social-")); vi.stubEnv("SHINTEKA_DATA_DIR", dir); });
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), "social-"));
+    for (const [k, v] of Object.entries({ SHINTEKA_DATA_DIR: dir, SOCIAL: "", TELEGRAM_CHANNEL: "", TELEGRAM_BOT_TOKEN: "t", MAX_CHANNEL_ID: "", MAX_BOT_TOKEN: "", VK_GROUP_ID: "", VK_TOKEN: "" })) vi.stubEnv(k, v);
+  });
   afterEach(() => vi.unstubAllEnvs());
   it("ВКонтакте — только с номером группы и ключом", () => {
     vi.stubEnv("SOCIAL", "1");
-    vi.stubEnv("TELEGRAM_CHANNEL", "");
-    vi.stubEnv("MAX_CHANNEL_ID", "");
     vi.stubEnv("VK_GROUP_ID", "123");
     expect(socialChannels()).toEqual([]);
     vi.stubEnv("VK_TOKEN", "t");
@@ -87,19 +135,21 @@ describe("отправка", () => {
   });
   it("выключено, пока владелец не включил", async () => {
     const post = vi.fn(async () => true);
+    vi.stubEnv("TELEGRAM_CHANNEL", "@test");
     expect(socialChannels()).toEqual([]);
-    await socialTick(LIST, NOON, post);
+    await socialTick(data(), NOON, post);
     expect(post).not.toHaveBeenCalled();
   });
   it("успех записывается, неудача — нет; повреждённый журнал не приводит к повтору", async () => {
-    for (const [k, v] of Object.entries({ SOCIAL: "1", TELEGRAM_CHANNEL: "@test", TELEGRAM_BOT_TOKEN: "t", MAX_CHANNEL_ID: "", MAX_BOT_TOKEN: "" })) vi.stubEnv(k, v);
-    expect(await socialTick(LIST, NOON, async () => false)).toEqual([]);
-    expect(await socialTick(LIST, NOON, async () => true)).toHaveLength(1);
-    expect(await socialTick(LIST, NOON, async () => true)).toEqual([]);
+    vi.stubEnv("SOCIAL", "1");
+    vi.stubEnv("TELEGRAM_CHANNEL", "@test");
+    expect(await socialTick(data(), NOON, async () => false)).toEqual([]);
+    expect(await socialTick(data(), NOON, async () => true)).toHaveLength(1);
+    expect(await socialTick(data(), NOON, async () => true)).toEqual([]);
     expect(JSON.parse(readFileSync(path.join(dir, "social.json"), "utf8"))[0].slug).toBe("novaya");
     writeFileSync(path.join(dir, "social.json"), "{");
     const post = vi.fn(async () => true);
-    await expect(socialTick(LIST, NOON, post)).rejects.toThrow();
+    await expect(socialTick(data(), NOON, post)).rejects.toThrow();
     expect(post).not.toHaveBeenCalled();
   });
 });
