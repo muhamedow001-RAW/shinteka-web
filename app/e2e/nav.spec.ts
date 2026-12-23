@@ -116,9 +116,11 @@ test("партнёрам: три формата с «Подробнее», за�
   await page.locator(".hdr-links").getByRole("link", { name: "Партнёрам" }).click();
   await expect(page).toHaveURL(/\/partneram\/$/);
   for (const h of ["Продавайте шины без склада", "Пункт выдачи шин", "Передавайте клиентов"]) await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+  // проценты — мелко в таблице сумм с комплекта (владелец 23.12), шаги — в «Как это работает»
+  await expect(page.locator("#punkt-vydachi .b2b-money")).toContainText("1,25 %");
   const more = page.locator("#punkt-vydachi details.pf-more");
   await more.locator("summary").click();
-  await expect(more).toContainText("1,25%");
+  await expect(more).toContainText("Мы привозим шины к вам за 1–2 дня");
   await expect(page.locator("main")).not.toContainText("17%");
   const f = page.locator("form.partner-form");
   await f.getByRole("button", { name: "Отправить заявку" }).click(); // без формата браузер не отправит — поля required
