@@ -60,6 +60,7 @@ export const landingKept = (f: Filter): boolean => remembered(f) && fresh(read()
 export const keptLandings = (): string[] => Object.entries(read()).filter(([, x]) => fresh(x)).map(([p]) => p);
 /** Размер есть в каталоге в другом сезоне — куда предложить перейти с пустой страницы */
 export const otherSeason = (f: Filter): Filter | null => {
+  if (!f.width && !f.diameter) return null; // «Летние шины» целиком: предлагать нечего, раньше кнопка писала «Rundefined»
   const rest: Filter = { width: f.width, profile: f.profile, diameter: f.diameter };
   return f.season && (f.width ? sizesList().some((s) => s.width === f.width && s.profile === f.profile && s.diameter === f.diameter) : true) && applyFilter(rest).length ? rest : null;
 };

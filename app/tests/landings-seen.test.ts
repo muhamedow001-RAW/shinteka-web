@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { catalog } from "@/lib/catalog";
-import { keptLandings, landingKept, mergeLandings, rememberLandings, remembered } from "@/lib/landings-seen";
+import { keptLandings, landingKept, mergeLandings, otherSeason, rememberLandings, remembered } from "@/lib/landings-seen";
 import type { Tire } from "@/lib/types";
 
 const t = (id: string, season: Tire["season"], d = 16): Tire => ({ ...catalog()[0], id, season, width: 205, profile: 55, diameter: d });
@@ -30,6 +30,11 @@ describe("память посадочных «сезон + размер»", () =
     rememberLandings(summer, "2024-01-01");
     expect(landingKept(F)).toBe(false);
     expect(keptLandings()).toEqual([]);
+  });
+  it("другой сезон предлагаем только для размера или диаметра", () => {
+    expect(otherSeason({ season: "summer" })).toBeNull(); // была кнопка «Rundefined другого сезона»
+    const d = catalog()[0].diameter;
+    expect(otherSeason({ season: "summer", diameter: d })).toMatchObject({ diameter: d });
   });
   it("бренд, шипы и всесезонные — без памяти", () => {
     expect(remembered({ ...F, brand: "ikon" })).toBe(false);

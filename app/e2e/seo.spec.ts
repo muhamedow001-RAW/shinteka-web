@@ -93,8 +93,17 @@ test.describe("мета и JSON-LD на всех основных страниц
         expect(s.trim(), `${name} с пробелами по краям`).toBe(s);
       }
       await jsonLd(page); // JSON.parse бросит на невалидном
+      expect(await page.locator("main").innerText(), "текст страницы").not.toMatch(/undefined|NaN/);
     });
   }
+
+  test("«Летние шины»: размеры с ценой переобувки и вопросы — и в сезон, и вне сезона", async ({ page }) => {
+    await page.goto("/shiny/letnie/");
+    await expect(page.getByRole("heading", { name: "Размеры летних шин и цена переобувки" })).toBeVisible();
+    await expect(page.getByRole("row", { name: /R16/ })).toContainText("₽");
+    const all = (await jsonLd(page)) as Record<string, unknown>[];
+    expect(all.filter((x) => x["@type"] === "FAQPage")).toHaveLength(1);
+  });
 
   test("карточка: title/description без пустых подстановок", async ({ page }) => {
     await openWinterCard(page);

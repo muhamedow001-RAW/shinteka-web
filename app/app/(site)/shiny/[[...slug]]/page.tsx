@@ -21,6 +21,7 @@ import { landingKept, otherSeason } from "@/lib/landings-seen";
 import { goneModel } from "@/lib/models-seen";
 import { RU_BRANDS, ruBrand } from "@/lib/ru-names";
 import ModelView, { modelMetadata } from "./ModelView";
+import SummerGuide from "./SummerGuide";
 import GoneModelView, { goneMetadata } from "./GoneModelView";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string; page?: string }> };
@@ -104,6 +105,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         ? `${title}: ${tagline} В наличии ${count}${min ? ` от ${rub(min)}` : ""}, монтаж в день покупки, оплата при получении.`
         : items.length
         ? `${title}${alt} в Санкт-Петербурге: ${count} от ${rub(min)} за шину. Монтаж в день покупки на своих точках, оплата при получении.`
+        : f.season === "summer" && isSeasonRoot(f)
+        ? "Летние шины и резина в Санкт-Петербурге: ходовые размеры R14–R18, цены на переобувку, когда ставить и как выбрать. Со своими шинами цена монтажа та же."
         : `${title}${alt} в Санкт-Петербурге: ассортимент обновляется каждую неделю. Монтаж в день покупки на своих точках, оплата при получении.`,
     ),
     alternates: { canonical: pageOf(sp.page) > 1 ? `${canonical}?page=${pageOf(sp.page)}` : canon }, openGraph: og(pageOf(sp.page) > 1 ? canonical : canon),
@@ -261,7 +264,7 @@ export default async function Listing(props: Props) {
       ) : (
         <section className="section-tight">
           <h1>{title} в Санкт-Петербурге</h1>
-          <p className="lead">{items.length ? `${rubberTitle(f)}${nC && !mixedC && f.width ? "C" : ""}: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : isSeasonRoot(f) ? `${SEASON_NAME[f.season!].many} шины сейчас не в сезоне — ассортимент обновляется каждую неделю, нужный размер подскажем по телефону или по заявке «Перезвоните мне». ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
+          <p className="lead">{items.length ? `${rubberTitle(f)}${nC && !mixedC && f.width ? "C" : ""}: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : isSeasonRoot(f) ? `${f.season === "summer" ? "Летних" : "Зимних"} шин сейчас нет в каталоге — ассортимент обновляется каждую неделю. Оставьте размер в заявке, перезвоним и скажем по наличию. ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
           {mixedC > 0 && <p className="small muted">Из них {mixedC} {plural(mixedC, "позиция", "позиции", "позиций")} — <Link href="/shiny/legkogruzovye/">лёгкогрузовые шины C</Link> для микроавтобусов и фургонов, в карточках отмечены значком «Лёгкогрузовая».</p>}
         </section>
       )}
@@ -325,6 +328,7 @@ export default async function Listing(props: Props) {
         {chip("Летние", { ...base, season: "summer", studded: undefined }, f.season === "summer")}
         {chip("Всесезонные", { ...base, season: "allseason", studded: undefined }, f.season === "allseason")}
       </div>
+      {items.length > 0 && <>
       <div className="row" style={{ marginTop: 12 }}>
         <span className="small muted">Бренд:</span>
         {brandsInStock().map((b) => chip(b.name, { ...base, brand: f.brand === b.slug ? undefined : b.slug }, f.brand === b.slug))}
@@ -343,6 +347,7 @@ export default async function Listing(props: Props) {
           <Link href={qs({ sort: "price-desc", tochka, komplekt })} rel="nofollow">дороже</Link>
         </nav>
       </div>
+      </>}
       {list.length ? (
         <>
           <div className="grid-4">{shown.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
@@ -357,11 +362,11 @@ export default async function Listing(props: Props) {
           )}
         </>
       ) : (
-        <div className="panel row" style={{ gap: 24 }}>
+        <div className="panel row" style={{ gap: 24, marginTop: items.length ? undefined : 24 }}>
           <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
           <div>
             <h2 className="h3">{items.length ? "С такими условиями шин нет" : "Таких шин сейчас нет"}</h2>
-            <div className="row" style={{ alignItems: "center" }}>{!items.length && otherSeason(f) ? <Link className="btn btn-primary" href={canonicalPath(otherSeason(f)!)}>{f.width ? sizeLabel(f as Required<Filter>) : `R${f.diameter}`} другого сезона</Link> : <Link className="btn btn-primary" href="/shiny/">Весь каталог</Link>}<CallButton variant="link" label="Уточнить наличие" /><CallbackButton label="Перезвоните мне" /></div>
+            <div className="row" style={{ alignItems: "center" }}>{!items.length && otherSeason(f) ? <Link className="btn btn-primary" href={canonicalPath(otherSeason(f)!)}>{f.width ? sizeLabel(f as Required<Filter>) : `R${f.diameter}`} другого сезона</Link> : isSeasonRoot(f) && !items.length ? <CallbackButton variant="primary" label="Оставить размер" /> : <Link className="btn btn-primary" href="/shiny/">Весь каталог</Link>}<CallButton variant="link" label="Уточнить наличие" />{isSeasonRoot(f) && !items.length ? <Link href="/shiny/">Шины в наличии</Link> : <CallbackButton label="Перезвоните мне" />}</div>
           </div>
         </div>
       )}
@@ -402,11 +407,12 @@ export default async function Listing(props: Props) {
         </section>
       )}
 
-      {!items.length && isSeasonRoot(f) && (
+      {f.season === "summer" && isSeasonRoot(f) && pageN === 1 && <SummerGuide prices={prices} inStock={items.length > 0} />}
+
+      {!items.length && f.season === "winter" && isSeasonRoot(f) && (
         <section className="section-tight prose">
           <h2>Сколько стоит переобуться</h2>
           <p>Полный шиномонтаж четырёх легковых колёс: {[15, 16, 17, 18].map((d) => `R${d} — ${rub(setFull(prices, "car", d))}`).join(", ")}. Со своими шинами цена та же. <Link href="/shinomontazh/ceny/">Все цены на шиномонтаж →</Link></p>
-          {f.season === "summer" && <p><Link href="/blog/letnie-shiny-dlya-spb/">Как выбрать летние шины для Петербурга →</Link></p>}
         </section>
       )}
 
