@@ -1,5 +1,6 @@
 import { SEED_BRANDS, canonicalBrandSlug } from "@/lib/brands-seed";
 import type { MetadataRoute } from "next";
+import { B2B_PAGES } from "@/lib/b2b";
 import { allBrands, brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, canonicalPath, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
 import { modelPages } from "@/lib/models-seen";
@@ -30,7 +31,8 @@ async function articles(): Promise<MetadataRoute.Sitemap> {
   return [
     ...Object.values(SECTIONS).filter((s) => s.path !== "/sovety/").map((s) => ({ url: abs(s.path), changeFrequency: "weekly" as const, priority: 0.5 })),
     { url: abs("/redakciya/"), changeFrequency: "monthly" as const, priority: 0.3 },
-    { url: abs("/partneram/"), changeFrequency: "monthly" as const, priority: 0.5 },
+    { url: abs("/partneram/"), changeFrequency: "monthly" as const, priority: 0.7 },
+    ...B2B_PAGES.map((p) => ({ url: abs(p.href), changeFrequency: "monthly" as const, priority: 0.6 })),
     ...list.map((a) => ({ url: abs(articlePath(a)), lastModified: a.updatedAt ?? a.publishedAt ?? a.createdAt, changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
 }
