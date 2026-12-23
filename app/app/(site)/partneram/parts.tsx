@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AVG_TIRE, B2B_PAGES, PICKUP_TIERS, SELL_TIERS, cabinetUrl, pctText, perSet, range, rub } from "@/lib/b2b";
+import { B2B_PAGES, PICKUP_TIERS, SELL_TIERS, cabinetUrl, pctText, perSet, range, rub } from "@/lib/b2b";
 import { SITE } from "@/lib/site";
 import "./partner.css";
 
@@ -45,7 +45,7 @@ export function MoneyTable({ kind }: { kind: "sell" | "pickup" }) {
           ))}
         </tbody>
       </table>
-      <p className="small muted">Расчёт от средней цены шины в наших заказах — около {rub(AVG_TIRE)} (осень 2026). Точная сумма зависит от цены шин в заказе.</p>
+      <p className="small muted">Примерный расчёт для комплекта из 4 шин средней цены в наших заказах. Точная сумма зависит от цены шин в заказе.</p>
     </div>
   );
 }
