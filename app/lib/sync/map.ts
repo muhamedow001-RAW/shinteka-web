@@ -1,3 +1,4 @@
+import { sitePhoto } from "../photo-url";
 import { STOCK_MIN_SHOW } from "../stock";
 import { canonicalBrandSlug } from "../brands-seed";
 // Маппинг Tires Sync → типы сайта. Чистые функции без ввода-вывода (тесты — дорожка D).
@@ -88,7 +89,7 @@ export function mapOffer(t: TsTire, points: Record<number, string>, today: strin
     euGrip: undefined as unknown as Tire["euGrip"],
     euNoise: undefined as unknown as Tire["euNoise"],
     country: prettyCountry(t.country),
-    ...(firstImage(t.images) ? { image: firstImage(t.images) } : {}),
+    ...(firstImage(t.images) ? { image: sitePhoto(t.id, firstImage(t.images)!) } : {}), // адрес на нашем сайте, источник — lib/photos.ts
     stock,
   };
 }

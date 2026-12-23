@@ -133,7 +133,8 @@
 .zones-list span { flex: 1; }
 @media (max-width: 760px) { .zones { grid-template-columns: 1fr; } }
 .home-text { display: grid; gap: 8px; justify-items: start; }
-.tire-photo { object-fit: contain; background: #fff; }
+/* пока фото грузится, виден светлый контур колеса, а не пустой квадрат */
+.tire-photo { object-fit: contain; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23E4E7EB'%3E%3Ccircle cx='60' cy='60' r='48' stroke-width='16'/%3E%3Ccircle cx='60' cy='60' r='26' stroke-width='3'/%3E%3C/svg%3E") center / 60% no-repeat; }
 
 /* ── Редизайн v1 (01.12): первый экран и глубина ── */
 .hero { background: radial-gradient(1100px 380px at 85% -10%, #FFF1BF, transparent 60%), linear-gradient(180deg, #EEF1F4, var(--c-bg)); border-bottom: 0; padding: var(--s-6) 0 var(--s-6); }

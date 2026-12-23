@@ -14,9 +14,6 @@ export const mskIso = (d: Date) => new Date(d.getTime() + 3 * 3600e3).toISOStrin
 
 const CATS: Record<Tire["season"], number> = { winter: 2, summer: 3, allseason: 4 } as Record<Tire["season"], number>;
 
-/** Фото через наш домен: робот берёт картинку у нас, как и покупатель */
-export const photoUrl = (site: string, image: string) => `${site}/_next/image/?url=${encodeURIComponent(image)}&w=640&q=75`;
-
 export function yandexFeed(tires: Tire[], site: string, company: string, now = new Date()): string {
   // одно предложение на один id; в фид идёт только то, что можно купить прямо сейчас
   const list = tires.filter((t) => t.price > 0 && totalQty(t) > 0);
@@ -34,7 +31,7 @@ export function yandexFeed(tires: Tire[], site: string, company: string, now = n
       `<vendor>${xml(t.brand)}</vendor>`,
       `<url>${xml(`${site}/shina/${t.slug}/`)}</url>`,
       `<price>${t.price}</price><currencyId>RUR</currencyId><categoryId>${CATS[t.season] ?? 1}</categoryId>`,
-      t.image ? `<picture>${xml(photoUrl(site, t.image))}</picture>` : "",
+      t.image ? `<picture>${xml(t.image)}</picture>` : "",
       "<delivery>true</delivery><pickup>true</pickup>",
       `<description>${xml(`${name}. ${rub(t.price)} за шину. Самовывоз с точек в Санкт-Петербурге и Янино с шиномонтажом в день покупки или доставка по СПб и Ленобласти.`)}</description>`,
       "<sales_notes>Оплата при получении</sales_notes>",

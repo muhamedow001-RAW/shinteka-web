@@ -1,6 +1,7 @@
 import "server-only";
 import { deltaSync, errText, fullSync, syncOrders } from "./catalog";
 import { journal } from "./events";
+import { warmPhotos } from "../photos";
 import { flushOutbox } from "./outbox";
 import { requestSiteRevalidate } from "./site-revalidate";
 
@@ -48,6 +49,7 @@ export function startTsSyncLoop() {
     running = true;
     try {
       await syncTick(state);
+      await warmPhotos().catch(() => {}); // фото — после заказов и цен: они не должны ждать картинок
     } finally {
       running = false;
     }

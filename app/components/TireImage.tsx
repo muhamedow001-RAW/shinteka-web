@@ -1,20 +1,12 @@
+import { SITE } from "@/lib/site";
 import TirePhoto from "./TirePhoto";
 
-const HOSTS = (process.env.NEXT_PUBLIC_IMG_HOSTS ?? "").split(" ").filter(Boolean);
-const optimizable = (src: string) => {
-  try {
-    const u = new URL(src);
-    return u.protocol === "https:" && HOSTS.some((h) => {
-      const host = h.replace(/^https:\/\//, "");
-      return host.startsWith("*.") ? u.hostname.endsWith(host.slice(1)) : u.hostname === host;
-    });
-  } catch { return false; }
-};
+const OWN = `${SITE.url}/foto/`;
 
 // Заглушка фото шины (фото придут из Tires Sync). Рисунок протектора меняется от seed.
 export default function TireImage({ seed, season, size = 160, src, alt = "Фото шины" }: { seed: string; season: string; size?: number; src?: string; alt?: string }) {
-  // фото с разрешённого хоста — через next/image (сжатие, AVIF/WebP, нужный размер); не загрузилось — заглушка
-  if (src) return <TirePhoto src={src} alt={alt} size={size} optimize={optimizable(src)} fallback={<Placeholder seed={seed} season={season} size={size} />} />;
+  // только фото со своего адреса (lib/photos.ts); не загрузилось — заглушка
+  if (src?.startsWith(OWN)) return <TirePhoto src={src.slice(SITE.url.length)} alt={alt} size={size} fallback={<Placeholder seed={seed} season={season} size={size} />} />;
   return <Placeholder seed={seed} season={season} size={size} />;
 }
 

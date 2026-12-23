@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { mapCatalog } from "./sync/map";
+import { photoFile } from "./photo-url";
+import { firstImage, mapCatalog } from "./sync/map";
 import type { Tire } from "./types";
 import type { TsPoint, TsTire } from "./tires-sync/types";
 
@@ -12,7 +13,7 @@ import type { TsPoint, TsTire } from "./tires-sync/types";
  */
 const DIR = () => path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data");
 const FILES = ["ts-catalog.json", "ts-points.json", "points.json"];
-let cache: { key: string; day: string; list: Tire[] } | null = null;
+let cache: { key: string; day: string; list: Tire[]; photos: Map<string, string> } | null = null;
 let checkedAt = 0;
 
 const mskToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
@@ -48,6 +49,16 @@ export function tsCatalog(): Tire[] | null {
   const points = readJson<TsPoint[]>("ts-points.json", []);
   const sitePoints = readJson<{ id: string; name: string }[]>("points.json", []);
   const list = mapCatalog(Object.values(file.items ?? {}), points, day, sitePoints);
-  cache = { key, day, list };
+  // имя файла фото → исходный адрес: нужен только серверу, на страницы не попадает
+  const photos = new Map<string, string>();
+  for (const t of Object.values(file.items ?? {})) {
+    const src = firstImage(t.images);
+    if (src) photos.set(photoFile(t.id, src), src);
+  }
+  cache = { key, day, list, photos };
   return list;
+}
+
+export function tsPhotoSources(): Map<string, string> {
+  return tsCatalog() ? cache!.photos : new Map();
 }
