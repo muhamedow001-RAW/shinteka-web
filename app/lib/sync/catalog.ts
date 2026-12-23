@@ -3,6 +3,7 @@ import { refreshCustomerStatus } from "../order-notify";
 import { revalidatePath } from "next/cache";
 import { catalog } from "../catalog";
 import { freshTsCatalog } from "../catalog-source";
+import { rememberLandings } from "../landings-seen";
 import { rememberModels } from "../models-seen";
 import type { Tire } from "../types";
 import { LIMITS } from "../tires-sync/contract";
@@ -58,7 +59,10 @@ function revalidate(tag: string) {
 async function remember() {
   try {
     const list = freshTsCatalog();
-    if (list) rememberModels(list);
+    if (list) {
+      rememberModels(list);
+      rememberLandings(list);
+    }
   } catch (e) {
     await journal({ kind: "error", type: "rememberModels", result: "error", detail: errText(e) }).catch(() => {});
   }

@@ -164,7 +164,7 @@ build_release() {
   # Снимок данных для сборки и пробного запуска. Боевые data/ и content/ сборка не видит.
   # Заказы, заявки, очередь и пароль админки в снимок не берём — сборке они не нужны.
   mkdir -p "$dir/app/.build/data" "$dir/app/.build/content"
-  for f in prices delivery home integrations legal brands season points sections models-seen ts-catalog ts-points ts-state; do
+  for f in prices delivery home integrations legal brands season points sections models-seen landings-seen ts-catalog ts-points ts-state; do
     if [ -f "$SHARED/data/$f.json" ]; then cp "$SHARED/data/$f.json" "$dir/app/.build/data/"; fi
   done
   cp "$dir/app/content/articles.json" "$STATE/articles-new.json"

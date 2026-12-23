@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { B2B_PAGES } from "@/lib/b2b";
 import { allBrands, brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, canonicalPath, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
+import { keptLandings } from "@/lib/landings-seen";
 import { modelPages } from "@/lib/models-seen";
 import { brandModels, modelDiameters, modelDiamIndexable, modelDiamPath } from "@/lib/models";
 import { SITE } from "@/lib/site";
@@ -80,6 +81,8 @@ export function landingPaths(): string[] {
   const out = new Set<string>(["/shiny/"]);
   // страницы, чей canonical ведёт на другую (тот же набор шин), в карту не кладём
   for (const f of filters) if (applyFilter(f).length >= MIN_LANDING && canonicalPath(f) === filterPath(f)) out.add(filterPath(f));
+  // «сезон + размер/диаметр», которые недавно были полными: сезон кончился — страница остаётся в поиске
+  for (const p of keptLandings()) out.add(p);
   // страницы моделей (/shiny/<бренд>/<модель>/) — с тем же порогом; модель временно ушла из каталога — страница остаётся
   for (const m of modelPages()) out.add(m.path);
   // «модель + диаметр» (/shiny/<бренд>/<модель>/r18/) — только модели в наличии, диаметр с порогом и при нескольких диаметрах

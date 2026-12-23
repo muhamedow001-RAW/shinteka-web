@@ -17,6 +17,7 @@ import { ShMark } from "@/components/Logo";
 import BrandLogo from "@/components/BrandLogo";
 import { FRESH_TEXT } from "@/lib/stock";
 import { brandModels, findModel, lineOf, modelAtDiameter, modelPath, type ModelLine } from "@/lib/models";
+import { landingKept, otherSeason } from "@/lib/landings-seen";
 import { goneModel } from "@/lib/models-seen";
 import { RU_BRANDS, ruBrand } from "@/lib/ru-names";
 import ModelView, { modelMetadata } from "./ModelView";
@@ -95,7 +96,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: fitTitle(
       isRoot && min ? `Купить шины в СПб — от ${rub(min)}, каталог с ценами`
-      : !items.length && isSeasonRoot(f) ? `${title} в СПб — размеры и цены на монтаж`
+      : !items.length && (isSeasonRoot(f) || landingKept(f)) ? `${title} в СПб — размеры и цены на монтаж`
       : `${title}${brandRoot && ruBrand(f.brand!) ? ` (${ruBrand(f.brand!)})` : ""} купить в СПб${min ? ` — от ${rub(min)}, ${count}` : " с установкой"}`,
     ),
     description: fitDesc(
@@ -108,7 +109,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     alternates: { canonical: pageOf(sp.page) > 1 ? `${canonical}?page=${pageOf(sp.page)}` : canon }, openGraph: og(pageOf(sp.page) > 1 ? canonical : canon),
     // фильтры с параметрами, страницы 2+ и тонкие посадочные не индексируем (ссылки с них — обходим).
     // Корневые «Зимние шины» и «Летние шины» индексируем всегда, даже вне сезона: иначе к весне страница начинает с нуля.
-    robots: sp.sort || sp.tochka || sp.komplekt || pageOf(sp.page) > 1 || (items.length < MIN_LANDING && !isSeasonRoot(f)) ? { index: false, follow: true } : undefined,
+    robots: sp.sort || sp.tochka || sp.komplekt || pageOf(sp.page) > 1 || (items.length < MIN_LANDING && !isSeasonRoot(f) && !landingKept(f)) ? { index: false, follow: true } : undefined,
   };
 }
 
@@ -360,7 +361,7 @@ export default async function Listing(props: Props) {
           <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
           <div>
             <h2 className="h3">{items.length ? "С такими условиями шин нет" : "Таких шин сейчас нет"}</h2>
-            <div className="row" style={{ alignItems: "center" }}><Link className="btn btn-primary" href="/shiny/">Весь каталог</Link><CallButton variant="link" label="Уточнить наличие" /><CallbackButton label="Перезвоните мне" /></div>
+            <div className="row" style={{ alignItems: "center" }}>{!items.length && otherSeason(f) ? <Link className="btn btn-primary" href={canonicalPath(otherSeason(f)!)}>{f.width ? sizeLabel(f as Required<Filter>) : `R${f.diameter}`} другого сезона</Link> : <Link className="btn btn-primary" href="/shiny/">Весь каталог</Link>}<CallButton variant="link" label="Уточнить наличие" /><CallbackButton label="Перезвоните мне" /></div>
           </div>
         </div>
       )}
