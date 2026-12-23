@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Shinteka backup
+
+[Timer]
+# 03:30 по времени сервера (setup-server.sh ставит московское), до автоперезагрузки в 04:30
+OnCalendar=*-*-* 03:30:00
+# сервер был выключен — сделать копию сразу после включения
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,63 @@
+# Сайт «Шинтека». Ставит setup-server.sh в /etc/systemd/system/.
+#
+# РОВНО ОДИН процесс, без кластера и второй копии. Приложение хранит всё в JSON-файлах и ставит записи в очередь
+# в памяти процесса (app/lib/store.ts, app/lib/sync/files.ts), а внутри него же работает обмен с Tires Sync
+# (app/instrumentation.ts). Два процесса затирали бы заказы друг друга и отправляли очередь дважды.
+[Unit]
+Description=Shinteka web site (Next.js)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/srv/shinteka/current/app
+# перезапускать сколько угодно раз: иначе после серии падений systemd сдался бы
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=shinteka
+Group=shinteka
+WorkingDirectory=/srv/shinteka/current/app
+# файл читает сам systemd от root, поэтому права 600 root:root
+EnvironmentFile=/etc/shinteka/site.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=NEXT_TELEMETRY_DISABLED=1
+# верить X-Real-IP: его ставит nginx, а порт 3000 снаружи недоступен (-H 127.0.0.1)
+Environment=TRUST_PROXY=1
+# путь к data/ — относительный от releases/<версия>/app: абсолютный ломает блок «Версии» в админке
+Environment=SHINTEKA_DATA_DIR=../../../shared/data
+Environment=SHINTEKA_CONTENT_DIR=/srv/shinteka/shared/content
+# меньше фрагментации памяти при сжатии фото (glibc + sharp)
+Environment=MALLOC_ARENA_MAX=2
+# keepAliveTimeout больше, чем у nginx (60 с): иначе Node закрывает соединение первым и покупатель видит 502
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000 --keepAliveTimeout 75000
+Restart=always
+RestartSec=3
+# Next по SIGTERM дослуживает начатые запросы и фоновые задачи after()
+KillSignal=SIGTERM
+TimeoutStopSec=30
+SuccessExitStatus=143
+SyslogIdentifier=shinteka
+
+# Запереть процесс: писать можно только в данные и в кеш своей версии
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/shinteka/shared /srv/shinteka/releases
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

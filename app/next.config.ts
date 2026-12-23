@@ -18,13 +18,15 @@ const csp = [
   `img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net ${IH.img.join(" ")}${imgHosts ? " " + imgHosts : ""}`,
   `connect-src 'self' https://*.yandex.ru https://*.yandex.net ${IH.connect.join(" ")}${isDev ? " ws: wss:" : ""}`,
   `frame-src https://*.yandex.ru ${IH.frame.join(" ")}`,
-  // Вебвизор Метрики показывает сайт во фрейме своих доменов; админка — запрещена отдельно ниже
+  // Вебвизор Метрики показывает сайт во фрейме своих доменов; у админки своё значение — adminCsp ниже
   "frame-ancestors 'self' https://metrika.yandex.ru https://metrika.yandex.by https://metrica.yandex.com https://webvisor.com https://*.webvisor.com",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
+// Next оставляет для пути один заголовок с этим именем — последний, поэтому у админки политика полная, а не только запрет фрейма
+const adminCsp = csp.replace(/frame-ancestors [^;]+/, "frame-ancestors 'none'");
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
@@ -52,6 +54,8 @@ const nextConfig: NextConfig = {
     // фото шин из фида: сжатие и AVIF/WebP через /_next/image, только с разрешённых хостов (TS или IMAGE_HOSTS)
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 7 * 24 * 3600,
+    // без предела кеш фото занимает до половины свободного диска сервера; перед сайтом есть ещё кеш nginx (deploy/)
+    maximumDiskCacheSize: 500_000_000,
     remotePatterns: imgHosts.split(" ").filter(Boolean).map((h) => ({ protocol: "https" as const, hostname: h.replace(/^https:\/\//, ""), pathname: "/**" })),
   },
   // тот же список — компоненту TireImage (решает: сжимать через Next или показывать как есть)
@@ -61,8 +65,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // страница заказа: личная ссылка не уходит в Referer и в индекс
       { source: "/zakaz/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      // админку во фрейм нельзя никому (второй CSP-заголовок сужает первый)
-      { source: "/admin/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] },
+      // админку во фрейм нельзя никому
+      { source: "/admin/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: adminCsp }] },
     ];
   },
 };

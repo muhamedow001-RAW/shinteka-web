@@ -1,0 +1,8 @@
+# Резервная копия data/ и content/. Запускает shinteka-backup.timer; вручную: sudo systemctl start shinteka-backup
+[Unit]
+Description=Shinteka backup of data and content
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /srv/shinteka/repo/deploy/backup.sh
+Nice=10
