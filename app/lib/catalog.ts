@@ -164,12 +164,54 @@ export function applyFilter(f: Filter, list: Tire[] = catalog()): Tire[] {
   );
 }
 
-export function filterTitle(f: Filter): string {
-  const season = f.season ? SEASON_NAME[f.season].many + " шины" : "Шины";
-  const studs = f.studded === true ? " шипованные" : f.studded === false ? " нешипованные" : "";
+/**
+ * Каноническая страница фильтра. Пока в каталоге один сезон, «Шины 205/55 R16» и «Зимние шины 205/55 R16» показывают одно и то же:
+ * для поиска оставляем сезонную (по «шины <размер> купить» в топе Яндекса — страницы «сезон + размер», 23.12), остальные ссылаются
+ * на неё через canonical и не попадают в карту сайта. Появятся шины другого сезона — страница сама станет самостоятельной.
+ * «Шипованные + размер» = «зимние + размер» → на неё же; «сезон + бренд» = весь бренд → на страницу бренда.
+ */
+export function canonicalFilter(f: Filter): Filter {
+  const items = applyFilter(f);
+  if (!items.length) return f;
+  const same = (x: Filter) => applyFilter(x).length === items.length;
+  if (f.brand) return f.season && f.studded === undefined && same({ ...f, season: undefined }) ? { ...f, season: undefined } : f;
+  if (!f.width && !f.diameter) return f;
+  if (f.season && f.studded !== undefined && same({ ...f, studded: undefined })) return { ...f, studded: undefined };
+  if (!f.season && f.studded === undefined) {
+    const season = items[0].season;
+    if (season !== "allseason" && items.every((t) => t.season === season)) return { ...f, season };
+  }
+  return f;
+}
+/** Путь канонической страницы фильтра — для canonical, карты сайта и меню */
+export const canonicalPath = (f: Filter): string => filterPath(canonicalFilter(f));
+
+/** Размеры по спросу в СПб (Вордстат, 23.12.2026): «Часто ищут», меню, поиск. Показываем только те, что в наличии */
+const DEMAND_SIZES = ["205-55-r16", "185-65-r15", "215-65-r16", "195-65-r15", "225-65-r17", "205-60-r16", "225-60-r18", "225-45-r17"];
+export function popularSizes(season?: Season): Derived["sizes"] {
+  const n = new Map<string, number>();
+  for (const t of catalog()) if (!season || t.season === season) { const k = sizeSlug(t.width, t.profile, t.diameter); n.set(k, (n.get(k) ?? 0) + 1); }
+  const rank = (slug: string) => { const i = DEMAND_SIZES.indexOf(slug); return i < 0 ? DEMAND_SIZES.length : i; };
+  // дальше списка спроса — у чего больше выбор
+  return sizesList().filter((s) => n.has(s.slug)).sort((a, b) => rank(a.slug) - rank(b.slug) || n.get(b.slug)! - n.get(a.slug)!);
+}
+
+/** «Зимняя шипованная резина 205/55 R16» — так ищут не реже, чем «шины» («купить резину в спб» — 4,6 тыс./мес) */
+export function rubberTitle(f: Filter): string {
+  const adj = [f.season ? { winter: "зимняя", summer: "летняя", allseason: "всесезонная" }[f.season] : "", f.studded === true ? "шипованная" : ""].filter(Boolean);
+  const phrase = [...adj, "резина"].join(" ");
   const brand = f.brand ? " " + (allBrands().find((b) => b.slug === f.brand)?.name ?? "") : "";
   const size = f.width ? " " + sizeLabel(f as Required<Filter>) : f.diameter ? ` R${f.diameter}` : "";
-  return `${season}${studs}${brand}${size}`;
+  return `${phrase[0].toUpperCase()}${phrase.slice(1)}${brand}${size}${f.studded === false ? " без шипов (липучка)" : ""}`;
+}
+
+export function filterTitle(f: Filter): string {
+  // порядок слов — как в запросах: «зимние шипованные шины», а не «зимние шины шипованные»
+  const phrase = [f.season ? SEASON_NAME[f.season].many : "", f.studded === true ? "шипованные" : f.studded === false ? "нешипованные" : "", "шины"].filter(Boolean).join(" ");
+  const kind = phrase[0].toUpperCase() + phrase.slice(1);
+  const brand = f.brand ? " " + (allBrands().find((b) => b.slug === f.brand)?.name ?? "") : "";
+  const size = f.width ? " " + sizeLabel(f as Required<Filter>) : f.diameter ? ` R${f.diameter}` : "";
+  return `${kind}${brand}${size}`;
 }
 
 /** Заголовок листинга: размер, где в наличии только лёгкогрузовые, пишем как на боковине — «R16C» */

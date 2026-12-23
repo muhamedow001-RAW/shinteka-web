@@ -32,7 +32,7 @@ test("калькулятор: мусор в параметрах → значе�
 
 test("прайс монтажа: калькулятор по размеру, таблица комплекта, доп. работы", async ({ page }) => {
   await page.goto("/shinomontazh/ceny/");
-  await expect(page.locator("h1")).toHaveText("Цены на шиномонтаж");
+  await expect(page.locator("h1")).toHaveText("Цены на шиномонтаж в Санкт-Петербурге");
   const out = page.locator(".mc-total");
   await page.getByLabel("Ваш размер шин").fill("205/55 R16");
   await expect(out).toHaveText(/3\s600\s₽/); // 4 × 900

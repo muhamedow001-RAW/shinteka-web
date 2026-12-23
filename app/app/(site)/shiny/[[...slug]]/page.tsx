@@ -7,10 +7,11 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, isLightTruck, listingTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, canonicalPath, filterPath, rubberTitle, isLightTruck, listingTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
-import { getActivePoints, getBrandTexts } from "@/lib/store";
+import { getActivePoints, getBrandTexts, getPrices } from "@/lib/store";
+import { setFull } from "@/lib/prices";
 import { brandKey, brandQuick, brandQuickNoStock, brandSummary } from "@/lib/brands";
 import { ShMark } from "@/components/Logo";
 import BrandLogo from "@/components/BrandLogo";
@@ -70,7 +71,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const sp = await props.searchParams;
   const title = listingTitle(f, items);
   const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
-  const sizeAlt = f.width ? ` (${f.width} ${f.profile} ${f.diameter})` : "";
+  // тот же набор шин, что на другой странице, → canonical на неё (lib/catalog.ts, canonicalFilter)
+  const canon = canonicalPath(f);
+  // «резина» и «16 радиус» — так ищут; в title остаются «шины»
+  const alt = f.width ? ` (резина ${f.width} ${f.profile} ${f.diameter})` : f.diameter ? ` (резина на ${f.diameter} радиус)` : f.brand ? "" : " и резина";
   // бренд без наличия: страница с описанием (индексируем, если описание есть)
   if (f.brand && !items.length && !f.season && !f.width && !f.diameter && f.studded === undefined) {
     const texts = await getBrandTexts();
@@ -86,16 +90,22 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   // (Ikon — «бывший Nokian Tyres»), по которым ищут (владелец 16.12)
   const brandRoot = f.brand && !f.season && !f.width && !f.diameter && f.studded === undefined;
   const tagline = brandRoot && items.length ? (await getBrandTexts())[brandKey(f.brand!, await getBrandTexts())]?.tagline : "";
+  const isRoot = canonical === "/shiny/";
+  const count = `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}`;
   return {
-    title: fitTitle(`${title}${brandRoot && ruBrand(f.brand!) ? ` (${ruBrand(f.brand!)})` : ""} купить в СПб${min ? ` — от ${rub(min)}, ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}` : " с установкой"}`),
+    title: fitTitle(
+      isRoot && min ? `Купить шины в СПб — от ${rub(min)}, каталог с ценами`
+      : !items.length && isSeasonRoot(f) ? `${title} в СПб — размеры и цены на монтаж`
+      : `${title}${brandRoot && ruBrand(f.brand!) ? ` (${ruBrand(f.brand!)})` : ""} купить в СПб${min ? ` — от ${rub(min)}, ${count}` : " с установкой"}`,
+    ),
     description: fitDesc(
       tagline
-        ? `${title}: ${tagline} В наличии ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}${min ? ` от ${rub(min)}` : ""}, монтаж в день покупки, оплата при получении.`
+        ? `${title}: ${tagline} В наличии ${count}${min ? ` от ${rub(min)}` : ""}, монтаж в день покупки, оплата при получении.`
         : items.length
-        ? `${title}${sizeAlt} в Санкт-Петербурге: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")}${min ? ` от ${rub(min)}` : ""}. Шиномонтаж в день покупки на своих точках, оплата при получении.`
-        : `${title}${sizeAlt} в Санкт-Петербурге: ассортимент обновляется каждую неделю. Шиномонтаж в день покупки на своих точках, оплата при получении.`,
+        ? `${title}${alt} в Санкт-Петербурге: ${count} от ${rub(min)} за шину. Монтаж в день покупки на своих точках, оплата при получении.`
+        : `${title}${alt} в Санкт-Петербурге: ассортимент обновляется каждую неделю. Монтаж в день покупки на своих точках, оплата при получении.`,
     ),
-    alternates: { canonical: pageOf(sp.page) > 1 ? `${canonical}?page=${pageOf(sp.page)}` : canonical }, openGraph: og(canonical),
+    alternates: { canonical: pageOf(sp.page) > 1 ? `${canonical}?page=${pageOf(sp.page)}` : canon }, openGraph: og(pageOf(sp.page) > 1 ? canonical : canon),
     // фильтры с параметрами, страницы 2+ и тонкие посадочные не индексируем (ссылки с них — обходим).
     // Корневые «Зимние шины» и «Летние шины» индексируем всегда, даже вне сезона: иначе к весне страница начинает с нуля.
     robots: sp.sort || sp.tochka || sp.komplekt || pageOf(sp.page) > 1 || (items.length < MIN_LANDING && !isSeasonRoot(f)) ? { index: false, follow: true } : undefined,
@@ -135,7 +145,7 @@ export default async function Listing(props: Props) {
   if (gone) return <GoneModelView m={gone} />;
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
-  const [points, texts] = await Promise.all([getActivePoints(), getBrandTexts()]);
+  const [points, texts, prices] = await Promise.all([getActivePoints(), getBrandTexts(), getPrices()]);
   // страница бренда: бренд без размера и диаметра (сезон/шипы — вкладки бренда)
   const isBrand = !!f.brand && !f.width && !f.diameter;
   const bs = isBrand ? brandSummary(catalog(), f.brand!) : null;
@@ -250,7 +260,7 @@ export default async function Listing(props: Props) {
       ) : (
         <section className="section-tight">
           <h1>{title} в Санкт-Петербурге</h1>
-          <p className="lead">{items.length ? `${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : isSeasonRoot(f) ? `${SEASON_NAME[f.season!].many} шины сейчас не в сезоне — ассортимент обновляется каждую неделю, нужный размер подскажем по телефону или по заявке «Перезвоните мне». ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
+          <p className="lead">{items.length ? `${rubberTitle(f)}${nC && !mixedC && f.width ? "C" : ""}: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : isSeasonRoot(f) ? `${SEASON_NAME[f.season!].many} шины сейчас не в сезоне — ассортимент обновляется каждую неделю, нужный размер подскажем по телефону или по заявке «Перезвоните мне». ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
           {mixedC > 0 && <p className="small muted">Из них {mixedC} {plural(mixedC, "позиция", "позиции", "позиций")} — <Link href="/shiny/legkogruzovye/">лёгкогрузовые шины C</Link> для микроавтобусов и фургонов, в карточках отмечены значком «Лёгкогрузовая».</p>}
         </section>
       )}
@@ -383,6 +393,22 @@ export default async function Listing(props: Props) {
         </>
       )}
 
+      {canonical === "/shiny/" && pageN === 1 && items.length > 0 && (
+        <section className="section-tight prose">
+          <h2>Как купить шины недорого</h2>
+          <p>Шины в каталоге идут от самых доступных. В карточке видна цена за одну шину и за четыре, в корзине — сумма вместе с монтажом. Самовывоз с точки бесплатный: шины со склада готовим к выдаче за 1–2 дня.</p>
+          <p><Link href="/blog/kak-sekonomit-na-shinah/">На чём можно сэкономить, а на чём не стоит →</Link></p>
+        </section>
+      )}
+
+      {!items.length && isSeasonRoot(f) && (
+        <section className="section-tight prose">
+          <h2>Сколько стоит переобуться</h2>
+          <p>Полный шиномонтаж четырёх легковых колёс: {[15, 16, 17, 18].map((d) => `R${d} — ${rub(setFull(prices, "car", d))}`).join(", ")}. Со своими шинами цена та же. <Link href="/shinomontazh/ceny/">Все цены на шиномонтаж →</Link></p>
+          {f.season === "summer" && <p><Link href="/blog/letnie-shiny-dlya-spb/">Как выбрать летние шины для Петербурга →</Link></p>}
+        </section>
+      )}
+
       {near.length > 0 && (
         <section className="section-tight">
           <h2>Другие размеры R{f.diameter}</h2>
@@ -403,7 +429,7 @@ export default async function Listing(props: Props) {
         <section className="section-tight prose">
           <h2>Вопросы о шинах {sizeLabel(f as Required<Filter>)}</h2>
           <details className="faq"><summary>Как ещё пишут этот размер?</summary><p>{f.width}/{f.profile} R{f.diameter}, {f.width} {f.profile} {f.diameter}, {f.width}/{f.profile}/{f.diameter}: ширина {f.width} мм, высота профиля {f.profile}% от ширины, посадочный диаметр {f.diameter} дюймов.</p></details>
-          <details className="faq"><summary>Сколько стоит монтаж R{f.diameter}?</summary><p>Цены за комплект из 4 колёс — на странице <Link href="/shinomontazh/ceny/">цен на шиномонтаж</Link>. Сумма «шины + монтаж» видна в корзине до заказа.</p></details>
+          <details className="faq"><summary>Сколько стоит монтаж R{f.diameter}?</summary><p>{nC === items.length && nC > 0 ? "" : `Полный шиномонтаж четырёх колёс R${f.diameter} — ${rub(setFull(prices, "car", f.diameter!))}, для низкого профиля, RunFlat и внедорожников — ${rub(setFull(prices, "lp", f.diameter!))}. `}Все цены — на странице <Link href="/shinomontazh/ceny/">цен на шиномонтаж</Link>. Сумма «шины + монтаж» видна в корзине до заказа.</p></details>
           <details className="faq"><summary>Какого года будут шины?</summary><p>{FRESH_TEXT}</p></details>
         </section>
       )}

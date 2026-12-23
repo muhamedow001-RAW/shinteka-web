@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  brandsInStock, catalog, isLightTruck, isRunflat, isSuv, sizeFull, MIN_LANDING, applyFilter, filterPath, filterTitle, listingTitle, parseSegments, rub,
+  brandsInStock, canonicalFilter, canonicalPath, catalog, popularSizes, rubberTitle, isLightTruck, isRunflat, isSuv, sizeFull, MIN_LANDING, applyFilter, filterPath, filterTitle, listingTitle, parseSegments, rub,
 } from "@/lib/catalog";
 
 describe("parseSegments", () => {
@@ -95,10 +95,10 @@ describe("filterTitle", () => {
   it("варианты заголовка", () => {
     expect(filterTitle({})).toBe("Шины");
     expect(filterTitle({ season: "winter" })).toBe("Зимние шины");
-    expect(filterTitle({ season: "winter", studded: true })).toBe("Зимние шины шипованные");
+    expect(filterTitle({ season: "winter", studded: true })).toBe("Зимние шипованные шины");
     expect(filterTitle({ season: "summer", width: 205, profile: 55, diameter: 16 })).toBe("Летние шины 205/55 R16");
     expect(filterTitle({ diameter: 17 })).toBe("Шины R17");
-    expect(filterTitle({ brand: "ikon", studded: false })).toBe("Шины нешипованные Ikon");
+    expect(filterTitle({ brand: "ikon", studded: false })).toBe("Нешипованные шины Ikon");
   });
 });
 
@@ -148,6 +148,42 @@ describe("isRunflat — только по признаку из фида", () =>
   it("runflat: true — да, false — нет", () => {
     expect(isRunflat({ runflat: true })).toBe(true);
     expect(isRunflat({ runflat: false })).toBe(false);
+  });
+});
+
+describe("каноническая страница и популярные размеры", () => {
+  const pathOf = (f: Parameters<typeof filterPath>[0]) => canonicalPath(f);
+  it("canonical ведёт на страницу с тем же набором шин и сам себе каноничен", () => {
+    for (const s of popularSizes()) for (const f of [{}, { season: "winter" as const }, { season: "winter" as const, studded: true }]) {
+      const x = { ...f, width: s.width, profile: s.profile, diameter: s.diameter };
+      const c = canonicalFilter(x);
+      expect(applyFilter(c).map((t) => t.id)).toEqual(applyFilter(x).map((t) => t.id));
+      expect(pathOf(c)).toBe(filterPath(c));
+    }
+  });
+  it("размер одного сезона → сезонная страница; двух сезонов → остаётся сам", () => {
+    let one = 0, two = 0;
+    for (const s of popularSizes()) {
+      const f = { width: s.width, profile: s.profile, diameter: s.diameter };
+      const seasons = new Set(applyFilter(f).map((t) => t.season));
+      if (seasons.size > 1) { two++; expect(pathOf(f)).toBe(filterPath(f)); }
+      else if (!seasons.has("allseason")) { one++; expect(pathOf(f)).toBe(filterPath({ ...f, season: [...seasons][0] })); }
+    }
+    expect(one + two).toBeGreaterThan(0);
+  });
+  it("корневые страницы и пустые фильтры не меняются", () => {
+    for (const f of [{}, { season: "winter" as const }, { season: "summer" as const }, { season: "winter" as const, studded: true }, { width: 999, profile: 99, diameter: 99 }]) expect(pathOf(f)).toBe(filterPath(f));
+  });
+  it("популярные размеры: спрос первым, только в наличии", () => {
+    const list = popularSizes();
+    expect(list[0].slug).toBe("205-55-r16");
+    expect(new Set(list.map((s) => s.slug)).size).toBe(list.length);
+    for (const s of popularSizes("summer")) expect(applyFilter({ season: "summer", width: s.width, profile: s.profile, diameter: s.diameter }).length).toBeGreaterThan(0);
+  });
+  it("«резина» — в нужном роде", () => {
+    expect(rubberTitle({ season: "winter", studded: true, diameter: 16 })).toBe("Зимняя шипованная резина R16");
+    expect(rubberTitle({ season: "winter", studded: false })).toBe("Зимняя резина без шипов (липучка)");
+    expect(rubberTitle({})).toBe("Резина");
   });
 });
 

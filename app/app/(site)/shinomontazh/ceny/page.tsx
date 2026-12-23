@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { og } from "@/lib/seo";
+import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import MountCalc from "@/components/MountCalc";
 import { rub } from "@/lib/catalog";
+import { setFull } from "@/lib/prices";
 import { getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getPrices();
-  const car = p.mount[0];
   return {
-    title: "Цены на шиномонтаж в СПб — калькулятор, R13–R23+",
-    description: `Прайс шиномонтажа Шинтеки: полный шиномонтаж от ${rub(car.total1[0])} за колесо (${rub(car.total1[0] * 4)} за 4), низкий профиль и RunFlat, ремонт дисков, хранение шин. Посчитайте цену по своему размеру.`,
+    title: fitTitle("Цены на шиномонтаж в СПб: R13–R23, прайс и расчёт"),
+    description: fitDesc(`Прайс на шиномонтаж в СПб: ${[15, 16, 17, 18].map((d) => `R${d} — ${rub(setFull(p, "car", d))}`).join(", ")} за 4 колеса. Низкий профиль, RunFlat, Газель (кат. C), ремонт дисков.`),
     alternates: { canonical: "/shinomontazh/ceny/" }, openGraph: og("/shinomontazh/ceny/"),
   };
 }
@@ -25,7 +25,7 @@ export default async function MountPrices() {
     <div className="wrap">
       <Crumbs items={[{ name: "Шиномонтаж", href: "/shinomontazh/" }, { name: "Цены" }]} />
       <section className="section-tight">
-        <h1>Цены на шиномонтаж</h1>
+        <h1>Цены на шиномонтаж в Санкт-Петербурге</h1>
         <p className="lead">Введите размер шин — посчитаем цену за колесо и за комплект. Со своими шинами — по тем же ценам.</p>
       </section>
 
@@ -79,6 +79,7 @@ export default async function MountPrices() {
           <div className="pr-tiles">{p.rimsCast.cols.map((c, i) => <div key={c} className="pr-tile"><span className="small muted">{c}</span><b className="num">от {rub(p.rimsCast.from[i])}</b></div>)}</div>
           <h3 className="pr-sub">Правка стальных дисков</h3>
           <div className="pr-tiles"><div className="pr-tile"><span className="small muted">Любой диаметр</span><b className="num">от {rub(p.rimsSteelFrom)}</b></div></div>
+          <p style={{ marginTop: 12 }}><Link href="/shinomontazh/remont-diskov/">О ремонте дисков →</Link></p>
         </div>
         <div>
           <h2 id="hranenie">Хранение шин</h2>

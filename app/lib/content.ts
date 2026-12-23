@@ -286,6 +286,7 @@ export async function sitePaths(): Promise<Map<string, string>> {
   for (const p of await activePoints()) add(`/shinomontazh/${p.slug}/`, `Шиномонтаж — ${p.name}`);
   add("/tochki/", "Точки на карте");
   add("/shinomontazh/ceny/", "Цены на шиномонтаж");
+  add("/shinomontazh/remont-diskov/", "Ремонт и правка дисков: цены");
   add("/brendy/", "Бренды шин");
   add("/sovety/kalkulyator-shin/", "Шинный калькулятор");
   for (const s of Object.values(SECTIONS)) add(s.path, s.name);

@@ -7,7 +7,7 @@ import BrandLogo, { hasBrandLogo } from "@/components/BrandLogo";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
 import YandexMap from "@/components/YandexMap";
-import { brandsInStock, catalog, MIN_LANDING, sizesList, applyFilter, filterPath, pointQty, sizeLabel, type Filter } from "@/lib/catalog";
+import { brandsInStock, catalog, MIN_LANDING, popularSizes, applyFilter, canonicalPath, filterPath, pointQty, sizeLabel, type Filter } from "@/lib/catalog";
 import { getActivePoints, getDelivery, getHome, getPrices } from "@/lib/store";
 import { setFull } from "@/lib/prices";
 import { ShMark } from "@/components/Logo";
@@ -54,7 +54,9 @@ export default async function Home({ searchParams }: Props) {
   const linkOf = (l: HomeBlock["link"], auto: { label: string; href: string }) => (l && own(l.label) ? l : auto);
   const shipFrom = Math.min(...delivery.zones.map((z) => z.price));
   const mountR16 = setFull(prices, "car", 16);
-  const popular = sizesList().filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).slice(0, 5);
+  const sizes = popularSizes(sc.season); // по спросу, затем по выбору
+  const popular = sizes.slice(0, 5);
+  const sizeChip = (s: (typeof sizes)[number]) => <Link key={s.slug} className="chip" href={sizeHref(s.slug)}>{sizeLabel(s)}</Link>;
   const rubs = (n: number) => n.toLocaleString("ru-RU") + " ₽";
   // подборка: под запрос (размер, бренд, сезон), иначе — сезон по дате
   const hitsPool = intent ? applyFilter(intentFilter(intent)) : catalog().filter((t) => !sc.season || t.season === sc.season);
@@ -120,13 +122,13 @@ export default async function Home({ searchParams }: Props) {
                   return (
                     <Link key={label} href={filterPath(f)} className={`season-tile ${cls}`}>
                       <b>{label}</b><span className="muted small">{sub}</span>
-                      <em>{list.length ? `${list.length} шт · от ${rubs(min)}` : "появятся к сезону"}</em>
+                      <em>{list.length ? `${list.length} шт · от ${rubs(min)}` : "сейчас не в сезоне"}</em>
                     </Link>
                   );
                 })}
                 <div className="season-tile">
                   <b>Шины по диаметру</b><span className="muted small">все размеры в наличии</span>
-                  <span className="season-diams">{diameters().map((d) => <Link key={d} href={filterPath({ diameter: d })}>R{d}</Link>)}</span>
+                  <span className="season-diams">{diameters().map((d) => <Link key={d} href={canonicalPath({ diameter: d })}>R{d}</Link>)}</span>
                 </div>
               </div>
             </section>
@@ -136,7 +138,7 @@ export default async function Home({ searchParams }: Props) {
           <section className="wrap section-tight">
             <div className="cat-tiles">
               {CATEGORIES.map(({ f, label }) => (
-                <Link key={label} href={filterPath(f)} className="cat-tile"><b>{label}</b><span className="muted">{new Set(applyFilter(f).map((t) => `${t.brand} ${t.model}`)).size} моделей · {applyFilter(f).length} позиций</span></Link>
+                <Link key={label} href={filterPath(f)} className="cat-tile"><b>{label}</b><span className="muted">{applyFilter(f).length ? `${new Set(applyFilter(f).map((t) => `${t.brand} ${t.model}`)).size} моделей · ${applyFilter(f).length} позиций` : "сейчас не в сезоне"}</span></Link>
               ))}
             </div>
           </section>
@@ -161,7 +163,8 @@ export default async function Home({ searchParams }: Props) {
         return (
           <section className="wrap section">
             <h2>{own(b.title) || sc.sizesTitle}</h2>
-            <div className="row">{sizesList().filter((s) => applyFilter({ season: sc.season, width: s.width, profile: s.profile, diameter: s.diameter }).length > 0).map((s) => <Link key={s.slug} className="chip" href={sizeHref(s.slug)}>{sizeLabel(s)}</Link>)}</div>
+            <div className="row">{sizes.slice(0, 16).map(sizeChip)}</div>
+            {sizes.length > 16 && <details className="faq" style={{ marginTop: 12 }}><summary>Все размеры в наличии: {sizes.length}</summary><div className="row" style={{ marginTop: 12 }}>{sizes.slice(16).map(sizeChip)}</div></details>}
             <h3 style={{ marginTop: 24 }}>{own(b.text) || sc.sizesDiamTitle}</h3>
             <div className="row" style={{ marginTop: 12 }}>{diameters().filter((d) => applyFilter({ season: sc.season, diameter: d }).length >= MIN_LANDING).map((d) => <Link key={d} className="chip" href={filterPath({ season: sc.season, diameter: d })}>{sc.diamLabel} R{d}</Link>)}</div>
           </section>

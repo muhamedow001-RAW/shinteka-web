@@ -1,6 +1,6 @@
 import { SEED_BRANDS, canonicalBrandSlug } from "@/lib/brands-seed";
 import type { MetadataRoute } from "next";
-import { allBrands, brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, canonicalPath, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
 import { modelPages } from "@/lib/models-seen";
 import { brandModels, modelDiameters, modelDiamIndexable, modelDiamPath } from "@/lib/models";
@@ -42,6 +42,7 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
     { url: abs("/"), changeFrequency: "daily", priority: 1 },
     { url: abs("/shinomontazh/"), changeFrequency: "weekly", priority: 0.8 },
     { url: abs("/shinomontazh/ceny/"), changeFrequency: "monthly", priority: 0.7 },
+    { url: abs("/shinomontazh/remont-diskov/"), changeFrequency: "monthly", priority: 0.7 },
     { url: abs("/shiny-s-ustanovkoy/"), changeFrequency: "weekly", priority: 0.8 },
     ...(catalog().filter(isSuv).length >= MIN_LANDING ? [{ url: abs("/shiny/dlya-krossoverov/"), changeFrequency: "daily" as const, priority: 0.8 }] : []),
     ...(catalog().filter(isLightTruck).length >= MIN_LANDING ? [{ url: abs("/shiny/legkogruzovye/"), changeFrequency: "daily" as const, priority: 0.8 }] : []),
@@ -75,7 +76,8 @@ export function landingPaths(): string[] {
     ...seasons.flatMap((season) => brandsInStock().map((b) => ({ season, brand: b.slug }))),
   ];
   const out = new Set<string>(["/shiny/"]);
-  for (const f of filters) if (applyFilter(f).length >= MIN_LANDING) out.add(filterPath(f));
+  // страницы, чей canonical ведёт на другую (тот же набор шин), в карту не кладём
+  for (const f of filters) if (applyFilter(f).length >= MIN_LANDING && canonicalPath(f) === filterPath(f)) out.add(filterPath(f));
   // страницы моделей (/shiny/<бренд>/<модель>/) — с тем же порогом; модель временно ушла из каталога — страница остаётся
   for (const m of modelPages()) out.add(m.path);
   // «модель + диаметр» (/shiny/<бренд>/<модель>/r18/) — только модели в наличии, диаметр с порогом и при нескольких диаметрах
