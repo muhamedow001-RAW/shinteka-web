@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { catalog, filterPath, MIN_LANDING, rub, SEASON_NAME, sizeFull } from "@/lib/catalog";
+import { catalog, filterPath, MIN_LANDING, rub, SEASON_NAME, sizeFull, totalQty } from "@/lib/catalog";
 import { brandModels, modelAtDiameter, modelDiameters, modelDiamIndexable, modelDiamPath, type ModelLine } from "@/lib/models";
 import { ruModelName } from "@/lib/ru-names";
 import { modelIndexable } from "@/lib/models-seen";
@@ -59,6 +59,9 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
   const points = await getActivePoints();
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
   const n = m.items.length;
+  // «комплект от» — только по размерам, где четыре шины действительно есть
+  const sets = m.items.filter((t) => totalQty(t) >= 4).map((t) => t.price * 4);
+  const setMin = sets.length ? Math.min(...sets) : 0;
   // на странице диаметра — другие модели бренда того же диаметра (их цены «от» — по этому диаметру)
   const brandOthers = brandModels(catalog(), m.brandSlug).filter((x) => x.slug !== m.slug);
   const sameDiam = d ? brandOthers.map((x) => ({ x: modelAtDiameter(x, d), whole: x })).filter((o): o is { x: ModelLine; whole: ModelLine } => !!o.x) : [];
@@ -74,7 +77,7 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
   const diams = modelDiameters(all).map((x) => ({ ...x, href: diamLinked(all, x.d) ? modelDiamPath(all, x.d) : `${pathOf(all)}#r${x.d}` }));
 
   const FAQ: [string, string][] = [
-    [`Сколько стоят шины ${name}?`, `Сейчас от ${rub(m.min)} до ${rub(m.max)} за шину, комплект из 4 шин — от ${rub(m.min * 4)}. Цена зависит от размера; цены по каждому размеру — в таблице на этой странице.`],
+    [`Сколько стоят шины ${name}?`, `Сейчас от ${rub(m.min)} до ${rub(m.max)} за шину${setMin ? `, комплект из 4 шин — от ${rub(setMin)}` : ""}. Цена зависит от размера; цены по каждому размеру — в таблице на этой странице.`],
     [`Какие размеры ${name} есть в наличии?`, `${n} ${plural(n, "позиция", "позиции", "позиций")}, ${d ? "диаметр" : "диаметры"} ${diamRange(m)}: ${sizes.slice(0, 8).map((t) => sizeFull(t)).join(", ")}${sizes.length > 8 ? " и другие" : ""}. Ассортимент обновляется каждую неделю.`],
     ...(m.season === "winter" ? [[`${name} — шипованная или нет?`, m.studded === true ? `Шипованная: все размеры ${name} в нашем каталоге — с шипами.` : m.studded === false ? `Нешипованная (липучка): все размеры ${name} в нашем каталоге — без шипов.` : `В нашем каталоге есть размеры и с шипами, и без — это указано в карточке каждой шины.`] as [string, string]] : []),
     ...(suv ? [[`Есть ли ${name} для кроссовера?`, `Да, часть размеров — версия SUV для кроссоверов и внедорожников, это указано в названии позиции. Подходящий размер — в руководстве по эксплуатации или на табличке в проёме водительской двери.`] as [string, string]] : []),
@@ -87,7 +90,7 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
       <section className="section-tight">
         <h1>Шины {name}</h1>
         <p className="lead">
-          {ruOf(m) ? `${ruOf(m, d)} — ${kind(m)}` : kind(m)[0].toUpperCase() + kind(m).slice(1)}. В наличии {sizes.length} {plural(sizes.length, "размер", "размера", "размеров")} {diamRange(m)} — от {rub(m.min)} за шину, комплект от {rub(m.min * 4)}.
+          {ruOf(m) ? `${ruOf(m, d)} — ${kind(m)}` : kind(m)[0].toUpperCase() + kind(m).slice(1)}. В наличии {sizes.length} {plural(sizes.length, "размер", "размера", "размеров")} {diamRange(m)} — от {rub(m.min)} за шину{setMin > 0 && <>, комплект от {rub(setMin)}</>}.
           {suv ? " Есть версия SUV для кроссоверов." : ""}
         </p>
         <p className="small muted">Монтаж в день покупки на своих точках, оплата при получении. {FRESH_TEXT}</p>
@@ -109,7 +112,7 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
                   <td><Link href={`/shina/${t.slug}/`}>{sizeFull(t)}</Link> {t.loadIndex}{t.speedIndex}{/suv$/i.test(t.model) ? " SUV" : ""}</td>
                   {mixed && <td>{t.studded ? "да" : "нет"}</td>}
                   <td className="num">{rub(t.price)}</td>
-                  <td className="num">{rub(t.price * 4)}</td>
+                  <td className="num">{totalQty(t) >= 4 ? rub(t.price * 4) : <span className="small muted">есть {totalQty(t)} шт</span>}</td>
                 </tr>
               ))}
             </tbody>
