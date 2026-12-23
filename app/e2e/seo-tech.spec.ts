@@ -32,3 +32,15 @@ test("несуществующий адрес — честный 404, не soft 
   const res = await page.goto("/shiny/net-takogo/");
   expect(res?.status()).toBe(404);
 });
+
+test("объединённые статьи: старый адрес — постоянная переадресация на новую", async ({ request }) => {
+  for (const [from, to] of [
+    ["/sovety/kogda-pereobuvatsya-v-spb/", "/voprosy/kogda-menyat-shiny-na-zimnie-spb/"],
+    ["/blog/zima-v-lenoblasti/", "/blog/shiny-dlya-dachi-i-trassy/"],
+  ]) {
+    const r = await request.get(from, { maxRedirects: 0 });
+    expect(r.status()).toBe(308);
+    expect(r.headers().location).toBe(to);
+    expect((await request.get(from)).status()).toBe(200);
+  }
+});
