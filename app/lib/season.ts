@@ -83,7 +83,7 @@ export const SEASON_CONTENT: Record<HomeSeason, SeasonContent> = {
     sizesTitle: "Популярные размеры летних шин", sizesDiamTitle: "Летние шины по диаметру", diamLabel: "Летние",
     advice: {
       text: "Шипованные шины по закону нельзя ставить в июне, июле и августе. Переобувайтесь на летние, когда среднесуточная температура держится выше +5–7 °C: зимняя резина в тепле изнашивается быстрее и хуже тормозит.",
-      link: { label: "Когда переобуваться →", href: "/sovety/kogda-pereobuvatsya-v-spb/" },
+      link: { label: "Когда переобуваться →", href: "/voprosy/kogda-menyat-zimnie-na-letnie/" },
     },
   },
   neutral: {
@@ -92,7 +92,7 @@ export const SEASON_CONTENT: Record<HomeSeason, SeasonContent> = {
     hitsTitle: "Шины в наличии", hitsLink: { label: "Весь каталог →", href: "/shiny/" },
     sizesTitle: "Популярные размеры шин", sizesDiamTitle: "Шины по диаметру", diamLabel: "Шины",
     advice: {
-      text: "Размер шины написан на боковине, например 205/55 R16. Можно ставить и другой размер, если наружный диаметр отличается не больше чем на 3% — проверьте в шинном калькуляторе.",
+      text: "Размер шины написан на боковине, например 205/55 R16. Другой размер можно ставить, только если он есть в документах на машину. Чем он отличается от вашего, покажет шинный калькулятор.",
       link: { label: "Шинный калькулятор →", href: "/sovety/kalkulyator-shin/" },
     },
   },

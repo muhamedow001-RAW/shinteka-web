@@ -54,6 +54,12 @@ export default async function MountPrices() {
         <p className="small muted" style={{ marginTop: 8 }}>{car.note} {lp.note}</p>
       </section>
 
+      <section className="section-tight prose">
+        <h2>Сколько стоит переобуть машину</h2>
+        <p>Если шины нужно снять с дисков и поставить другие, легковая машина обойдётся в {rub(setFull(p, "car", 15))} за четыре колеса R15, {rub(setFull(p, "car", 16))} — R16, {rub(setFull(p, "car", 17))} — R17. Если второй комплект уже на своих дисках, платите только за снятие и установку: для R16 это {rub((car.rows.find((r) => r.id === "wheel")?.cells[car.cols.indexOf("R16")] ?? 0) * 4)}. Со своими шинами цена та же.</p>
+        <p><Link href="/blog/shinomontazh-svoih-shin/">Что взять с собой, если шины свои →</Link></p>
+      </section>
+
       <section className="section-tight">
         <h2>Из чего складывается цена</h2>
         {p.mount.map((t) => (

@@ -6,16 +6,14 @@ const isDev = process.env.NODE_ENV === "development";
 // CSP без nonce: страницы остаются статическими, поэтому 'unsafe-inline' для скриптов (инлайн-скрипты Next и JSON-LD).
 // 'unsafe-eval' — только в dev (React восстанавливает стеки ошибок через eval; см. docs/01-app/02-guides/content-security-policy.md).
 // Яндекс Карты (API 2.1) и Метрика — домены ниже; blob: в style-src нужен режиму карт с параметром csp=true.
-// Фото шин приходят из фида Tires Sync: разрешаем только хост TS (TS_API_URL) или явно заданный IMAGE_HOSTS.
-const tsOrigin = (() => { try { return process.env.TS_API_URL ? new URL(process.env.TS_API_URL).origin : ""; } catch { return ""; } })();
-const imgHosts = [tsOrigin, ...(process.env.IMAGE_HOSTS ?? "").split(/[\s,]+/)].filter((h) => /^https:\/\/[\w.*-]+$/.test(h)).join(" ");
+// Фото шин отдаём сами (/foto/…, lib/photos.ts), чужие хосты в политике не нужны.
 
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://yastatic.net https://*.yandex.ru ${IH.script.join(" ")}`,
   "style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  `img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net ${IH.img.join(" ")}${imgHosts ? " " + imgHosts : ""}`,
+  `img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net ${IH.img.join(" ")}`,
   `connect-src 'self' https://*.yandex.ru https://*.yandex.net ${IH.connect.join(" ")}${isDev ? " ws: wss:" : ""}`,
   `frame-src https://*.yandex.ru ${IH.frame.join(" ")}`,
   // Вебвизор Метрики показывает сайт во фрейме своих доменов; у админки своё значение — adminCsp ниже
@@ -51,15 +49,19 @@ const nextConfig: NextConfig = {
     // SVG из /public next/image отдаёт как есть (unoptimized автоматически для .svg); dangerouslyAllowSVG не включаем
     qualities: [75],
     localPatterns: [{ pathname: "/**" }],
-    // фото шин из фида: сжатие и AVIF/WebP через /_next/image, только с разрешённых хостов (TS или IMAGE_HOSTS)
+    // сжатие и AVIF/WebP через /_next/image — только для своих файлов
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 7 * 24 * 3600,
     // без предела кеш фото занимает до половины свободного диска сервера; перед сайтом есть ещё кеш nginx (deploy/)
     maximumDiskCacheSize: 500_000_000,
-    remotePatterns: imgHosts.split(" ").filter(Boolean).map((h) => ({ protocol: "https" as const, hostname: h.replace(/^https:\/\//, ""), pathname: "/**" })),
   },
-  // тот же список — компоненту TireImage (решает: сжимать через Next или показывать как есть)
-  env: { NEXT_PUBLIC_IMG_HOSTS: imgHosts },
+  // объединённые статьи (23.12): два материала отвечали на один запрос и мешали друг другу в поиске
+  async redirects() {
+    return [
+      { source: "/sovety/kogda-pereobuvatsya-v-spb/", destination: "/voprosy/kogda-menyat-shiny-na-zimnie-spb/", permanent: true },
+      { source: "/blog/zima-v-lenoblasti/", destination: "/blog/shiny-dlya-dachi-i-trassy/", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
