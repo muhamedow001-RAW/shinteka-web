@@ -75,7 +75,8 @@ const OrderSchema = z.object({
 });
 
 export async function createOrder(input: unknown): Promise<FormState> {
-  if (!(await rateLimit("order", 5, 10 * 60_000))) return { ok: false, message: "Слишком много попыток. Позвоните нам — оформим по телефону." };
+  // опечатки в полях не закрывают заказ: строгий лимит — только на верно заполненные отправки (ниже)
+  if (!(await rateLimit("order-try", 60, 10 * 60_000))) return { ok: false, message: "Слишком много попыток. Позвоните нам — оформим по телефону." };
   const p = OrderSchema.safeParse(input);
   const errors: Record<string, string> = {};
   if (!p.success) for (const i of p.error.issues) errors[String(i.path[0])] ??= i.message.startsWith("Invalid") || i.message.startsWith("Too") ? "Проверьте поле" : i.message;
@@ -89,6 +90,7 @@ export async function createOrder(input: unknown): Promise<FormState> {
     const same = (await getOrders()).find((x) => x.reqId === o.reqId);
     if (same) return done(same);
   }
+  if (!(await rateLimit("order", 10, 10 * 60_000))) return { ok: false, message: "Слишком много попыток. Позвоните нам — оформим по телефону." };
   const point = (await getPoints()).find((x) => x.id === o.pointId && x.active);
   if (!point) return { ok: false, message: "Выберите точку получения", errors: { pointId: "Выберите точку" } };
   // цену и наличие берём только с сервера — цене из браузера не доверяем

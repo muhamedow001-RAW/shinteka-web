@@ -63,7 +63,7 @@ export function CartLink() {
 /** Кнопка покупки со следующим шагом: выбор количества → «В корзину» → «Оформить заказ» */
 export function AddToCart({ tireId, max, defaultQty = 4, compact = false }: { tireId: string; max: number; defaultQty?: number; compact?: boolean }) {
   const { add, items } = useCart();
-  const options = [1, 2, 4].filter((n) => n <= max);
+  const options = [...new Set([1, 2, Math.min(4, max)])].filter((n) => n <= max); // осталось 3 — предлагаем 3
   const [qty, setQty] = useState(Math.min(defaultQty, max));
   const inCart = items.find((x) => x.tireId === tireId)?.qty ?? 0;
   if (max <= 0) return <button className="btn btn-primary" disabled>Нет в наличии</button>;

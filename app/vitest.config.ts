@@ -12,6 +12,7 @@ export default defineConfig({
     ],
   },
   test: {
+    testTimeout: 20_000, // запись ждёт диск (lib/durable.ts): на загруженной машине 5 с не хватает
     environment: "node",
     env: { TRUST_PROXY: "1" }, // тесты имитируют работу за nginx
     include: ["tests/**/*.test.ts"],

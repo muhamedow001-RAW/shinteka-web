@@ -52,7 +52,7 @@ export default async function Footer() {
         </div>
         <div>
           <p className="ftr-h">Контакты</p>
-          <p><a href={SITE.phoneHref} className="ftr-tel">{SITE.phone}</a><br /><a href={SITE.phone2Href} className="ftr-tel">{SITE.phone2}</a></p>
+          <p><a href={SITE.phoneHref} className="ftr-tel nowrap">{SITE.phone}</a><br /><a href={SITE.phone2Href} className="ftr-tel nowrap">{SITE.phone2}</a></p>
           <p><CallbackButton className="ftr-cb" /></p>
           {/* адреса текстом — для локального поиска; данные из админки */}
           <ul className="ftr-addr">
@@ -63,7 +63,7 @@ export default async function Footer() {
       </div>
       <div className="wrap ftr-bottom ftr-dim">
         <span role="img" aria-label="Шинтека"><Logo /></span>
-        <span>© {new Date().getFullYear()} Шинтека. Шины и шиномонтаж в {SITE.region}.</span>
+        <span>© {new Date().getFullYear()} Шинтека. Шины и шиномонтаж в СПб и Ленобласти.</span>
         <span>Информация на сайте не является публичной офертой, цены и наличие подтверждаем при заказе.</span>
       </div>
     </footer>

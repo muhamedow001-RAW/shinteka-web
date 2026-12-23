@@ -14,7 +14,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
     <div className="wrap section">
       <div className="panel stack" style={{ maxWidth: 720 }}>
         <h1>Что-то пошло не так</h1>
-        <p className="muted">Страница не загрузилась. Попробуйте ещё раз — обычно это помогает. Если ошибка повторяется, позвоните нам и назовите код ниже.</p>
+        <p className="muted">Страница не загрузилась. Попробуйте ещё раз — обычно это помогает. Если ошибка повторяется, позвоните нам.</p>
         {digest && <p className="caption">Код ошибки: {digest}</p>}
         <div className="row">
           <button className="btn btn-primary" type="button" onClick={() => retry()}>Попробовать ещё раз</button>

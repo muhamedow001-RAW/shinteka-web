@@ -3,7 +3,7 @@ import { fitDesc, fitTitle, og } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import CallbackButton from "@/components/CallbackButton";
-import { bigCarExtra, setFull, tireKind } from "@/lib/prices";
+import { bigCarExtra, mountForWheel, setFull, tireKind } from "@/lib/prices";
 import { notFound, redirect } from "next/navigation";
 import TireImage from "@/components/TireImage";
 import TireCard, { SeasonBadge, StockBadge } from "@/components/TireCard";
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = `${t.brand} ${t.model} ${sizeFull(t)} ${t.loadIndex}${t.speedIndex}`;
   return {
     title: fitTitle(`${name} — цена ${rub(t.price)}, ${SEASON_NAME[t.season].many.toLowerCase()}`),
-    description: fitDesc(`Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт, ${rub(t.price * 4)} за комплект.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`),
+    description: fitDesc(`Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт${totalQty(t) >= 4 ? `, ${rub(t.price * 4)} за комплект` : ""}.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`),
     alternates: { canonical: `/shina/${t.slug}/` }, // превью для соцсетей — фото шины через наш оптимизатор картинок (адрес на нашем домене, как требуют превью мессенджеров)
     openGraph: og(`/shina/${t.slug}/`, t.image ? { images: [{ url: `${SITE.url}/_next/image/?url=${encodeURIComponent(t.image)}&w=640&q=75`, width: 640, height: 640, alt: `${t.brand} ${t.model}` }] } : {}),
   };
@@ -50,9 +50,11 @@ export default async function TirePage({ params }: Props) {
   }
   const [points, prices, { zones }] = await Promise.all([getPoints(), getPrices(), getDelivery()]);
   const name = `${t.brand} ${t.model}`;
-  const mount = setFull(prices, tireKind(t), t.diameter, t.lightTruck);
-  const bigCar = bigCarExtra(prices, "replace", t) * 4;
-  const set = t.price * 4;
+  // меньше четырёх в наличии — цены за столько, сколько можно купить, а не за недоступный комплект
+  const n = Math.max(1, Math.min(4, totalQty(t)));
+  const mount = n === 4 ? setFull(prices, tireKind(t), t.diameter, t.lightTruck) : n * mountForWheel(prices, "replace", tireKind(t), t.diameter, t.lightTruck);
+  const bigCar = bigCarExtra(prices, "replace", t) * n;
+  const set = t.price * n;
   const others = catalog().filter((x) => x.id !== t.id && x.width === t.width && x.profile === t.profile && x.diameter === t.diameter && x.season === t.season).slice(0, 4);
   const sizes = catalog().filter((x) => x.brand === t.brand && x.model === t.model && x.id !== t.id);
   const pName = (id: string) => (id === "supplier" ? "Склад поставщика" : points.find((p) => p.id === id)?.name ?? id);
@@ -78,7 +80,7 @@ export default async function TirePage({ params }: Props) {
           </div>
           <div className="pdp-buy">
             <div className="tc-price num" style={{ fontSize: 32, lineHeight: "40px" }}>{rub(t.price)} <span className="small muted">за шт</span></div>
-            <div className="num">Комплект 4 шт: <b>{rub(set)}</b></div>
+            {n === 4 ? <div className="num">Комплект 4 шт: <b>{rub(set)}</b></div> : <div className="num">Осталось {n} шт{n > 1 && <>: <b>{rub(set)}</b></>}</div>}
             <div className="pdp-total num">
               Шины {rub(set)} <span className="muted">+</span> монтаж R{t.diameter}{t.lightTruck ? "C" : ""} {rub(mount)} <span className="muted">=</span> <b>{rub(set + mount)}</b>
             </div>

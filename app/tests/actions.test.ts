@@ -301,8 +301,13 @@ describe("createOrder", () => {
     expect(r.errors?.pointId).toBe("Выберите точку");
   });
 
-  it("rate limit: 5 заказов за 10 минут", async () => {
-    for (let i = 0; i < 5; i++) await actions.createOrder({});
+  it("опечатки в полях не закрывают заказ", async () => {
+    for (let i = 0; i < 12; i++) await actions.createOrder(okOrder({ phone: "123" }));
+    expect((await actions.createOrder(okOrder())).ok).toBe(true);
+  });
+
+  it("rate limit: 10 верных отправок за 10 минут с одного IP", async () => {
+    for (let i = 0; i < 10; i++) await actions.createOrder(okOrder({ expectedTotal: 1 }));
     const r = await actions.createOrder(okOrder());
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/Слишком много попыток/);
