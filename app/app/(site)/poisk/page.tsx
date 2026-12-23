@@ -7,8 +7,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
 import { Crumbs } from "@/components/JsonLd";
-import { brandsInStock, canonicalPath, filterPath, popularSizes, sizeLabel } from "@/lib/catalog";
-import { absentBrandFor, brandLandingFor, landingFor, modelLandingFor, renamed, searchText } from "./parse";
+import { brandsInStock, canonicalPath, filterPath, popularSizes, rub, sizeLabel } from "@/lib/catalog";
+import { absentBrandFor, brandLandingFor, foundModels, landingFor, modelLandingFor, renamed, searchText } from "./parse";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
@@ -41,6 +41,9 @@ export default async function Poisk(props: Props) {
   const found = q ? searchText(q) : [];
   const absent = q && !found.length ? absentBrandFor(q) : null;
   if (absent) redirect(absent);
+  const models = foundModels(found);
+  // карточки — в том же порядке, что модели: сначала то, что искали
+  const cards = models.flatMap((m) => m.items).slice(0, MAX);
   const popular = popularSizes().slice(0, 8);
 
   return (
@@ -60,7 +63,23 @@ export default async function Poisk(props: Props) {
       </section>
 
       {found.length > 0 ? (
-        <div className="grid-4">{found.slice(0, MAX).map((t) => <TireCard key={t.id} t={t} />)}</div>
+        <>
+          <section className="section-tight" aria-labelledby="poisk-models">
+            <h2 id="poisk-models">{models.length > 1 ? "Модели" : "Модель"}</h2>
+            <div className="brand-models">
+              {models.slice(0, 12).map((m) => (
+                <Link key={`${m.brandSlug}/${m.slug}`} href={`/shiny/${m.brandSlug}/${m.slug}/`} className="brand-model">
+                  <b>{m.name}</b>
+                  <span className="small muted">размеров: {new Set(m.items.map((t) => sizeLabel(t))).size}{m.studded === true ? " · шипы" : m.studded === false && m.season === "winter" ? " · липучка" : ""}</span>
+                  <span className="num">от {rub(m.min)}</span>
+                </Link>
+              ))}
+            </div>
+            <p className="small muted" style={{ marginTop: 12 }}>Знаете размер? Допишите его в строку поиска, например «205/55 R16», — останутся шины только этого размера.</p>
+          </section>
+          <h2>Шины в наличии</h2>
+          <div className="grid-4">{cards.map((t) => <TireCard key={t.id} t={t} />)}</div>
+        </>
       ) : (
         <div className="advice">
           <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>

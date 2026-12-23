@@ -1,5 +1,5 @@
 import { allBrands, brandsInStock, catalog, applyFilter, filterPath, type Filter } from "@/lib/catalog";
-import { modelPath } from "@/lib/models";
+import { brandModels, modelPath, type ModelLine } from "@/lib/models";
 import type { Season, Tire } from "@/lib/types";
 import { brandFromRu, latinWord, oldName } from "@/lib/ru-names";
 
@@ -110,6 +110,12 @@ export function searchText(q: string): Tire[] {
   const line = old.line ? [old.line] : [];
   const exact = find([...line, ...need]);
   return exact.length ? exact : find(line);
+}
+
+/** Найденные шины по моделям: ближе всего к запросу — первой («айс зеро» → Ice Zero, а не Ice Zero Friction), затем по выбору размеров */
+export function foundModels(found: Tire[]): ModelLine[] {
+  return [...new Set(found.map((t) => t.brandSlug))].flatMap((b) => brandModels(found, b))
+    .sort((a, b) => words(a.line).split(" ").length - words(b.line).split(" ").length || b.items.length - a.items.length);
 }
 
 /** Запрос однозначно про одну модель («айкон автограф айс 9», «ikon autograph ice 9 r17») → её страница; иначе null */

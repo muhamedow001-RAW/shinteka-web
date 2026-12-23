@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { latinWord, oldName, ruModelName } from "@/lib/ru-names";
-import { brandLandingFor, renamed, searchText } from "@/app/(site)/poisk/parse";
+import { foundModels, brandLandingFor, renamed, searchText } from "@/app/(site)/poisk/parse";
 import { catalog } from "@/lib/catalog";
 
 describe("русские названия моделей", () => {
@@ -53,4 +53,11 @@ describe("поиск по сайту кириллицей (демо-катало
     expect(searchText("шины купить")).toEqual([]);
   });
   it("один бренд кириллицей — сразу на его страницу", () => expect(brandLandingFor("айкон")).toBe("/shiny/ikon/"));
+  it("модели в выдаче: точное совпадение первым, все найденные шины на месте", () => {
+    const found = searchText("айкон");
+    const list = foundModels(found);
+    expect(list.flatMap((m) => m.items)).toHaveLength(found.length);
+    const n = list.map((m) => m.line.split(/\s+/).length);
+    expect(n).toEqual([...n].sort((a, b) => a - b));
+  });
 });

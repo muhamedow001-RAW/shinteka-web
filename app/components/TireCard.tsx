@@ -31,6 +31,7 @@ export function PointStock({ t, names }: { t: Tire; names: Record<string, string
 
 export default function TireCard({ t, names }: { t: Tire; names?: Record<string, string> }) {
   const max = totalQty(t);
+  const set = Math.min(4, max); // цена комплекта — за столько, сколько реально можно купить (как на кнопке)
   return (
     <article className="tc">
       <Link href={`/shina/${t.slug}/`} className="tc-link">
@@ -48,7 +49,7 @@ export default function TireCard({ t, names }: { t: Tire; names?: Record<string,
       {t.euGrip && t.euNoise ? <div className="small muted">Сцепление {t.euGrip} · Шум {t.euNoise} дБ</div> : null}
       <div>
         <div className="tc-price num">{rub(t.price)}</div>
-        <div className="small muted num">за 4 шт: {rub(t.price * 4)}</div>
+        {set > 1 && <div className="small muted num">за {set} шт: {rub(t.price * set)}</div>}
       </div>
       <StockBadge t={t} />
       {names && <PointStock t={t} names={names} />}
