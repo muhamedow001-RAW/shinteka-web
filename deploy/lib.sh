@@ -67,7 +67,7 @@ check_env() {
     demo) say "  ! CATALOG_SOURCE=demo: на сайте будут выдуманные демо-шины, для покупателей так нельзя" ;;
     *) err "CATALOG_SOURCE: ts (настоящий каталог) или demo" ;;
   esac
-  [ -n "$(env_get IMAGE_HOSTS)" ] || say "  ! IMAGE_HOSTS пусто: фото шин с чужого хоста не покажутся"
+  [ -n "$(env_get IMAGE_HOSTS)" ] || say "  ! IMAGE_HOSTS пусто: сайт не сможет скачать фото шин с сервера поставщика"
   if [ "$(env_get TS_ORDERS_LIVE)" = 1 ]; then say "  ! TS_ORDERS_LIVE=1: заказы уходят в Tires Sync как настоящие"; fi
   [ "$bad" -eq 0 ] || die "исправьте $SHK_ENV и запустите снова"
 }

@@ -79,6 +79,8 @@ for d in data content; do
   if [ -d "$SHARED/$d" ]; then mv "$SHARED/$d" "$WORK/old/$d"; fi
   mv "$WORK/set/$d" "$SHARED/$d" || { swap_back; systemctl start "$SERVICE"; die "замена не удалась, прежние данные возвращены"; }
 done
+# фото шин в копиях нет: оставляем уже скачанные (жёсткие ссылки — мгновенно и без места), чтобы не качать заново
+if [ -d "$WORK/old/data/photos" ] && [ ! -e "$SHARED/data/photos" ]; then cp -al "$WORK/old/data/photos" "$SHARED/data/photos" || true; fi
 
 if [ -n "$(current_release)" ]; then
   systemctl start "$SERVICE" || true
