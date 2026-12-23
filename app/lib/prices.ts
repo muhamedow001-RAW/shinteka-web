@@ -118,9 +118,18 @@ export function colIndex(d: number): number {
   return d - 14;
 }
 
-/** Низкий профиль (40 и ниже) и RunFlat — по второй таблице */
 /** Лёгкогрузовые (C) — колонка «Кат. C» легковой таблицы, поэтому всегда "car" */
 export const tireKind = (t: { profile: number; runflat: boolean; lightTruck?: boolean }): MountKind => (t.lightTruck ? "car" : t.profile <= 40 || t.runflat ? "lp" : "car");
+
+/**
+ * Таблица прайса с учётом машины: «низкий профиль, RunFlat, внедорожники». Шину видим сами, машину — нет:
+ * покупатель отмечает «большая машина» в корзине (владелец 23.12). Лёгкогрузовые (C) — всегда своя колонка.
+ */
+export const wheelKind = (t: { profile: number; runflat: boolean; lightTruck?: boolean }, bigCar = false): MountKind => (bigCar && !t.lightTruck ? "lp" : tireKind(t));
+
+/** Доплата за большую машину на одно колесо: разница двух таблиц прайса (R15–R22 — 250 ₽, комплект 1000 ₽) */
+export const bigCarExtra = (p: Prices, svc: OrderMount, t: { profile: number; runflat: boolean; lightTruck?: boolean; diameter: number }) =>
+  Math.max(0, mountForWheel(p, svc, wheelKind(t, true), t.diameter, t.lightTruck) - mountForWheel(p, svc, tireKind(t), t.diameter, t.lightTruck));
 
 const table = (p: Prices, kind: MountKind) => p.mount.find((m) => m.kind === kind) ?? p.mount[0];
 

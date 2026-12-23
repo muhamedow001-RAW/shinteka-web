@@ -1,5 +1,7 @@
 import "server-only";
+import { buildNotice, notify } from "../notify";
 import { refreshCustomerStatus } from "../order-notify";
+import { SITE } from "../site";
 import { randomUUID } from "node:crypto";
 import { RETRY_DELAYS_S, type CancelOrderRequest, type CreateOrderRequest, type OrderNotice, type OrderNoticesRequest } from "../tires-sync/contract";
 import type { CallbackCreateRequest, CreateBookingRequest, LeadCreateRequest } from "../tires-sync/contract";
@@ -69,6 +71,28 @@ export async function enqueueOrder(order: SiteOrderLike): Promise<OutboxItem> {
 export async function enqueueCancel(siteOrderId: string, reason = "отменил клиент, сайт"): Promise<OutboxItem> {
   const body: CancelOrderRequest = { reason };
   return enqueue("order.cancel", siteOrderId, body);
+}
+
+/**
+ * Отмена из админки сайта. Заказ точно не уходил в TS — снимаем его с очереди и отменяем у себя ("local").
+ * Уходил или мог уйти (обрыв связи на отправке) — просим TS отменить: статус поменяется, когда TS подтвердит ("ts").
+ */
+export async function cancelFromAdmin(siteOrderId: string): Promise<"local" | "ts"> {
+  const st = await getTsOrderState(siteOrderId);
+  let atTs = Boolean(st?.tsId);
+  await updateJson<OutboxItem[]>(FILES.outbox, [], (list) => {
+    if (atTs) return list;
+    const c = list.find((x) => x.kind === "order.create" && x.ref === siteOrderId && x.status !== "failed");
+    if (c && (c.status !== "pending" || c.attempts > 0)) {
+      atTs = true;
+      return list;
+    }
+    // не отправлялся или отклонён: убираем, чтобы «Повторить неотправленные» не передал отменённый заказ
+    return list.filter((x) => !(x.kind === "order.create" && x.ref === siteOrderId));
+  });
+  if (!atTs) return "local";
+  await enqueueCancel(siteOrderId, "отмена из админки сайта");
+  return "ts";
 }
 
 /** Журнал уведомлений покупателю → панель TS. ref уникален на пачку: повтор пачки не задвоится (Idempotency-Key) */
@@ -216,8 +240,18 @@ async function deliver(item: OutboxItem): Promise<void> {
   }
 }
 
+const FAIL_TEXT: Record<string, string> = {
+  price_changed: "цена изменилась, позвоните клиенту",
+  out_of_stock: "шин уже нет в наличии, позвоните клиенту",
+  in_work: "заказ уже в работе, отмените в панели",
+  undelivered: "нет связи с панелью, проверьте вручную",
+};
+
 async function onFailed(item: OutboxItem, code: string) {
   if (item.kind === "order.create") await setOrderLink(item.ref, "failed", code);
+  // покупателю уже сказано «принят» — владелец должен узнать об отказе сразу, а не при заходе в админку
+  if (item.kind === "order.create" || item.kind === "order.cancel")
+    await notify(buildNotice(item.kind === "order.create" ? "orderFailed" : "cancelFailed", item.ref, FAIL_TEXT[code] ?? code, SITE.url));
   // задача админу: видно в журнале и в статусе связи заказа (админка показывает «не дошло в TS»)
   await journal({ kind: "error", type: item.kind, ref: item.ref, result: "failed", detail: code });
 }

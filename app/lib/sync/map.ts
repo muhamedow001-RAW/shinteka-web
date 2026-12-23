@@ -145,6 +145,7 @@ export interface SiteOrderLike {
   pointId: string;
   withMounting: boolean;
   mountingService?: "replace" | "assemble";
+  bigCar?: boolean;
   delivery?: { zoneName: string; price: number; address: string };
   name: string;
   phone: string;
@@ -166,7 +167,7 @@ export function orderToTsRequest(o: SiteOrderLike, points: TsPoint[], test: bool
     client: { name: o.name, phone: o.phone },
     way: "point",
     pointId,
-    comment: [o.comment ?? "", note, o.withMounting ? (o.mountingService === "assemble" ? "Нужна сборка колёс" : "Нужен шиномонтаж") : "", o.delivery ? `Доставка: ${o.delivery.zoneName}, ${o.delivery.price} ₽, ${o.delivery.address}` : ""].filter(Boolean).join(" · ").slice(0, 1000),
+    comment: [o.comment ?? "", note, o.withMounting ? (o.mountingService === "assemble" ? "Нужна сборка колёс" : "Нужен шиномонтаж") + (o.bigCar ? " (большая машина)" : "") : "", o.delivery ? `Доставка: ${o.delivery.zoneName}, ${o.delivery.price} ₽, ${o.delivery.address}` : ""].filter(Boolean).join(" · ").slice(0, 1000),
     withMounting: o.withMounting,
     test,
   };

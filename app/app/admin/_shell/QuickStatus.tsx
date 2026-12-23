@@ -12,7 +12,7 @@ const ACTION: Record<"order" | "call" | "lead", (id: string, s: string) => Promi
 };
 
 /** Статус в списке: кнопки частых шагов в один клик + полный список; результат — всплывающим статусом */
-export default function QuickStatus({ kind, id, value, options, quick = [] }: { kind: "order" | "call" | "lead"; id: string; value: string; options: Record<string, string>; quick?: { to: string; label: string }[] }) {
+export default function QuickStatus({ kind, id, value, options, quick = [], managed = false }: { kind: "order" | "call" | "lead"; id: string; value: string; options: Record<string, string>; quick?: { to: string; label: string }[]; /** заказ ведётся в Tires Sync: здесь можно только отменить */ managed?: boolean }) {
   const [cur, setCur] = useState(value);
   const [pending, start] = useTransition();
   const toast = useToast();
@@ -22,7 +22,7 @@ export default function QuickStatus({ kind, id, value, options, quick = [] }: { 
     start(async () => {
       try {
         const r = await ACTION[kind](id, to);
-        toast(r.message, r.ok ? "ok" : "error");
+        toast(r.message, r.ok || r.pending ? "ok" : "error");
         if (!r.ok) setCur(prev);
       } catch {
         setCur(prev);
@@ -31,6 +31,13 @@ export default function QuickStatus({ kind, id, value, options, quick = [] }: { 
     });
   };
   const buttons = quick.filter((q) => q.to !== cur);
+  if (managed) return (
+    <div className="adm-qs">
+      <b>{options[cur]}</b>
+      <span className="small muted">Статус меняется в Tires Sync</span>
+      {cur !== "cancelled" && cur !== "issued" && <button type="button" className="btn btn-sm btn-quiet" disabled={pending} onClick={() => { if (window.confirm(`Отменить заказ ${id}?`)) go("cancelled"); }}>Отменить заказ</button>}
+    </div>
+  );
   return (
     <div className="adm-qs">
       <select aria-label="Статус" value={cur} disabled={pending} onChange={(e) => go(e.target.value)} className={`adm-select st-${cur}`}>

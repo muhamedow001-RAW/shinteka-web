@@ -72,7 +72,7 @@ export default async function OrderPage({ params }: Props) {
                 const t = tire(l.tireId);
                 return <tr key={l.tireId}><td>{t ? <Link href={`/shina/${t.slug}/`}>{t.brand} {t.model} {sizeLabel(t)}</Link> : "Шина"}</td><td>{l.qty} шт × {rub(l.price)}</td></tr>;
               })}
-              {o.withMounting && <tr><td>Шиномонтаж</td><td>{rub(o.mountingPrice)}</td></tr>}
+              {o.withMounting && <tr><td>Шиномонтаж{o.bigCar ? " (кроссовер, внедорожник, минивэн)" : ""}</td><td>{rub(o.mountingPrice)}</td></tr>}
               {o.delivery && <tr><td>Доставка ({o.delivery.zoneName})</td><td>{rub(o.delivery.price)}</td></tr>}
               <tr><th>Итого</th><th>{rub(o.total)}</th></tr>
             </tbody>

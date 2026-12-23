@@ -1,3 +1,4 @@
+import { readLimited } from "@/lib/body";
 import { safeEqualSecret } from "@/lib/tires-sync/signature";
 import { deltaSync, fullSync, syncOrders } from "@/lib/sync/catalog";
 import { errText } from "@/lib/sync/catalog";
@@ -15,8 +16,8 @@ export async function POST(req: Request) {
 
   let opts: { full?: boolean; orders?: boolean; outbox?: boolean; catalog?: boolean } = {};
   try {
-    const text = await req.text();
-    if (text.length > 1000) return Response.json({ ok: false }, { status: 413 });
+    const text = await readLimited(req, 1000);
+    if (text === null) return Response.json({ ok: false }, { status: 413 });
     const parsed: unknown = text ? JSON.parse(text) : {};
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return Response.json({ ok: false }, { status: 400 });
     opts = parsed;

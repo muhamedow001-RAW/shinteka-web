@@ -4,6 +4,7 @@ import { HEADERS, LIMITS, type WebhookAck } from "@/lib/tires-sync/contract";
 import { TsEventSchema } from "@/lib/tires-sync/schemas";
 import { verifySignature } from "@/lib/tires-sync/signature";
 import { applyWebhookEvent } from "@/lib/sync/webhook";
+import { readLimited } from "@/lib/body";
 import { journal, markSeen, setSeen } from "@/lib/sync/events";
 
 // Приём вебхуков Tires Sync → сайт (docs/integration-tires-sync.md, 3.3–3.4).
@@ -20,10 +21,8 @@ export async function POST(req: Request) {
   const secrets = (process.env.TS_WEBHOOK_SECRET ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   if (secrets.length === 0) return fail(503);
 
-  const len = Number(req.headers.get("content-length") ?? 0);
-  if (len > LIMITS.bodyMaxBytes) return fail(413);
-  const raw = await req.text();
-  if (Buffer.byteLength(raw) > LIMITS.bodyMaxBytes) return fail(413);
+  const raw = await readLimited(req, LIMITS.bodyMaxBytes);
+  if (raw === null) return fail(413);
 
   const sig = verifySignature(secrets, req.headers.get(HEADERS.signature), raw);
   if (!sig.ok) {

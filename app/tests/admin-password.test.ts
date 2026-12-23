@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +40,18 @@ describe("пароль из админки и сессии", () => {
     auth.setAdminPassword("ещё один пароль");
     expect(auth.verifyToken(old)).toBe(false);
     expect(auth.verifyToken(auth.makeToken()!)).toBe(true);
+  });
+
+  it("файл пароля испорчен — вход закрыт, старый пароль из окружения не возвращается", () => {
+    auth.setAdminPassword("новый пароль шинтеки");
+    const session = auth.makeToken()!;
+    for (const bad of ["", "{", "{}", "null"]) {
+      writeFileSync(path.join(dir, "data", "admin-auth.json"), bad);
+      expect(auth.checkPassword("env-password-123")).toBe(false);
+      expect(auth.checkPassword("")).toBe(false);
+      expect(auth.verifyToken(session)).toBe(false);
+      expect(auth.makeToken()).toBeNull();
+    }
   });
 
   it("требования к паролю", () => {

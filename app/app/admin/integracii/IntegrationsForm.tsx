@@ -45,6 +45,16 @@ export default function IntegrationsForm({ cfg: saved }: { cfg: Integrations }) 
       </section>
 
       <section className="panel stack">
+        <h2>Наши страницы на картах и в соцсетях</h2>
+        <div className={`field${e.profiles ? " err" : ""}`}>
+          <label htmlFor="i-profiles">Ссылки — каждая с новой строки</label>
+          <textarea id="i-profiles" name="profiles" rows={4} defaultValue={(cfg.profiles ?? []).join("\n")} placeholder={"https://yandex.ru/maps/org/…\nhttps://2gis.ru/spb/firm/…"} />
+          <span className="small muted">Появятся в подвале сайта и в разметке для поисковиков: так Яндекс, Google и нейросети понимают, что карточки и сайт — одна компания.</span>
+          {e.profiles && <span className="small err-text">{e.profiles}</span>}
+        </div>
+      </section>
+
+      <section className="panel stack">
         <h2>Телефония и колтрекинг</h2>
         <p className="small muted">Колтрекинг подменяет номер на сайте и показывает, с какой рекламы пришёл звонок; виджет — кнопка «Перезвоните мне». Номер на сайте останется ваш, пока сервис не настроен.</p>
         <div className="adm-form">

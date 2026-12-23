@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { freshStore } from "./helpers";
@@ -41,13 +41,13 @@ describe("бэкапы настроек перед сохранением", () =
     expect((await ctx.store.readBackup<{ mtPct: number }>("prices.json", latest.id))?.mtPct).toBe(20);
   });
 
-  it("чужие имена и пути не читаются; заказы не бэкапятся", async () => {
+  it("чужие имена и пути не читаются; заказы среди версий настроек не показываются", async () => {
     expect(await ctx.store.readBackup("prices.json", "../../.env")).toBeNull();
     expect(await ctx.store.restoreBackup("prices.json", "20990101T000000000Z")).toBe(false);
     expect(ctx.store.isBackupFile("orders.json")).toBe(false);
     await ctx.store.saveOrders([]);
     await ctx.store.saveOrders([]);
-    expect(existsSync(path.join(ctx.dataDir, "backups", "orders"))).toBe(false);
+    expect(ctx.store.isBackupFile("orders.json")).toBe(false);
   });
 });
 

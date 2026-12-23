@@ -43,7 +43,7 @@ const nextConfig: NextConfig = {
   // Роботам — title/description/canonical сразу в <head>, без потоковой отдачи метаданных.
   // По умолчанию Next стримит их Googlebot-у, и под нагрузкой они уезжали в <body> (аудит 05.12).
   // Список заменяет стандартный, поэтому здесь и превью соцсетей и мессенджеров.
-  htmlLimitedBots: /bot|crawl|spider|slurp|yandex|google|bing|mail\.ru|facebookexternalhit|vkshare|telegram|whatsapp|viber|skype|slack|discord|pinterest|embedly|preview|lighthouse|pagespeed/i,
+  htmlLimitedBots: /bot|crawl|spider|slurp|yandex|google|bing|mail\.ru|facebookexternalhit|vkshare|telegram|whatsapp|viber|skype|slack|discord|pinterest|embedly|preview|lighthouse|pagespeed|chatgpt|perplexity|claude|openai|gigachat|sber/i,
   trailingSlash: true, // все внутренние ссылки со слэшем: /shiny/zimnie/
   images: {
     // SVG из /public next/image отдаёт как есть (unoptimized автоматически для .svg); dangerouslyAllowSVG не включаем
@@ -59,6 +59,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // страница заказа: личная ссылка не уходит в Referer и в индекс
+      { source: "/zakaz/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       // админку во фрейм нельзя никому (второй CSP-заголовок сужает первый)
       { source: "/admin/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] },
     ];

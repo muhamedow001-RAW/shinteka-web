@@ -32,12 +32,21 @@ interface AdminAuth {
 }
 const authFile = () => path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "admin-auth.json");
 
+/** Файл есть, но прочитать нельзя: вход закрыт. Иначе порча файла вернула бы старый пароль из окружения. */
+const LOCKED: AdminAuth = { hash: "", ver: -1, changedAt: "" };
+
 export function readAdminAuth(): AdminAuth | null {
+  let raw: string;
   try {
-    const a = JSON.parse(fs.readFileSync(authFile(), "utf8")) as AdminAuth;
-    return typeof a.hash === "string" && Number.isInteger(a.ver) ? a : null;
+    raw = fs.readFileSync(authFile(), "utf8");
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "ENOENT" ? null : LOCKED;
+  }
+  try {
+    const a = JSON.parse(raw) as AdminAuth;
+    return typeof a.hash === "string" && Number.isInteger(a.ver) ? a : LOCKED;
   } catch {
-    return null;
+    return LOCKED;
   }
 }
 const authVer = () => readAdminAuth()?.ver ?? 0;
@@ -72,7 +81,7 @@ export function setAdminPassword(pw: string, now = new Date()): number {
 
 export function makeToken(now = Date.now()): string | null {
   const key = secret();
-  if (!key) return null;
+  if (!key || authVer() < 0) return null;
   const payload = `admin.${now + TTL_MS}.${authVer()}`;
   return `${payload}.${sign(payload, key)}`;
 }
@@ -89,11 +98,13 @@ export function verifyToken(token: string | undefined, now = Date.now()): boolea
   const [, expS, verS] = payload.split(".");
   const exp = Number(expS);
   // сессия выдана до последней смены пароля — недействительна
-  if (Number(verS ?? 0) !== authVer()) return false;
+  const ver = authVer();
+  if (ver < 0 || Number(verS ?? 0) !== ver) return false;
   return Number.isFinite(exp) && exp > now;
 }
 
 export function checkPassword(input: string): boolean {
+  if (input.length > 200) return false; // длиннее пароля не бывает — не тратим процессор на хеш
   const saved = readAdminAuth();
   if (saved) return checkHash(input, saved.hash);
   const pass = process.env.ADMIN_PASSWORD ?? (process.env.NODE_ENV !== "production" ? "dev-admin" : "");

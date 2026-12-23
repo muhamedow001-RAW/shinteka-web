@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEED_PRICES as P, colIndex, mountForWheel, setFull, tireKind, totalsMismatch, wheelAssemble, wheelFull } from "@/lib/prices";
+import { SEED_PRICES as P, bigCarExtra, colIndex, mountForWheel, setFull, tireKind, totalsMismatch, wheelAssemble, wheelFull } from "@/lib/prices";
 
 describe("прайс шиномонтажа", () => {
   it("диаметр → колонка прайса", () => {
@@ -9,6 +9,12 @@ describe("прайс шиномонтажа", () => {
     expect(tireKind({ profile: 55, runflat: false })).toBe("car");
     expect(tireKind({ profile: 40, runflat: false })).toBe("lp");
     expect(tireKind({ profile: 60, runflat: true })).toBe("lp");
+  });
+  it("большая машина — разница таблиц прайса: R15–R22 ровно 1000 ₽ за комплект, низкий профиль и C — 0", () => {
+    const t = (diameter: number, over = {}) => ({ profile: 60, runflat: false, diameter, ...over });
+    for (const d of [15, 16, 17, 18, 19, 20, 21, 22]) expect(bigCarExtra(P, "replace", t(d)) * 4).toBe(1000);
+    expect(bigCarExtra(P, "replace", t(18, { profile: 40 }))).toBe(0);
+    expect(bigCarExtra(P, "replace", t(16, { lightTruck: true }))).toBe(0);
   });
   it("полный шиномонтаж = «итого за колесо» из прайса владельца", () => {
     expect(wheelFull(P, "car", 16)).toBe(900);

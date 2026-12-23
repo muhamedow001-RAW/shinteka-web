@@ -12,6 +12,8 @@ export function notifyConfigured(): boolean {
 
 const NOTICE = {
   order: ["Новый заказ", "/admin/zakazy/"],
+  orderFailed: ["Tires Sync НЕ ПРИНЯЛ заказ", "/admin/zakazy/"],
+  cancelFailed: ["Tires Sync НЕ ОТМЕНИЛ заказ", "/admin/zakazy/"],
   lead: ["Новая заявка партнёра", "/admin/partnery/"],
   callback: ["Заявка на звонок", "/admin/zvonki/"],
 } as const;

@@ -12,9 +12,10 @@ import { CALLBACK_STATUS, isCallbackStatus } from "@/lib/callbacks";
 import { ORDER_STATUS_LABEL, isOrderStatus } from "@/lib/admin-stats";
 import { getCallbacks, isBackupFile, restoreBackup, saveCallbacks } from "@/lib/store";
 import { clean, rateLimit } from "@/lib/security";
+import { cancelFromAdmin, catalogSource, flushOutbox, getTsOrderState } from "@/lib/sync";
 import type { Booking, Order, Point } from "@/lib/types";
 
-export type AdminState = { ok: boolean; message: string; errors?: Record<string, string> };
+export type AdminState = { ok: boolean; message: string; errors?: Record<string, string>; /** принято, но подтвердится позже (отмена в Tires Sync) */ pending?: boolean };
 
 export async function login(_: AdminState, fd: FormData): Promise<AdminState> {
   if (!(await rateLimit("admin-login", 5, 15 * 60_000))) return { ok: false, message: "Слишком много попыток. Подождите 15 минут." };
@@ -124,7 +125,17 @@ export async function setCallbackStatus(id: string, status: string): Promise<Adm
 export async function setOrderStatus(id: string, status: Order["status"]): Promise<AdminState> {
   await requireAdmin();
   if (!isOrderStatus(status)) return { ok: false, message: "Неизвестный статус" };
-  let found = false;
+  let found = (await getOrders()).some((o) => o.id === id);
+  if (!found) return { ok: false, message: "Заказ не найден — обновите страницу" };
+  // заказ уже в Tires Sync: главный статус там. Меняя его только здесь, мы бы обманули и клиента, и себя
+  if (catalogSource() === "ts") {
+    if (status === "cancelled") {
+      if ((await cancelFromAdmin(id)) === "ts") {
+        after(() => flushOutbox());
+        return { ok: false, pending: true, message: `Отмена заказа ${id} отправлена в Tires Sync. Статус изменится, когда там подтвердят` };
+      }
+    } else if ((await getTsOrderState(id))?.tsId) return { ok: false, message: "Этот заказ ведётся в Tires Sync — поменяйте статус там, на сайт он придёт сам" };
+  }
   await transaction(async () => {
     const list = await getOrders();
     found = list.some((o) => o.id === id);

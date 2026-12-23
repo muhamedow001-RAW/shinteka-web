@@ -76,6 +76,8 @@ export interface Order {
   withMounting: boolean;
   /** какая услуга монтажа выбрана в корзине; нет — старый заказ = замена шин */
   mountingService?: "replace" | "assemble";
+  /** покупатель отметил «большая машина» — монтаж по второй таблице прайса */
+  bigCar?: boolean;
   mountingPrice: number;
   /** доставка вместо самовывоза: зона, цена (с сервера), адрес */
   delivery?: { zoneId: string; zoneName: string; price: number; address: string };
@@ -88,6 +90,8 @@ export interface Order {
   status: "new" | "sent_to_ts" | "confirmed" | "at_point" | "issued" | "cancelled";
   /** секрет ссылки на страницу заказа /zakaz/<id>/<token>/ (без регистрации) */
   token?: string;
+  /** ключ отправки из корзины: повтор той же отправки не создаёт второй заказ */
+  reqId?: string;
   /** история статусов для покупателя: что и когда (lib/order-status.ts) */
   history?: { s: import("./order-status").CustomerStatus; at: string }[];
   /** подписки на уведомления: id чата Telegram / пользователя Макс (удаляются после выдачи или отмены) */

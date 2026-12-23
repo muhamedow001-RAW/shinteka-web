@@ -2,9 +2,9 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { catalog } from "@/lib/catalog";
-import { mountForWheel, tireKind } from "@/lib/prices";
+import { bigCarExtra, mountForWheel, tireKind } from "@/lib/prices";
 import { SLOT_TIMES, bookingDays, busySlots, getBookings, getDelivery, getOrders, getPoints, getPrices, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
-import { clean, normPhone, rateLimit } from "@/lib/security";
+import { clean, hitLimit, normPhone, rateLimit } from "@/lib/security";
 import { bookingOnline } from "@/lib/site";
 import type { Order } from "@/lib/types";
 import { catalogSource, enqueueOrder, flushOutbox } from "@/lib/sync";
@@ -13,7 +13,7 @@ import { followLinks, newOrderToken, notifyCreated, orderPath } from "@/lib/orde
 import { smsConfigured } from "@/lib/sms";
 import { SITE } from "@/lib/site";
 
-export type FormState = { ok: boolean; message: string; id?: string; errors?: Record<string, string>; url?: string; follow?: { tg: string; max: string } };
+export type FormState = { ok: boolean; message: string; id?: string; errors?: Record<string, string>; url?: string; follow?: { tg: string; max: string }; /** цена изменилась: новая сумма, на которую нужно согласие */ newTotal?: number };
 
 
 const BookingSchema = z.object({
@@ -64,10 +64,13 @@ const OrderSchema = z.object({
   pointId: z.string().max(40),
   withMounting: z.boolean(),
   mountingService: z.enum(["replace", "assemble"]).optional(),
+  bigCar: z.boolean().optional(),
   delivery: z.object({ zoneId: z.string().max(20), address: z.string().max(200) }).optional(),
   name: z.string().min(2, "Укажите имя").max(60),
   phone: z.string().max(30),
   comment: z.string().max(500).optional(),
+  reqId: z.string().uuid().optional(),
+  expectedTotal: z.number().optional(),
   consent: z.literal(true, { message: "Нужно согласие на обработку данных" }),
 });
 
@@ -80,6 +83,12 @@ export async function createOrder(input: unknown): Promise<FormState> {
   if (!phone) errors.phone = "Проверьте номер — нужен российский телефон";
   if (!p.success || !phone) return { ok: false, message: "Проверьте поля формы", errors };
   const o = p.data;
+  const done = (x: Order): FormState => ({ ok: true, id: x.id, message: `Заказ ${x.id} принят. Сумма ${x.total.toLocaleString("ru-RU")} ₽.`, url: orderPath(x), follow: followLinks(x) });
+  // связь оборвалась и покупатель нажал ещё раз — отдаём уже созданный заказ
+  if (o.reqId) {
+    const same = (await getOrders()).find((x) => x.reqId === o.reqId);
+    if (same) return done(same);
+  }
   const point = (await getPoints()).find((x) => x.id === o.pointId && x.active);
   if (!point) return { ok: false, message: "Выберите точку получения", errors: { pointId: "Выберите точку" } };
   // цену и наличие берём только с сервера — цене из браузера не доверяем
@@ -87,6 +96,7 @@ export async function createOrder(input: unknown): Promise<FormState> {
   const prices = await getPrices();
   const service = o.mountingService ?? "replace";
   let mountingPrice = 0;
+  let bigCar = false; // доплата реально применена (для шин C и низкого профиля её нет)
   // одна шина несколькими строками — складываем, иначе проверку остатка можно обойти
   const merged = new Map<string, number>();
   for (const l of o.lines) merged.set(l.tireId, (merged.get(l.tireId) ?? 0) + l.qty);
@@ -97,7 +107,11 @@ export async function createOrder(input: unknown): Promise<FormState> {
     const avail = t.stock.reduce((a, s) => a + s.qty, 0);
     if (l.qty > avail) return { ok: false, message: `${t.brand} ${t.model}: доступно только ${avail} шт` };
     lines.push({ tireId: t.id, qty: l.qty, price: t.price });
-    if (o.withMounting) mountingPrice += l.qty * mountForWheel(prices, service, tireKind(t), t.diameter, t.lightTruck);
+    if (o.withMounting) {
+      const extra = o.bigCar ? bigCarExtra(prices, service, t) : 0;
+      if (extra > 0) bigCar = true;
+      mountingPrice += l.qty * (mountForWheel(prices, service, tireKind(t), t.diameter, t.lightTruck) + extra);
+    }
   }
   let delivery: Order["delivery"];
   if (o.delivery) {
@@ -109,28 +123,43 @@ export async function createOrder(input: unknown): Promise<FormState> {
     delivery = { zoneId: zone.id, zoneName: zone.name, price: zone.price, address };
   }
   const total = lines.reduce((a, l) => a + l.qty * l.price, 0) + mountingPrice + (delivery?.price ?? 0);
+  // цена изменилась, пока корзина была открыта: сначала показываем новую сумму, заказ — только после согласия
+  if (o.expectedTotal !== undefined && o.expectedTotal !== total)
+    return { ok: false, message: `Пока корзина была открыта, цена изменилась. Теперь итог ${total.toLocaleString("ru-RU")} ₽. Если подходит — нажмите кнопку ещё раз.`, newTotal: total };
   const order: Order = {
-    id: newId("W"), lines, pointId: point.id, withMounting: o.withMounting, ...(o.withMounting ? { mountingService: service } : {}), mountingPrice, ...(delivery ? { delivery } : {}), total,
+    id: newId("W"), lines, pointId: point.id, withMounting: o.withMounting, ...(o.withMounting ? { mountingService: service } : {}), ...(bigCar ? { bigCar } : {}), mountingPrice, ...(delivery ? { delivery } : {}), total,
     name: clean(o.name, 60), phone, comment: o.comment ? clean(o.comment, 500) : undefined,
     createdAt: new Date().toISOString(), status: "new",
-    token: newOrderToken(), history: [{ s: "accepted", at: new Date().toISOString() }],
+    token: newOrderToken(), ...(o.reqId ? { reqId: o.reqId } : {}), history: [{ s: "accepted", at: new Date().toISOString() }],
   };
-  await transaction(async () => {
+  // не больше трёх заказов на номер за час: на чужой телефон не отправить поток SMS, сменой адреса не обойти
+  if (!hitLimit(`order-phone:${phone}`, 3, 3600_000)) return { ok: false, message: "На этот номер уже оформлено несколько заказов. Позвоните нам — поможем." };
+  const same = await transaction(async () => {
     const all = await getOrders();
+    const dup = o.reqId ? all.find((x) => x.reqId === o.reqId) : undefined;
+    if (dup) return dup;
     all.push(order);
     await saveOrders(all);
+    return null;
   });
+  if (same) return done(same);
   // Передача в Tires Sync (docs/integration-site-side.md): очередь с повторами, отправка после ответа клиенту.
   // Пока владелец не решил иначе, заказы уходят с меткой test (TS_ORDERS_LIVE не задан) — поставщику не передаются.
   if (catalogSource() === "ts") {
-    await enqueueOrder(order);
-    after(() => flushOutbox());
+    // заказ уже сохранён: сбой очереди не должен показать покупателю ошибку (он оформил бы второй раз)
+    try {
+      await enqueueOrder(order);
+      after(() => flushOutbox());
+    } catch (e) {
+      console.error("order: не поставлен в очередь Tires Sync", order.id, e instanceof Error ? e.message : "");
+      if (notifyConfigured()) after(() => notify(buildNotice("orderFailed", order.id, "не поставлен в очередь, оформите вручную", SITE.url)));
+    }
   }
   // уведомление владельцу — после ответа клиенту, без имени и телефона
   if (notifyConfigured()) after(() => notify(buildNotice("order", order.id, `${total.toLocaleString("ru-RU")} ₽ · ${delivery ? `доставка, ${delivery.zoneName}` : point.name}${o.withMounting ? " · с монтажом" : ""}`, SITE.url)));
   // покупателю — SMS «принят» со ссылкой на заказ (если SMS подключены)
   if (smsConfigured()) after(() => notifyCreated(order.id));
-  return { ok: true, id: order.id, message: `Заказ ${order.id} принят. Сумма ${total.toLocaleString("ru-RU")} ₽.`, url: orderPath(order), follow: followLinks(order) };
+  return done(order);
 }
 
 export async function getBusy(pointId: string, date: string): Promise<string[]> {

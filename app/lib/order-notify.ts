@@ -4,7 +4,7 @@ import type { Order } from "./types";
 import { getOrders, getPoints, saveOrders, transaction } from "./store";
 import { getTsOrderState } from "./sync/orders";
 import { SITE } from "./site";
-import { SMS_ON, customerStatus, isFinal, startPayload, statusMessage, type CustomerStatus } from "./order-status";
+import { SMS_ON, customerStatus, isFinal, siteStatus, startPayload, statusMessage, type CustomerStatus } from "./order-status";
 import { sendSms, smsConfigured } from "./sms";
 import { tgMessage, tgSend } from "./bot-telegram";
 import { maxSend } from "./bot-max";
@@ -69,6 +69,15 @@ export async function refreshCustomerStatus(orderId: string): Promise<void> {
   const o = (await getOrders()).find((x) => x.id === orderId);
   if (!o) return;
   const s = await currentStatus(o);
+  // заказ ведётся в Tires Sync — статус оттуда ставим и в админке сайта, иначе он вечно висит «новым»
+  const site = (await getTsOrderState(o.id).catch(() => undefined))?.tsId ? siteStatus(s) : undefined;
+  if (site && site !== o.status) {
+    await transaction(async () => {
+      const all = await getOrders();
+      const x = all.find((y) => y.id === orderId);
+      if (x) { x.status = site; await saveOrders(all); }
+    });
+  }
   if (o.history?.at(-1)?.s === s) return;
   const at = new Date().toISOString();
   let changed: Order | undefined;

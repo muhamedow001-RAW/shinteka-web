@@ -51,6 +51,10 @@ const FROM_TS: Record<SiteOrderStatus, CustomerStatus> = {
   cancelled: "cancelled",
 };
 
+/** Статус из Tires Sync → статус в админке сайта; «принят» не трогаем */
+const TO_SITE: Partial<Record<CustomerStatus, Order["status"]>> = { processing: "confirmed", shipped: "confirmed", ready: "at_point", done: "issued", cancelled: "cancelled" };
+export const siteStatus = (s: CustomerStatus): Order["status"] | undefined => TO_SITE[s];
+
 /** Текущий статус: если заказ уже в Tires Sync — по нему, иначе по админке сайта */
 export function customerStatus(site: Order["status"], ts?: SiteOrderStatus): CustomerStatus {
   return ts ? FROM_TS[ts] : FROM_SITE[site];

@@ -19,6 +19,22 @@ export interface Integrations {
   /** колтрекинг / обратный звонок: сервис и ссылка на его скрипт */
   callProvider: CallProviderId | "";
   callScriptUrl: string;
+  /** свои карточки и сообщества (Яндекс Карты, 2ГИС, VK…): ссылки в подвале и sameAs в разметке */
+  profiles: string[];
+}
+
+/** Площадки, ссылки на которые можно показать на сайте (чужой адрес в подвал не вставить) */
+export const PROFILE_HOSTS: Record<string, string> = {
+  "yandex.ru": "Яндекс Карты", "2gis.ru": "2ГИС", "go.2gis.com": "2ГИС", "vk.com": "ВКонтакте", "vk.ru": "ВКонтакте", "t.me": "Telegram", "max.ru": "Макс", "dzen.ru": "Дзен",
+  "rutube.ru": "Rutube", "avito.ru": "Авито", "zoon.ru": "Zoon", "yell.ru": "Yell", "flamp.ru": "Flamp", "maps.app.goo.gl": "Google Карты",
+};
+/** Название площадки по ссылке; не из списка, не https — null */
+export function profileName(url: string): string | null {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
+  const host = Object.keys(PROFILE_HOSTS).find((h) => u.hostname === h || u.hostname.endsWith("." + h));
+  return host ? PROFILE_HOSTS[host] : null;
 }
 
 export type CallProviderId = "calltouch" | "uis" | "callibri" | "mango" | "roistat" | "envybox";
@@ -34,7 +50,7 @@ export const CALL_PROVIDERS: Record<CallProviderId, { name: string; hosts: strin
 };
 
 export const EMPTY_INTEGRATIONS: Integrations = {
-  metrikaId: "", webvisor: true, ga4Id: "", vkPixelId: "", yandexVerification: "", googleVerification: "", callProvider: "", callScriptUrl: "",
+  metrikaId: "", webvisor: true, ga4Id: "", vkPixelId: "", yandexVerification: "", googleVerification: "", callProvider: "", callScriptUrl: "", profiles: [],
 };
 
 /** Домены всех сервисов — для CSP (script/connect/img/frame) */
@@ -71,6 +87,7 @@ export function normalizeIntegrations(input: Record<string, unknown>): { data: I
     googleVerification: s(input.googleVerification, 64),
     callProvider: (s(input.callProvider, 20) in CALL_PROVIDERS ? s(input.callProvider, 20) : "") as Integrations["callProvider"],
     callScriptUrl: s(input.callScriptUrl, 300),
+    profiles: [...new Set(s(Array.isArray(input.profiles) ? input.profiles.join("\n") : input.profiles, 4000).split(/\s+/).filter(Boolean))].slice(0, 20),
   };
   if (d.metrikaId && !/^\d{5,12}$/.test(d.metrikaId)) e.metrikaId = "Номер счётчика — только цифры (5–12)";
   if (d.ga4Id && !/^G-[A-Z0-9]{4,15}$/.test(d.ga4Id)) e.ga4Id = "Формат G-XXXXXXX";
@@ -79,5 +96,7 @@ export function normalizeIntegrations(input: Record<string, unknown>): { data: I
   if (d.googleVerification && !/^[\w-]{8,64}$/.test(d.googleVerification)) e.googleVerification = "Только код из content=\"…\", без тега";
   if (d.callScriptUrl && !d.callProvider) e.callProvider = "Выберите сервис";
   if (d.callProvider && d.callScriptUrl && !callScriptOk(d.callProvider, d.callScriptUrl)) e.callScriptUrl = `Нужна ссылка https с домена ${CALL_PROVIDERS[d.callProvider].hosts.join(" / ")}`;
+  const bad = d.profiles.filter((x) => !profileName(x));
+  if (bad.length) e.profiles = `Не подходит: ${bad[0].slice(0, 60)}. Нужна ссылка https:// на карточку: ${[...new Set(Object.values(PROFILE_HOSTS))].join(", ")}`;
   return { data: d, errors: e };
 }

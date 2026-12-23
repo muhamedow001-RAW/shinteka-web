@@ -2,6 +2,8 @@ import "server-only";
 import { promises as fs } from "fs";
 import { randomBytes } from "crypto";
 import path from "path";
+import { writeDurable } from "./durable";
+import { shared } from "./shared";
 import type { Booking, Order, Point } from "./types";
 import { SEED_PRICES, type Prices } from "./prices";
 import { SEED_DELIVERY, type Delivery } from "./delivery";
@@ -121,6 +123,19 @@ async function backupBeforeWrite(name: string, next: string) {
   for (const old of all.slice(0, Math.max(0, all.length - BACKUP_KEEP))) await fs.unlink(path.join(dir, old)).catch(() => {});
 }
 
+/** Заказы: раз в сутки копия файла в data/backups/orders/ГГГГ-ММ-ДД.json, храним 14 — если файл испортится, потеря не больше дня */
+async function dailyOrdersCopy() {
+  const dir = path.join(DIR, "backups", "orders");
+  const copy = path.join(dir, `${new Date().toISOString().slice(0, 10)}.json`);
+  try {
+    const cur = await fs.readFile(path.join(DIR, "orders.json"), "utf8");
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(copy, cur, { encoding: "utf8", flag: "wx" }); // копия за сегодня уже есть — EEXIST
+    const all = (await fs.readdir(dir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+    for (const old of all.slice(0, Math.max(0, all.length - 14))) await fs.unlink(path.join(dir, old)).catch(() => {});
+  } catch {} // копия не должна мешать приёму заказа
+}
+
 /** Версии файла, новые сверху */
 export async function listBackups(name: BackupFile): Promise<{ id: string; at: string }[]> {
   try {
@@ -148,20 +163,22 @@ export async function restoreBackup(name: BackupFile, id: string): Promise<boole
   return true;
 }
 
-let chain: Promise<unknown> = Promise.resolve();
+const queue = shared("store.queue", () => ({ chain: Promise.resolve() as Promise<unknown>, tx: Promise.resolve() as Promise<unknown> }));
 async function write<T>(name: string, data: T) {
   // последовательная запись, чтобы два запроса не затёрли друг друга
-  chain = chain.catch(() => {}).then(async () => {
+  const run = queue.chain.catch(() => {}).then(async () => {
     await fs.mkdir(DIR, { recursive: true });
     const file = path.join(DIR, name);
     const json = JSON.stringify(data, null, 2);
     await backupBeforeWrite(name, json);
+    if (name === "orders.json") await dailyOrdersCopy();
     // имя tmp уникально: при сборке несколько процессов одновременно сидят один и тот же файл
     const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
-    await fs.writeFile(tmp, json, "utf8");
+    await writeDurable(tmp, json);
     await fs.rename(tmp, file);
   });
-  await chain;
+  queue.chain = run;
+  await run;
 }
 
 export const getPoints = () => read<Point[]>("points.json", SEED_POINTS);
@@ -203,10 +220,9 @@ export const newId = (prefix: string) => prefix + Array.from(randomBytes(10), (b
 
 /** Транзакция «прочитал → проверил → записал»: все такие операции идут строго по очереди (в одном процессе).
  *  На запуске с базой — заменить на транзакцию БД. */
-let tx: Promise<unknown> = Promise.resolve();
 export function transaction<T>(fn: () => Promise<T>): Promise<T> {
-  const run = tx.then(fn, fn);
-  tx = run.catch(() => {});
+  const run = queue.tx.then(fn, fn);
+  queue.tx = run.catch(() => {});
   return run;
 }
 

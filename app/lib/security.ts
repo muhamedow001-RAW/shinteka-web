@@ -1,8 +1,9 @@
 import "server-only";
 import { headers } from "next/headers";
+import { shared } from "./shared";
 
 /** Простой лимит запросов в памяти процесса (на один сервер). За прокси — берём X-Forwarded-For от доверенного nginx. */
-const hits = new Map<string, number[]>();
+const hits = shared("hits", () => new Map<string, number[]>());
 
 export async function clientIp(): Promise<string> {
   const h = await headers();
@@ -12,8 +13,13 @@ export async function clientIp(): Promise<string> {
   return (h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",").pop() ?? "unknown").trim();
 }
 
-export async function rateLimit(bucket: string, limit: number, windowMs: number): Promise<boolean> {
-  const key = `${bucket}:${await clientIp()}`;
+export const rateLimit = async (bucket: string, limit: number, windowMs: number): Promise<boolean> => hitLimit(`${bucket}:${await clientIp()}`, limit, windowMs);
+
+/**
+ * Лимит не по адресу, а по своему ключу — например, по номеру телефона: сменой IP не обойти,
+ * и на чужой номер нельзя заказать поток платных SMS.
+ */
+export function hitLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
   const arr = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (arr.length >= limit) {

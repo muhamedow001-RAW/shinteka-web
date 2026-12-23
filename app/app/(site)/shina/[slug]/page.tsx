@@ -3,7 +3,7 @@ import { fitDesc, fitTitle, og } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import CallbackButton from "@/components/CallbackButton";
-import { setFull, tireKind } from "@/lib/prices";
+import { bigCarExtra, setFull, tireKind } from "@/lib/prices";
 import { notFound, redirect } from "next/navigation";
 import TireImage from "@/components/TireImage";
 import TireCard, { SeasonBadge, StockBadge } from "@/components/TireCard";
@@ -13,7 +13,8 @@ import { catalog, SEASON_NAME, filterPath, getTire, pointQty, rub, sizeFull, siz
 import { lineName, modelPath } from "@/lib/models";
 import { modelPathOfCard } from "@/lib/models-seen";
 import { FRESH_TEXT, SUPPLIER_DAYS, stockWords } from "@/lib/stock";
-import { getPoints, getPrices } from "@/lib/store";
+import { ORG_ID, RETURN_POLICY, shippingLd } from "@/lib/ld";
+import { getDelivery, getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { loadKg, loadText, speedKmh, speedText } from "@/lib/indexes";
 
@@ -47,9 +48,10 @@ export default async function TirePage({ params }: Props) {
     if (model) redirect(model);
     notFound();
   }
-  const [points, prices] = await Promise.all([getPoints(), getPrices()]);
+  const [points, prices, { zones }] = await Promise.all([getPoints(), getPrices(), getDelivery()]);
   const name = `${t.brand} ${t.model}`;
   const mount = setFull(prices, tireKind(t), t.diameter, t.lightTruck);
+  const bigCar = bigCarExtra(prices, "replace", t) * 4;
   const set = t.price * 4;
   const others = catalog().filter((x) => x.id !== t.id && x.width === t.width && x.profile === t.profile && x.diameter === t.diameter && x.season === t.season).slice(0, 4);
   const sizes = catalog().filter((x) => x.brand === t.brand && x.model === t.model && x.id !== t.id);
@@ -80,6 +82,7 @@ export default async function TirePage({ params }: Props) {
             <div className="pdp-total num">
               Шины {rub(set)} <span className="muted">+</span> монтаж R{t.diameter}{t.lightTruck ? "C" : ""} {rub(mount)} <span className="muted">=</span> <b>{rub(set + mount)}</b>
             </div>
+            {bigCar > 0 ? <p className="small muted mount-extra">Кроссовер, внедорожник или минивэн — монтаж +{rub(bigCar)}</p> : tireKind(t) === "lp" && <p className="small muted mount-extra">Доплата за низкий профиль и RunFlat уже в цене монтажа</p>}
             <AddToCart tireId={t.id} max={totalQty(t)} />
           </div>
           <ol className="next-steps" aria-label="Как получить">
@@ -160,6 +163,9 @@ export default async function TirePage({ params }: Props) {
           price: t.price,
           availability: totalQty(t) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
           itemCondition: "https://schema.org/NewCondition",
+          seller: { "@id": ORG_ID },
+          hasMerchantReturnPolicy: RETURN_POLICY,
+          ...(zones.length ? { shippingDetails: shippingLd(zones) } : {}),
         },
         additionalProperty: [
           { "@type": "PropertyValue", name: "Размер", value: sizeSlug(t.width, t.profile, t.diameter) },

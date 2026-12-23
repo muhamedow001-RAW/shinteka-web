@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
+import { isPrivatePath } from "@/lib/private-path";
 import { CONSENT_KEY } from "@/lib/legal";
 
 type Choice = "all" | "necessary" | null;
@@ -40,6 +42,9 @@ function useChoice(): [Choice, boolean] {
 /** Счётчики и колтрекинг — только после «Принять» (152-ФЗ: согласие до сбора данных) */
 export function ConsentGate({ children }: { children: React.ReactNode }) {
   const [c] = useChoice();
+  const path = usePathname();
+  // страница заказа открывается по личной ссылке — счётчикам её адрес не отдаём
+  if (isPrivatePath(path)) return null;
   return c === "all" ? <>{children}</> : null;
 }
 

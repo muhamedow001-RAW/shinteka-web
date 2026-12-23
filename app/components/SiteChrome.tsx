@@ -5,18 +5,26 @@ import CallbackRoot from "@/components/CallbackRoot";
 import TabBar from "@/components/TabBar";
 import { CartProvider } from "@/components/cart";
 import Analytics from "@/components/Analytics";
+import JsonLd from "@/components/JsonLd";
+import { profileName } from "@/lib/integrations";
+import { ORG_ID, RETURN_POLICY } from "@/lib/ld";
 import { SITE } from "@/lib/site";
 import { getIntegrations, getSections } from "@/lib/store";
 import { tilesFor } from "@/lib/sections";
 
-const orgLd = {
+const orgLd = (profiles: string[]) => ({
   "@context": "https://schema.org",
-  "@type": "Organization",
+  "@type": ["Organization", "OnlineStore"],
+  "@id": ORG_ID,
   name: SITE.name,
   url: SITE.url,
   logo: `${SITE.url}/brand/logo-512.png`,
   telephone: SITE.phone,
-};
+  description: "Интернет-магазин шин со своими точками шиномонтажа в Санкт-Петербурге и Ленинградской области",
+  areaServed: [{ "@type": "City", name: "Санкт-Петербург" }, { "@type": "AdministrativeArea", name: "Ленинградская область" }],
+  hasMerchantReturnPolicy: RETURN_POLICY,
+  ...(profiles.length ? { sameAs: profiles } : {}),
+});
 
 /** Оболочка витрины: шапка, ряд разделов, подвал, корзина, «Перезвоните мне», счётчики. В админке её нет. */
 export default async function SiteChrome({ children }: { children: React.ReactNode }) {
@@ -35,7 +43,7 @@ export default async function SiteChrome({ children }: { children: React.ReactNo
       </CartProvider>
       <CallbackRoot />
       <Analytics cfg={integrations} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
+      <JsonLd data={orgLd((integrations.profiles ?? []).filter((u) => profileName(u)))} />
     </>
   );
 }

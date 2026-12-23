@@ -1,3 +1,4 @@
+import { shared } from "@/lib/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { catalog, totalQty } from "@/lib/catalog";
 import { SEED_PRICES, mountForWheel, tireKind } from "@/lib/prices";
@@ -20,6 +21,7 @@ let actions: typeof import("@/app/actions");
 let ipN = 0;
 
 beforeEach(async () => {
+  shared("hits", () => new Map<string, number[]>()).clear(); // счётчики лимитов общие на процесс
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   hdrs.ip = `10.0.0.${++ipN}`; // свой IP на тест — лимит не мешает другим тестам
@@ -199,6 +201,52 @@ describe("createOrder", () => {
     // без монтажа услуга не сохраняется
     expect((await actions.createOrder(okOrder({ withMounting: false, mountingService: "assemble" }))).ok).toBe(true);
     expect((await ctx.store.getOrders())[1].mountingService).toBeUndefined();
+  });
+
+  it("повтор той же отправки не создаёт второй заказ, даже одновременно", async () => {
+    const reqId = "3f0c1d52-6a57-4c1e-9d53-0a3f0c1d526a";
+    const [a, b] = await Promise.all([actions.createOrder(okOrder({ reqId })), actions.createOrder(okOrder({ reqId }))]);
+    const c = await actions.createOrder(okOrder({ reqId }));
+    expect([a.ok, b.ok, c.ok]).toEqual([true, true, true]);
+    expect(new Set([a.url, b.url, c.url]).size).toBe(1);
+    expect(await ctx.store.getOrders()).toHaveLength(1);
+  });
+
+  it("цена изменилась, пока корзина открыта: заказ не создаётся без согласия на новую сумму", async () => {
+    const r = await actions.createOrder(okOrder({ expectedTotal: 1 }));
+    expect(r.ok).toBe(false);
+    expect(r.newTotal).toBeGreaterThan(1);
+    expect(await ctx.store.getOrders()).toHaveLength(0);
+    expect((await actions.createOrder(okOrder({ expectedTotal: r.newTotal }))).ok).toBe(true);
+  });
+
+  it("на один номер — не больше трёх заказов в час, даже с разных адресов", async () => {
+    const res = [];
+    for (let i = 0; i < 5; i++) {
+      hdrs.ip = `10.9.8.${i}`;
+      res.push((await actions.createOrder(okOrder({ phone: "+7 921 777-66-55" }))).ok);
+    }
+    expect(res).toEqual([true, true, true, false, false]);
+  });
+
+  it("большая машина: доплата по прайсу с сервера; для низкого профиля и шин C её нет", async () => {
+    const car = catalog().find((t) => totalQty(t) >= 4 && tireKind(t) === "car" && !t.lightTruck && t.diameter >= 15 && t.diameter <= 20)!;
+    const lp = catalog().find((t) => totalQty(t) >= 4 && tireKind(t) === "lp");
+    expect((await actions.createOrder(okOrder({ lines: [{ tireId: car.id, qty: 4 }], bigCar: true }))).ok).toBe(true);
+    const [o] = await ctx.store.getOrders();
+    expect(o.bigCar).toBe(true);
+    expect(o.mountingPrice).toBe(full(car) * 4 + 1000);
+    expect(o.total).toBe(car.price * 4 + o.mountingPrice);
+    if (lp) {
+      expect((await actions.createOrder(okOrder({ lines: [{ tireId: lp.id, qty: 4 }], bigCar: true }))).ok).toBe(true);
+      const o2 = (await ctx.store.getOrders())[1];
+      expect(o2.mountingPrice).toBe(full(lp) * 4);
+      expect(o2.bigCar).toBeUndefined();
+    }
+    // без монтажа отметка ничего не стоит
+    expect((await actions.createOrder(okOrder({ lines: [{ tireId: car.id, qty: 4 }], withMounting: false, bigCar: true }))).ok).toBe(true);
+    const last = (await ctx.store.getOrders()).at(-1)!;
+    expect([last.mountingPrice, last.bigCar]).toEqual([0, undefined]);
   });
 
   it("пустой ввод и мусор", async () => {

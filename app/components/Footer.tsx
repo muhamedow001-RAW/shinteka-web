@@ -1,11 +1,13 @@
 import Logo from "./Logo";
 import Link from "next/link";
 import CallbackButton from "./CallbackButton";
-import { getActivePoints } from "@/lib/store";
+import { profileName } from "@/lib/integrations";
+import { getActivePoints, getIntegrations } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
 export default async function Footer() {
-  const points = await getActivePoints();
+  const [points, integrations] = await Promise.all([getActivePoints(), getIntegrations()]);
+  const profiles = (integrations.profiles ?? []).map((url) => ({ url, name: profileName(url) })).filter((p) => p.name);
   return (
     <footer className="ftr">
       <div className="wrap ftr-grid">
@@ -27,6 +29,7 @@ export default async function Footer() {
           <p className="ftr-h">Шиномонтаж</p>
           <ul>
             <li><Link href="/shinomontazh/ceny/">Цены</Link></li>
+            <li><Link href="/shinomontazh/remont-diskov/">Ремонт дисков</Link></li>
             {points.map((p) => <li key={p.id}><Link href={`/shinomontazh/${p.slug}/`}>{p.name}</Link></li>)}
             <li><Link href="/tochki/">Точки на карте</Link></li>
           </ul>
@@ -55,6 +58,7 @@ export default async function Footer() {
           <ul className="ftr-addr">
             {points.map((p) => <li key={p.id}><b>{p.name}</b><span className="ftr-dim">{p.address}{p.hours ? ` · ${p.hours}` : ""}</span></li>)}
           </ul>
+          {profiles.length > 0 && <ul className="ftr-prof" aria-label="Мы на картах и в соцсетях">{profiles.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noopener me">{p.name}</a></li>)}</ul>}
         </div>
       </div>
       <div className="wrap ftr-bottom ftr-dim">

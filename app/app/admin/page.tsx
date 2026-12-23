@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { getCallbacks, getLeads, getOrders, getPoints } from "@/lib/store";
+import { getCallbacks, getLeads, getOrders, getPoints, getSections } from "@/lib/store";
 import { ORDER_STATUS_LABEL, attention, lastNotice, revenue, rubShort } from "@/lib/admin-stats";
 import { mskTime } from "@/lib/order-status";
 import { notifyConfigured } from "@/lib/notify";
@@ -9,6 +9,7 @@ import { catalog } from "@/lib/catalog";
 import { listArticles } from "@/lib/content";
 import { catalogSource, getOutbox, getJournal, readCatalogFile } from "@/lib/sync";
 import { Icon, type IconName } from "./_shell/icons";
+import QuickTiles from "./_shell/QuickTiles";
 
 export const dynamic = "force-dynamic";
 
@@ -44,13 +45,14 @@ function Health({ ok, title, text }: { ok: boolean | null; title: string; text: 
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [orders, calls, leads, points, articles] = await Promise.all([getOrders(), getCallbacks(), getLeads(), getPoints(), listArticles()]);
+  const [orders, calls, leads, points, articles, sections] = await Promise.all([getOrders(), getCallbacks(), getLeads(), getPoints(), listArticles(), getSections()]);
   // серверная страница, строится на каждый запрос (force-dynamic) — текущее время здесь и нужно
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const week = revenue(orders, 7, now);
   const month = revenue(orders, 30, now);
-  const todo = attention(orders, calls, leads, now, articles.filter((a) => a.status === "draft").length);
+  const drafts = articles.filter((a) => a.status === "draft").length;
+  const todo = attention(orders, calls, leads, now, drafts);
   const newOrders = orders.filter((o) => o.status === "new").length;
   const newCalls = calls.filter((c) => c.status === "new").length;
   const newLeads = leads.filter((l) => l.status === "new").length;
@@ -73,6 +75,8 @@ export default async function AdminHome() {
   return (
     <>
       <h1>Сводка</h1>
+
+      <QuickTiles siteVersion={sections.version} drafts={drafts} />
 
       <div className="adm-kpis">
         <Kpi icon="cart" label="Новые заказы" value={newOrders} hint={newOrders ? "ждут обработки" : "всё обработано"} href="/admin/zakazy/?status=new" tone={newOrders ? "warn" : undefined} />

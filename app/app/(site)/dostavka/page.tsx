@@ -23,7 +23,7 @@ export default async function Dostavka() {
       <Crumbs items={[{ name: "Доставка и оплата" }]} />
       <section className="section-tight">
         <h1>Доставка и оплата</h1>
-        <p className="lead">Заказ можно забрать на нашей точке и сразу поставить шины там же, или заказать доставку по {SITE.region}. Платите при получении — после того как увидели шины и год производства.</p>
+        <p className="lead">Заказ можно забрать на нашей точке и сразу поставить шины там же, или заказать доставку по {SITE.region}. Платите при получении — после того как проверили шины.</p>
       </section>
 
       <section className="section-tight">

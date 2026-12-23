@@ -89,6 +89,9 @@ export function fullSync(): Promise<SyncResult> {
         if (!r.nextCursor) break;
         cursor = r.nextCursor;
       }
+      // пустой каталог при живой копии — сбой на той стороне, а не распродажа: витрину не обнуляем
+      const had = Object.keys((await readCatalogFile()).items).length;
+      if (had > 0 && Object.keys(items).length === 0) throw new Error(`Tires Sync вернул пустой каталог, оставляем прежние ${had} позиций`);
       const points = await ts.points();
       const now = new Date().toISOString();
       await writeJson(FILES.points, points);
