@@ -32,7 +32,7 @@ export type SeenFile = Record<string, SeenModel>;
 
 const KEEP_DAYS = 365;
 const NAME = "models-seen.json";
-const file = () => path.join(path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data"), NAME);
+const file = () => path.join(path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data"), NAME);
 const cardPrefix = (t: Pick<Tire, "brand" | "model">) => `${slugify(t.brand)}-${slugify(t.model)}`;
 const uniq = (a: string[]) => [...new Set(a)];
 

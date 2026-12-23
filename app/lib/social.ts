@@ -196,7 +196,7 @@ export function socialChannels(): Channel[] {
   return [...(process.env.TELEGRAM_CHANNEL && shopToken() ? ["telegram" as const] : []), ...(process.env.MAX_CHANNEL_ID && process.env.MAX_BOT_TOKEN ? ["max" as const] : []), ...(/^\d+$/.test(process.env.VK_GROUP_ID ?? "") && process.env.VK_TOKEN ? ["vk" as const] : [])];
 }
 
-const file = () => path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "social.json");
+const file = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "social.json");
 /** Нет файла — ещё ничего не публиковали; файл повреждён — ошибка: иначе канал получил бы все посты заново */
 export async function readPosted(): Promise<Posted[]> {
   try {

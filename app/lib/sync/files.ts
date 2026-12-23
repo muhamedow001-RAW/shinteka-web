@@ -6,7 +6,7 @@ import { writeDurable } from "../durable";
 import { shared } from "../shared";
 
 // JSON-файлы синхронизации в app/data/ (как lib/store.ts). На запуске заменится базой (docs/integration-tires-sync.md, 5.2 п.1).
-export const DATA_DIR = path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data");
+export const DATA_DIR = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data");
 
 export const FILES = {
   catalog: "ts-catalog.json",

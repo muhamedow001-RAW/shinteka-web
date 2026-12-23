@@ -16,7 +16,7 @@ import { landingPaths } from "@/app/sitemap";
 export const INDEXNOW_KEY = "a9781bffed94f33d913a84df2851889e";
 const ENDPOINTS = ["https://yandex.com/indexnow", "https://api.indexnow.org/indexnow"];
 const BATCH = 10_000; // предел протокола за один запрос
-const file = () => path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "indexnow.json");
+const file = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "indexnow.json");
 export type State = Record<string, string>;
 
 export const indexNowOn = () => process.env.INDEXNOW === "1" && /^https:\/\/[^/]+$/.test(SITE.url) && !/localhost|127\.0\.0\.1/.test(SITE.url);

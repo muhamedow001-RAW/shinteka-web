@@ -30,7 +30,7 @@ interface AdminAuth {
   changedAt: string;
   role?: AdminRole;
 }
-const authFile = () => path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "admin-auth.json");
+const authFile = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "admin-auth.json");
 
 /** Файл есть, но прочитать нельзя: вход закрыт. Иначе порча файла вернула бы старый пароль из окружения. */
 const LOCKED: AdminAuth = { hash: "", ver: -1, changedAt: "" };

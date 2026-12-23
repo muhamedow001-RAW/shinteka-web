@@ -14,7 +14,7 @@ const RETRY_MS = 5 * 60_000; // источник не ответил — не ж
 const KEEP_MS = 90 * 24 * 3600e3; // сколько хранить фото шины, ушедшей из каталога
 const NAME = /^[\w-]{1,80}-[0-9a-f]{10}\.jpg$/;
 
-const DIR = () => path.resolve(process.cwd(), process.env.PHOTO_DIR || path.join(process.env.SHINTEKA_DATA_DIR || "data", "photos"));
+const DIR = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.PHOTO_DIR || path.join(process.env.SHINTEKA_DATA_DIR || "data", "photos"));
 const loading = shared("photos.loading", () => new Map<string, Promise<Buffer | null>>());
 const failed = shared("photos.failed", () => new Map<string, number>());
 

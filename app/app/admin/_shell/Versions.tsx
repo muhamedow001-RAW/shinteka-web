@@ -22,7 +22,7 @@ export default async function Versions({ file, title = "Версии" }: { file:
   const list = await listBackups(file);
   let cur: unknown = null;
   try {
-    cur = JSON.parse(await fs.readFile(path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", file), "utf8"));
+    cur = JSON.parse(await fs.readFile(path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", file), "utf8"));
   } catch {
     // нет файла — сравнивать не с чем
   }

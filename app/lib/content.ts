@@ -251,7 +251,7 @@ async function activePoints(): Promise<{ slug: string; name: string }[]> {
   try {
     const { readFile } = await import("fs/promises");
     const { resolve } = await import("path");
-    const list = JSON.parse(await readFile(resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "points.json"), "utf8")) as { slug: string; name: string; active: boolean }[];
+    const list = JSON.parse(await readFile(resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "points.json"), "utf8")) as { slug: string; name: string; active: boolean }[];
     return list.filter((p) => p.active);
   } catch {
     return POINTS;

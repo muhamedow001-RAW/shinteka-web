@@ -12,7 +12,7 @@ export interface SeenLanding { count: number; seenAt: string }
 export type LandingsFile = Record<string, SeenLanding>;
 
 const KEEP_DAYS = 365;
-const file = () => path.join(path.resolve(process.cwd(), process.env.SHINTEKA_DATA_DIR || "data"), "landings-seen.json");
+const file = () => path.join(path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data"), "landings-seen.json");
 const SEASONS: Season[] = ["winter", "summer"]; // всесезонные не продвигаем (решение 03.12)
 
 /** Для каких страниц ведём память: сезон + размер или диаметр, без бренда и шипов */
