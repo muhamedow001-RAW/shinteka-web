@@ -70,3 +70,15 @@ test("доставка: цены зон на странице, в корзине
   await expect(total).toContainText("доставка 990");
   await expect(total).not.toContainText("монтаж");
 });
+
+test("страница размера и диаметра: таблица «цена комплекта с монтажом»", async ({ page }) => {
+  await page.goto("/shiny/zimnie/r16/");
+  const table = page.locator(".t-set");
+  await expect(page.getByRole("heading", { name: "Зимние шины R16: цена комплекта с монтажом" })).toBeVisible();
+  await table.getByRole("link", { name: "205/55 R16" }).click();
+  await expect(page).toHaveURL(/205-55-r16\/$/);
+  await expect(page.getByRole("heading", { name: /205\/55 R16: цена комплекта с монтажом/ })).toBeVisible();
+  await table.getByRole("link").first().click();
+  await expect(page.locator("h1")).toContainText("Шины");
+  await expect(page).toHaveURL(/\/shiny\/[a-z]+\/[a-z0-9-]+\/$/);
+});

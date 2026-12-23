@@ -85,6 +85,8 @@
 @media (pointer: coarse) { .t-fit td a { display: inline-block; padding: 12px 0; margin: -12px 0; } }
 .qa-cta { margin: 0 0 var(--s-5); }
 .qa-cta a { display: inline-block; padding: 10px 0; font-weight: 600; }
+.t-set td:first-child .small { display: block; }
+@media (max-width: 480px) { .t-set td:first-child a { white-space: normal; } }
 .t-fit tr[id] { scroll-margin-top: 140px; }
 
 /* главная: плитки категорий */

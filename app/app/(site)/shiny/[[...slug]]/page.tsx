@@ -22,6 +22,7 @@ import { goneModel } from "@/lib/models-seen";
 import { RU_BRANDS, ruBrand } from "@/lib/ru-names";
 import ModelView, { modelMetadata } from "./ModelView";
 import SummerGuide from "./SummerGuide";
+import SetPrices from "./SetPrices";
 import GoneModelView, { goneMetadata } from "./GoneModelView";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string; page?: string }> };
@@ -415,6 +416,8 @@ export default async function Listing(props: Props) {
           <p>Полный шиномонтаж четырёх легковых колёс: {[15, 16, 17, 18].map((d) => `R${d} — ${rub(setFull(prices, "car", d))}`).join(", ")}. Со своими шинами цена та же. <Link href="/shinomontazh/ceny/">Все цены на шиномонтаж →</Link></p>
         </section>
       )}
+
+      {f.diameter && pageN === 1 && !tochka && !komplekt && !sp.sort && <SetPrices f={f} title={title} items={items} prices={prices} />}
 
       {near.length > 0 && (
         <section className="section-tight">
