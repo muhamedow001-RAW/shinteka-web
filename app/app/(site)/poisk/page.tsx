@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
 import { Crumbs } from "@/components/JsonLd";
 import { brandsInStock, canonicalPath, filterPath, popularSizes, rub, sizeLabel } from "@/lib/catalog";
-import { absentBrandFor, brandLandingFor, foundModels, landingFor, modelLandingFor, parseBrand, renamed, searchText } from "./parse";
+import { absentBrandFor, brandLandingFor, carLandingFor, foundModels, landingFor, modelLandingFor, parseBrand, renamed, searchText } from "./parse";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
@@ -35,7 +35,7 @@ export default async function Poisk(props: Props) {
   // одна модель → её страница; размер → сразу на посадочную (там фильтры, цены и FAQ)
   const was = q ? renamed(q) : null;
   // прежнее название модели («хакапелита 9») — остаёмся на поиске: там объяснение, что во что переименовали
-  const landing = q ? (was ? null : modelLandingFor(q)) ?? landingFor(q) ?? brandLandingFor(q) : null;
+  const landing = q ? (was ? null : modelLandingFor(q)) ?? carLandingFor(q) ?? landingFor(q) ?? brandLandingFor(q) : null;
   if (landing) redirect(landing);
 
   const exact = q ? searchText(q) : [];

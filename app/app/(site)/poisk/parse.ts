@@ -1,6 +1,7 @@
 import { allBrands, brandsInStock, catalog, applyFilter, filterPath, type Filter } from "@/lib/catalog";
 import { brandModels, modelPath, type ModelLine } from "@/lib/models";
 import type { Season, Tire } from "@/lib/types";
+import { carLanding } from "@/lib/cars";
 import { brandFromRu, latinWord, oldName } from "@/lib/ru-names";
 
 // Русские написания брендов → slug каталога (люди часто пишут кириллицей): основные — lib/ru-names.ts, здесь — бренды не из списка сайта
@@ -60,6 +61,9 @@ export function landingFor(q: string): string | null {
   // если уточнения дают пустую выдачу — откатываемся к одному размеру (пустая посадочная бесполезна)
   return filterPath(applyFilter(f).length ? f : size);
 }
+
+/** Машина в запросе («шины на весту», «нива тревел 16») → размеры и цены для неё; полный размер важнее */
+export const carLandingFor = (q: string): string | null => (parseSize(q)?.width ? null : carLanding(words(q).split(" ").filter(Boolean)));
 
 /** Только бренд без других слов («nokian», «кордиант») → посадочная бренда */
 export function brandLandingFor(q: string): string | null {

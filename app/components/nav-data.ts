@@ -21,6 +21,7 @@ export function menuData(): MenuData {
     brands: brandCount.slice(0, 12).map((b) => ({ href: filterPath({ brand: b.slug }), label: b.name, count: b.n })),
     extra: [
       { href: "/shiny/", label: "Все шины" },
+      { href: "/shiny/na-avto/", label: "По марке авто" },
       ...(catalog().filter(isSuv).length >= MIN_LANDING ? [{ href: "/shiny/dlya-krossoverov/", label: "Для кроссоверов и внедорожников" }] : []),
       ...(catalog().filter(isLightTruck).length >= MIN_LANDING ? [{ href: "/shiny/legkogruzovye/", label: "Лёгкогрузовые (C) — для Газели" }] : []),
       ...(catalog().filter(isRunflat).length >= MIN_LANDING ? [{ href: "/shiny/runflat/", label: "RunFlat (ранфлет)" }] : []),

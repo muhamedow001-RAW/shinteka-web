@@ -7648,6 +7648,10 @@
       {
         "href": "/blog/shirokaya-ili-uzkaya-rezina-zimoy/",
         "label": "Широкая или узкая резина зимой"
+      },
+      {
+        "href": "/shiny/na-avto/",
+        "label": "Размеры и цены для LADA и Haval"
       }
     ],
     "section": "voprosy",
@@ -7754,7 +7758,7 @@
     "createdAt": "2026-12-04T16:21:30.219Z",
     "publishedAt": "2026-12-04T16:22:07.761Z",
     "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-23.",
-    "updatedAt": "2026-12-23T00:06:23.463Z"
+    "updatedAt": "2026-12-23T22:50:12.083Z"
   },
   {
     "slug": "mozhno-li-stavit-raznye-shiny",
@@ -15827,6 +15831,10 @@
     ],
     "relatedLinks": [
       {
+        "href": "/shiny/na-avto/",
+        "label": "Размеры и цены для LADA и Haval"
+      },
+      {
         "href": "/sovety/kalkulyator-shin/",
         "label": "Шинный калькулятор: сравнить два размера"
       },
@@ -15954,7 +15962,8 @@
     "author": "agent",
     "createdAt": "2026-12-14T09:07:04.737Z",
     "publishedAt": "2026-12-14T09:07:58.320Z",
-    "reviewNote": "Проверено перед публикацией: автопроверки, факт-чек, прайс, решения владельца"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-23.",
+    "updatedAt": "2026-12-23T22:50:12.083Z"
   },
   {
     "slug": "mozhno-li-ezdit-na-letney-rezine-zimoy",

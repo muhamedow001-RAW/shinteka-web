@@ -18,6 +18,7 @@ export default async function Footer() {
             <li><Link href="/shiny/zimnie/shipovannye/">Зимние шипованные</Link></li>
             <li><Link href="/shiny/zimnie/neshipovannye/">Зимние нешипованные</Link></li>
             <li><Link href="/shiny/letnie/">Летние</Link></li>
+            <li><Link href="/shiny/na-avto/">По марке авто</Link></li>
             <li><Link href="/shiny/dlya-krossoverov/">Для кроссоверов</Link></li>
             <li><Link href="/shiny/legkogruzovye/">Лёгкогрузовые (C)</Link></li>
             <li><Link href="/shiny/runflat/">RunFlat</Link></li>
