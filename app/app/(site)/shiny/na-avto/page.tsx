@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: fitTitle("Размер шин по марке авто: заводские размеры и цены в СПб"),
-  description: fitDesc("Заводские размеры шин для LADA Vesta, Granta, Largus, Niva и Haval: какие подходят, что есть в наличии в Санкт-Петербурге и сколько стоит комплект с монтажом."),
+  description: fitDesc("Заводские размеры шин для LADA, Haval, Kia, Hyundai, Geely, Chery, Belgee, Tenet: что есть в наличии в Санкт-Петербурге и сколько стоит комплект с монтажом."),
   alternates: { canonical: CARS_PATH },
   openGraph: og(CARS_PATH),
 };
@@ -39,7 +39,7 @@ export default function CarsPage() {
             );
           })}
         </div>
-        <p className="small muted" style={{ marginTop: 12 }}>Размеры берём с официальных сайтов производителей и добавляем машины по одной, после проверки.</p>
+        <p className="small muted" style={{ marginTop: 12 }}>Размеры берём у производителей и их официальных дилеров и добавляем машины по одной, после проверки.</p>
       </section>
       <section className="section-tight">
         <h2>Вашей машины нет в списке?</h2>

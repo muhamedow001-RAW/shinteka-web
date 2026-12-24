@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const car = findCar((await params).car);
   if (!car) return {};
   const stock = car.sizes.flatMap((x) => carTires(x));
-  const diams = [...new Set(car.sizes.map((x) => `R${x.diameter}`))];
+  const diams = [...new Set(car.sizes.map((x) => x.diameter))].sort((a, b) => a - b).map((d) => `R${d}`);
   return {
     title: fitTitle(`Шины на ${car.acc} ${diams.join(", ")}: размеры и цены в СПб`),
     description: fitDesc(`${car.ru}: размер шин по данным завода — ${car.sizes.map(sizeLabel).join(", ")}. ${stock.length ? `В наличии от ${rub(Math.min(...stock.map((t) => t.price)))}, ` : ""}цена комплекта с монтажом, шиномонтаж в день покупки.`),
@@ -44,9 +44,14 @@ export default async function CarPage({ params }: Props) {
   const withLoad = sizes.filter((v) => v.x.load);
   const bySize = [...sizes].sort((a, b) => a.x.diameter - b.x.diameter);
   // сравниваем только размеры одной версии: у Vesta SW Cross и седана списки разные, менять их местами нельзя
-  const same = bySize.filter((v) => v.x.version === sizes[0].x.version);
+  const spread = (ver?: string) => new Set(bySize.filter((v) => v.x.version === ver).map((v) => v.x.diameter)).size;
+  const main = [...new Set(car.sizes.map((x) => x.version))].sort((a, b) => spread(b) - spread(a))[0];
+  const same = bySize.filter((v) => v.x.version === main);
   const small = same[0], large = same[same.length - 1];
 
+  // сначала та же марка
+  const make = (c: { name: string }) => c.name.split(" ")[0];
+  const others = CARS.filter((c) => c.slug !== car.slug).sort((a, b) => Number(make(b) === make(car)) - Number(make(a) === make(car))).slice(0, 12);
   const loads = new Set(withLoad.map((v) => v.x.load));
   const versions = [...new Set(car.sizes.map((x) => x.version))];
   const byVersion = versions.map((ver) => `${list(sizes.filter((v) => v.x.version === ver).map((v) => v.label))}${ver ? ` (${ver})` : ""}`).join(", ");
@@ -144,7 +149,8 @@ export default async function CarPage({ params }: Props) {
 
       <section className="section-tight">
         <h2>Шины на другие машины</h2>
-        <div className="row">{CARS.filter((c) => c.slug !== car.slug).map((c) => <Link key={c.slug} className="chip" href={carPath(c)}>{c.name}</Link>)}</div>
+        <div className="row">{others.map((c) => <Link key={c.slug} className="chip" href={carPath(c)}>{c.name}</Link>)}</div>
+        <p style={{ marginTop: 12 }}><Link href={CARS_PATH}>Все машины →</Link></p>
       </section>
       <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
     </div>

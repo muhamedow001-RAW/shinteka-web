@@ -188,6 +188,8 @@ async function send(channel: Channel, a: Post): Promise<boolean> {
       signal: AbortSignal.timeout(10_000),
     },
   );
+  // причина отказа — в журнал (в ответе её называет площадка, ключа там нет): например, бота нет в канале
+  if (!res.ok) console.warn(`social: ${CHANNEL_NAME[channel]} отказал (${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)})`);
   return res.ok;
 }
 

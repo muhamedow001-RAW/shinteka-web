@@ -13,7 +13,8 @@ describe("машины", () => {
   it("у каждой — официальный источник, дата сверки и разумные размеры; адреса не повторяются", () => {
     expect(new Set(CARS.map((c) => c.slug)).size).toBe(CARS.length);
     for (const c of CARS) {
-      expect(c.source.url).toMatch(/^https:\/\/([a-z]+\.)?(lada|haval)\.ru\//);
+      expect(new URL(c.source.url).hostname).toMatch(/(^|\.)(lada|haval|belgee|geely-motors|tenet-shuvalovo|changanauto|chery|voyah|kia|hyundai|skoda-avto)\.(ru|com)$|(^|\.)group\.renault\.com$/);
+      expect(new Set(c.sizes.map((x) => `${x.width}/${x.profile} R${x.diameter}`)).size).toBe(c.sizes.length);
       expect(c.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(c.sizes.length).toBeGreaterThan(0);
       for (const x of c.sizes) { expect(x.width % 5).toBe(0); expect(x.diameter).toBeGreaterThanOrEqual(14); }
@@ -40,6 +41,8 @@ describe("поиск по машине", () => {
     ["шины на весту", to("lada-vesta")], ["размер шин лада веста св кросс", to("lada-vesta")], ["веста r16", to("lada-vesta")], ["Гранта", to("lada-granta")],
     ["размер шин нива легенд", to("lada-niva-legend")], ["нива 2121", to("lada-niva-legend")], ["Нива Тревел", to("lada-niva-travel")],
     ["хавал джолион", to("haval-jolion")], ["haval h9 шины", to("haval-h9")], ["шины на ниву", CARS_PATH], ["хавал", CARS_PATH],
+    ["шины на киа рио", to("kia-rio")], ["белджи х50", to("belgee-x50")], ["Хавал Ф7 зимние", to("haval-f7")], ["tiggo 7 pro max", to("chery-tiggo-7-pro")], ["тенет т7", to("tenet-t7")], ["changan uni-s", to("changan-uni-s")],
+    ["крета", to("hyundai-creta")], ["шины на дастер r16", to("renault-duster")], ["шины на киа", CARS_PATH],
   ])("%s → %s", (q, path) => expect(carLandingFor(q)).toBe(path));
-  it.each(["205/55 r16", "зимние шины", "пирелли айс зеро", "веста 185/65 r15", "инвестиции"])("%s — не машина", (q) => expect(carLandingFor(q)).toBeNull());
+  it.each(["205/55 r16", "зимние шины", "пирелли айс зеро", "веста 185/65 r15", "инвестиции", "шины с шипами", "риск"])("%s — не машина", (q) => expect(carLandingFor(q)).toBeNull());
 });
