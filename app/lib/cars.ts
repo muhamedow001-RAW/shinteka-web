@@ -220,11 +220,164 @@ export const CARS: Car[] = [
     note: "Размеры указаны для Rapid первого российского поколения. У отдельных серий на 16-дюймовых дисках стоит 195/55 R16.",
     source: { title: "Skoda: технические характеристики Rapid", url: "https://www.skoda-avto.ru/models/rapid_old/pricelist" }, checked: "2026-12-24",
   },
+  {
+    slug: "geely-atlas", name: "Geely Atlas", acc: "Geely Atlas", ru: "Джили Атлас", big: true, match: [["джили", "атлас"], ["geely", "atlas"]],
+    sizes: [s(235, 50, 19)],
+    note: "Размер указан для Atlas нового поколения, который продают с 2024 года. У Atlas и Atlas Pro прежних лет колёса другие, у версии Flagship Sport диски 20-дюймовые.",
+    source: { title: "Geely: комплектации нового Atlas", url: "https://showroom.geely-motors.com/catalog/geely/atlas-2/1338039" }, checked: "2026-12-24",
+  },
+  {
+    slug: "geely-cityray", name: "Geely Cityray", acc: "Geely Cityray", ru: "Джили Ситирей", big: true, match: [["ситирей"], ["ситирэй"], ["cityray"]],
+    sizes: [s(225, 55, 18)],
+    note: "Если на машине диски другого диаметра, ориентируйтесь на табличку в проёме двери.",
+    source: { title: "Рольф, официальный дилер Geely: комплектация Cityray", url: "https://www.rolf.ru/cars/new/geely/cityray/381997/" }, checked: "2026-12-24",
+  },
+  {
+    slug: "renault-logan", name: "Renault Logan", acc: "Renault Logan", ru: "Рено Логан", big: false, match: [["логан"], ["logan"]],
+    sizes: [s(185, 65, 15)],
+    note: "Размер указан для Logan второго поколения. Машины первого поколения могли идти и на 14-дюймовых колёсах, сверьтесь с табличкой.",
+    source: { title: "Renault: прайс-лист Logan 2022 года", url: "https://cdn.group.renault.com/ren/ru/pricelist-2022/04/logan2022.pdf" }, checked: "2026-12-24",
+  },
+  {
+    slug: "renault-arkana", name: "Renault Arkana", acc: "Renault Arkana", ru: "Рено Аркана", big: true, match: [["аркан"], ["arkana"]],
+    sizes: [s(215, 60, 17)],
+    note: "Рисунок дисков у версий разный, а размер шин один.",
+    source: { title: "Renault: брошюра Arkana", url: "https://cdn.group.renault.com/ren/ru/arkana/renault_ARKANA_book-260x205-apr2021.pdf" }, checked: "2026-12-24",
+  },
+  {
+    slug: "nissan-qashqai", name: "Nissan Qashqai", acc: "Nissan Qashqai", ru: "Ниссан Кашкай", big: true, match: [["кашка"], ["qashqai"]],
+    sizes: [s(215, 65, 16), s(215, 60, 17), s(215, 55, 18), s(225, 45, 19)],
+    note: "Размер зависит от комплектации: у XE колёса 16 дюймов, у самой дорогой LE Top — 19.",
+    source: { title: "Nissan: комплектации Qashqai", url: "https://www.nissan.ru/vehicles/new-vehicles/qashqai-2021/price-specifications.html" }, checked: "2026-12-24",
+  },
+  {
+    slug: "nissan-x-trail", name: "Nissan X-Trail", acc: "Nissan X-Trail", ru: "Ниссан Х-Трейл", big: true, match: [["трейл"], ["trail"]],
+    sizes: [s(225, 65, 17), s(225, 60, 18), s(225, 55, 19)],
+    note: "Базовая версия идёт на 17-дюймовых колёсах, LE Top на 19-дюймовых.",
+    source: { title: "Nissan: комплектации X-Trail", url: "https://www.nissan.ru/vehicles/new-vehicles/x-trail/price-specifications.html" }, checked: "2026-12-24",
+  },
+  {
+    slug: "mazda-cx-5", name: "Mazda CX-5", acc: "Mazda CX-5", ru: "Мазда СХ-5", big: true, match: [["мазд", "cx5"], ["мазд", "cx"], ["mazda", "cx"], ["mazda", "cx5"], ["cx5"]],
+    sizes: [s(225, 65, 17, 102), s(225, 55, 19, 99)],
+    note: "Оба размера завод разрешает и для зимних шин.",
+    source: { title: "Mazda: руководство по эксплуатации CX-5", url: "https://owners-manual.mazda.com/gen/en/cx-5/cx-5_8gj1ee18b/contents/10020109.html" }, checked: "2026-12-24",
+  },
+  {
+    slug: "toyota-rav4", name: "Toyota RAV4", acc: "Toyota RAV4", ru: "Тойота Рав 4", big: true, match: [["рав"], ["рав4"], ["rav4"], ["rav", "4"]],
+    sizes: [s(225, 65, 17), s(225, 60, 18), s(235, 55, 19)],
+    note: "Размеры указаны для RAV4, который продавали с 2019 года. Для прежних поколений посмотрите табличку.",
+    source: { title: "Toyota: прайс-лист RAV4", url: "https://www.toyota.ru/media-show-pdf/rav4_pricelist.pdf?slug=vTvt2M__rav4-pricelist.pdf" }, checked: "2026-12-24",
+  },
+  {
+    slug: "toyota-camry", name: "Toyota Camry", acc: "Toyota Camry", ru: "Тойота Камри", big: false, match: [["камри"], ["кэмри"], ["camry"]],
+    sizes: [s(215, 55, 17), s(235, 45, 18)],
+    note: "Размеры взяты из прайс-листа 2020 года для Казахстана. Машины этого поколения продавали и в России, но сверить размер с табличкой нужно обязательно.",
+    source: { title: "Toyota Kazakhstan: прайс-лист Camry 2020 года", url: "https://local.toyota.kz/pdf/pricelist/camry_2020.pdf" }, checked: "2026-12-24",
+  },
+  {
+    slug: "ford-focus", name: "Ford Focus", acc: "Ford Focus", ru: "Форд Фокус", big: false, match: [["форд", "фокус"], ["ford", "focus"]],
+    sizes: [s(195, 65, 15), s(205, 55, 16), s(205, 50, 17)],
+    note: "Размеры взяты из европейского руководства. У спортивной версии ST стоят другие шины.",
+    source: { title: "Ford: руководство по эксплуатации Focus", url: "https://www.fordservicecontent.com/Ford_Content/vdirsnet/OwnerManual/Home/Content?variantid=1210&languageCode=en&countryCode=USA&Uid=G951993&ProcUid=G876487&userMarket=USA&div=f&vFilteringEnabled=False&buildtype=web" }, checked: "2026-12-24",
+  },
 ];
 
 export const CARS_PATH = "/shiny/na-avto/";
 export const carPath = (c: Pick<Car, "slug">) => `${CARS_PATH}${c.slug}/`;
 export const findCar = (slug: string) => CARS.find((c) => c.slug === slug) ?? null;
+
+/**
+ * Страница марки: /shiny/na-avto/haval/ — чаще ищут «шины на ниву», «шины на хавал», а не модель (Вордстат 24.12, Петербург и область).
+ * Только марки, у которых есть хотя бы две проверенные машины: с одной страница повторяла бы страницу машины.
+ */
+export interface Make {
+  slug: string;
+  name: string;
+  /** «шины на …» */
+  acc: string;
+  ru: string;
+  /** начало адреса машин этой марки */
+  prefix: string;
+  /** слова из поиска */
+  match: RegExp;
+  /** чем отличаются размеры у машин марки; каждый размер в тексте есть в списке выше (проверяет тест) */
+  about: string;
+}
+export const MAKES: Make[] = [
+  {
+    // выше LADA: «лада нива» — это Нива
+    slug: "niva", name: "Нива", acc: "Ниву", ru: "Нива", prefix: "lada-niva-", match: /^(нив[аеуы]|niva)$/,
+    about: "Нивой называют две разные машины. Niva Legend раньше называлась LADA 4×4, у неё узкие и высокие шины: 185/75 R16 или 175/80 R16. Niva Travel раньше продавали как Chevrolet Niva, ей нужны шины шире: 205/70 R15, 205/75 R15 или 215/65 R16. Общих размеров в заводских списках нет, поэтому сначала проверьте, какая Нива у вас.",
+  },
+  {
+    slug: "lada", name: "LADA", acc: "Ладу", ru: "Лада", prefix: "lada-", match: /^(лад[аеуы]|lada)$/,
+    about: "Один и тот же диаметр у разных моделей LADA не значит одну и ту же шину. На 15-дюймовых дисках Vesta и Largus ездят на 185/65 R15, Granta на 185/55 R15, а Niva Travel на 205/70 R15. У Vesta SW Cross шины шире, чем у обычной.",
+  },
+  {
+    slug: "haval", name: "Haval", acc: "Хавал", ru: "Хавал", prefix: "haval-", match: /^(хавал|хавейл|haval)$/,
+    about: "Диаметра для выбора мало: на 18-дюймовых дисках у Jolion шины 225/55 R18, у F7 — 225/60 R18, у Dargo и H7 — 235/65 R18. Высота у них разная, и с одной модели на другую их не переставить.",
+  },
+  {
+    slug: "kia", name: "Kia", acc: "Киа", ru: "Киа", prefix: "kia-", match: /^(ки[ая]|kia)$/,
+    about: "Для Rio нужны легковые шины 185/65 R15 или 195/55 R16. Sorento и нынешний Sportage ездят на одинаковых размерах, например 235/65 R17. У Sportage 2018–2019 годов на тех же 17 дюймах стоит другая шина, 225/60 R17.",
+  },
+  {
+    slug: "hyundai", name: "Hyundai", acc: "Хендай", ru: "Хендай", prefix: "hyundai-", match: /^(хенда[йи]|хундай|хюндай|hyundai)$/,
+    about: "У Solaris легковые размеры: 185/65 R15 и 195/55 R16. У Creta и Tucson на 17-дюймовых дисках шины похожи, но не одинаковы: 215/60 R17 и 225/60 R17.",
+  },
+  {
+    slug: "skoda", name: "Skoda", acc: "Шкоду", ru: "Шкода", prefix: "skoda-", match: /^(шкод[аеуы]|skoda)$/,
+    about: "У Octavia A7 и Rapid шины разные даже на одинаковых дисках: на 15 дюймах это 195/65 R15 и 185/60 R15, на 16 дюймах 205/55 R16 и 215/45 R16.",
+  },
+  {
+    slug: "chery", name: "Chery", acc: "Чери", ru: "Чери", prefix: "chery-", match: /^(чери|chery)$/,
+    about: "У Tiggo 7 Pro и Tiggo 8 на 18-дюймовых дисках разные шины: 225/60 R18 и 235/55 R18. У версий Pro Max размеры свои, поэтому сверяйтесь с полным названием машины.",
+  },
+  {
+    slug: "renault", name: "Renault", acc: "Рено", ru: "Рено", prefix: "renault-", match: /^(рено|renault)$/,
+    about: "Logan ездит на легковых шинах 185/65 R15, Duster и Arkana на шинах для кроссоверов. На 17-дюймовых дисках у Duster и Arkana размер один, 215/60 R17, а на 16-дюймовых у Duster 215/65 R16.",
+  },
+  {
+    slug: "nissan", name: "Nissan", acc: "Ниссан", ru: "Ниссан", prefix: "nissan-", match: /^(ниссан|nissan)$/,
+    about: "У Qashqai и X-Trail размеры не совпадают даже на одинаковых дисках: на 17 дюймах это 215/60 R17 и 225/65 R17, на 18 дюймах 215/55 R18 и 225/60 R18.",
+  },
+  {
+    slug: "toyota", name: "Toyota", acc: "Тойоту", ru: "Тойота", prefix: "toyota-", match: /^(тойот[аеуы]|toyota)$/,
+    about: "На 17-дюймовых дисках у RAV4 шины 225/65 R17, у Camry 215/55 R17: они ниже и рассчитаны на легковую машину. Переставить комплект с одной на другую не получится.",
+  },
+  {
+    slug: "geely", name: "Geely", acc: "Джили", ru: "Джили", prefix: "geely-", match: /^(джили|geely)$/,
+    about: "На 19-дюймовых дисках у Monjaro и нового Atlas один размер, 235/50 R19. Старшие версии Monjaro идут на 245/45 R20, а Cityray на 225/55 R18.",
+  },
+];
+export const makePath = (m: Pick<Make, "slug">) => `${CARS_PATH}${m.slug}/`;
+export const findMake = (slug: string) => MAKES.find((m) => m.slug === slug) ?? null;
+export const makeCars = (m: Pick<Make, "prefix">) => CARS.filter((c) => c.slug.startsWith(m.prefix));
+export const makeOf = (c: Pick<Car, "slug">) => MAKES.find((m) => c.slug.startsWith(m.prefix)) ?? null;
+
+export interface MakeSizeRow { size: CarSize; cars: string[]; row: CarRow }
+/**
+ * Самый недорогой комплект в каждом размере марки: шипы и липучка — отдельными строками.
+ * Размер общий у нескольких машин — берём самый высокий заводской индекс нагрузки и монтаж большой машины, чтобы цена подошла всем.
+ */
+export function makeRows(p: Prices, cars: Car[], season: Tire["season"], list?: Tire[]): MakeSizeRow[] {
+  const sizes = new Map<string, { size: CarSize; cars: string[]; big: boolean }>();
+  for (const c of cars) for (const x of c.sizes) {
+    const key = `${x.width}/${x.profile}/${x.diameter}`;
+    const was = sizes.get(key);
+    const load = Math.max(x.load ?? 0, was?.size.load ?? 0) || undefined;
+    sizes.set(key, { size: { width: x.width, profile: x.profile, diameter: x.diameter, load }, cars: [...(was?.cars ?? []), c.name], big: c.big || !!was?.big });
+  }
+  return [...sizes.values()]
+    .sort((a, b) => a.size.diameter - b.size.diameter || a.size.width - b.size.width || b.size.profile - a.size.profile)
+    .flatMap(({ size, cars: names, big }) => {
+      const items = carTires(size, list).filter((t) => t.season === season && !t.runflat);
+      return [items.filter((t) => t.studded), items.filter((t) => !t.studded)]
+        .flatMap((group) => carRows(p, { big }, group).slice(0, 1))
+        .filter((row) => row.set !== null)
+        .map((row) => ({ size, cars: names, row }));
+    });
+}
 
 /** Шины этого размера, которые подходят по нагрузке. Лёгкогрузовые (C) не предлагаем: это шины для другого класса машин */
 export function carTires(size: CarSize, list?: Tire[]): Tire[] {
@@ -249,14 +402,22 @@ export function carRows(p: Prices, car: Pick<Car, "big">, items: Tire[]): CarRow
 }
 const cmp = (a: CarRow, b: CarRow) => (a.set === null ? 1 : 0) - (b.set === null ? 1 : 0) || (a.set ?? a.price) - (b.set ?? b.price);
 
-const LATIN: Record<string, string> = { х: "x", н: "h", м: "m", т: "t", ф: "f" };
-const MAKES = /^(нив[аеуы]|niva|хавал|хавейл|haval|лад[ауы]|lada|ки[ая]|kia|хенда[йи]|хундай|хюндай|hyundai|рено|renault|шкод[ауы]|skoda|джили|geely|чери|chery|тенет|tenet|белджи|belgee|чанган|changan)$/;
-/** Машина в строке поиска: «шины на весту», «нива тревел». Просто «нива» или «хавал» — раздел со всеми машинами */
+const LATIN: Record<string, string> = { х: "x", н: "h", м: "m", т: "t", ф: "f", с: "c" };
+const OTHER_MAKES = /^(тенет|tenet|белджи|belgee|чанган|changan|мазд[аеуы]|mazda|форд|ford)$/;
+/** Машина в строке поиска: «шины на весту», «нива тревел». Просто «нива» или «хавал» — страница марки, а марка с одной машиной — весь раздел */
 export function carLanding(tokens: string[]): string | null {
+  // Газель и другие фургоны ездят на шинах C — для них есть своя страница
+  if (tokens.some((t) => /^(газел|gazel)/.test(t))) return "/shiny/legkogruzovye/";
   // «х50», «м6», «ф7» пишут и кириллицей; короткое слово и индекс модели — только целиком, длинное — по началу
-  const all = [...tokens, ...tokens.filter((t) => /\d/.test(t)).map((t) => t.replace(/[хнмтф]/g, (c) => LATIN[c]))];
+  const all = [...tokens, ...tokens.filter((t) => /\d/.test(t)).map((t) => t.replace(/[хнмтфс]/g, (c) => LATIN[c]))];
   const has = (stem: string) => all.some((t) => (/\d/.test(stem) || stem.length < 3 ? t === stem : t.startsWith(stem)));
   const car = CARS.find((c) => c.match.some((stems) => stems.every(has)));
   if (car) return carPath(car);
-  return tokens.some((t) => MAKES.test(t)) ? CARS_PATH : null;
+  const make = MAKES.find((m) => tokens.some((t) => m.match.test(t)));
+  if (make) return makePath(make);
+  return tokens.some((t) => OTHER_MAKES.test(t)) ? CARS_PATH : null;
 }
+
+/** Машины, на которые завод ставит этот размер, — для страницы размера. Индекс нагрузки проверяется на странице машины */
+export const carsWithSize = (f: { width?: number; profile?: number; diameter?: number }): Car[] =>
+  f.width ? CARS.filter((c) => c.sizes.some((x) => x.width === f.width && x.profile === f.profile && x.diameter === f.diameter)) : [];

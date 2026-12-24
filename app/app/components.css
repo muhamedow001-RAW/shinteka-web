@@ -87,6 +87,8 @@
 .qa-cta a { display: inline-block; padding: 10px 0; font-weight: 600; }
 .t-set td:first-child .small { display: block; }
 @media (max-width: 480px) { .t-set td:first-child a { white-space: normal; } }
+@media (max-width: 480px) { .t-make td:first-child a { white-space: nowrap; } .t-make td:nth-child(2) a { white-space: normal; } }
+.t-make td:nth-child(2) .small { display: block; }
 .t-fit tr[id] { scroll-margin-top: 140px; }
 
 /* главная: плитки категорий */

@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { CARS, CARS_PATH, carPath, carRows, carTires, findCar } from "@/lib/cars";
+import { CARS, CARS_PATH, carPath, carRows, carTires, findCar, findMake, makeOf, makePath } from "@/lib/cars";
 import { canonicalPath, rub, sizeLabel } from "@/lib/catalog";
 import { wheelFull, wheelKind } from "@/lib/prices";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import { getPrices } from "@/lib/store";
 import { geometry } from "@/lib/tirecalc";
+import MakeView, { makeMetadata } from "./MakeView";
 
 type Props = { params: Promise<{ car: string }> };
 export const dynamic = "force-dynamic";
@@ -17,7 +18,10 @@ const cm = (mm: number) => (mm / 10).toLocaleString("ru-RU", { maximumFractionDi
 const list = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} и ${a.at(-1)}`);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const car = findCar((await params).car);
+  const { car: slug } = await params;
+  const brand = findMake(slug);
+  if (brand) return makeMetadata(brand);
+  const car = findCar(slug);
   if (!car) return {};
   const stock = car.sizes.flatMap((x) => carTires(x));
   const diams = [...new Set(car.sizes.map((x) => x.diameter))].sort((a, b) => a - b).map((d) => `R${d}`);
@@ -30,8 +34,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CarPage({ params }: Props) {
-  const car = findCar((await params).car);
+  const { car: slug } = await params;
+  const brand = findMake(slug);
+  if (brand) return <MakeView make={brand} />;
+  const car = findCar(slug);
   if (!car) notFound();
+  const parent = makeOf(car);
   const prices = await getPrices();
   const sizes = car.sizes.map((x) => {
     const items = carTires(x);
@@ -65,7 +73,7 @@ export default async function CarPage({ params }: Props) {
 
   return (
     <div className="wrap">
-      <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "По марке авто", href: CARS_PATH }, { name: car.name }]} />
+      <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "По марке авто", href: CARS_PATH }, ...(parent ? [{ name: parent.name, href: makePath(parent) }] : []), { name: car.name }]} />
       <section className="section-tight">
         <h1>Шины на {car.acc}: размеры и цены</h1>
         <p className="lead">
@@ -150,7 +158,7 @@ export default async function CarPage({ params }: Props) {
       <section className="section-tight">
         <h2>Шины на другие машины</h2>
         <div className="row">{others.map((c) => <Link key={c.slug} className="chip" href={carPath(c)}>{c.name}</Link>)}</div>
-        <p style={{ marginTop: 12 }}><Link href={CARS_PATH}>Все машины →</Link></p>
+        <p style={{ marginTop: 12 }}>{parent && <><Link href={makePath(parent)}>Все шины на {parent.acc} →</Link> &nbsp; </>}<Link href={CARS_PATH}>Все машины →</Link></p>
       </section>
       <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
     </div>

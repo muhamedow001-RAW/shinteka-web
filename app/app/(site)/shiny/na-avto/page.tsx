@@ -3,7 +3,7 @@ import Link from "next/link";
 import CallbackButton from "@/components/CallbackButton";
 import { Crumbs } from "@/components/JsonLd";
 import SizePicker from "@/components/SizePicker";
-import { CARS, CARS_PATH, carPath, carTires } from "@/lib/cars";
+import { CARS, CARS_PATH, MAKES, carPath, carTires, makePath } from "@/lib/cars";
 import { rub, sizeLabel } from "@/lib/catalog";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 
@@ -27,6 +27,7 @@ export default function CarsPage() {
       </section>
       <section className="section-tight">
         <h2>Для каких машин есть размеры</h2>
+        <div className="row" style={{ marginBottom: 16 }}>{MAKES.map((m) => <Link key={m.slug} className="chip" href={makePath(m)}>Шины на {m.acc}</Link>)}</div>
         <div className="brand-models">
           {CARS.map((c) => {
             const prices = c.sizes.flatMap((x) => carTires(x)).map((t) => t.price);

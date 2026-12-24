@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARS, CARS_PATH, carPath, carRows, carTires, findCar } from "@/lib/cars";
+import { CARS, CARS_PATH, MAKES, carPath, carRows, carTires, carsWithSize, findCar, findMake, makeCars, makePath, makeRows } from "@/lib/cars";
 import { SEED_PRICES } from "@/lib/prices";
 import type { Tire } from "@/lib/types";
 import { carLandingFor } from "@/app/(site)/poisk/parse";
@@ -13,7 +13,7 @@ describe("машины", () => {
   it("у каждой — официальный источник, дата сверки и разумные размеры; адреса не повторяются", () => {
     expect(new Set(CARS.map((c) => c.slug)).size).toBe(CARS.length);
     for (const c of CARS) {
-      expect(new URL(c.source.url).hostname).toMatch(/(^|\.)(lada|haval|belgee|geely-motors|tenet-shuvalovo|changanauto|chery|voyah|kia|hyundai|skoda-avto)\.(ru|com)$|(^|\.)group\.renault\.com$/);
+      expect(new URL(c.source.url).hostname).toMatch(/(^|\.)(lada|haval|belgee|geely-motors|tenet-shuvalovo|changanauto|chery|voyah|kia|hyundai|skoda-avto|rolf|nissan|mazda|toyota|fordservicecontent)\.(ru|com|kz)$|(^|\.)group\.renault\.com$/);
       expect(new Set(c.sizes.map((x) => `${x.width}/${x.profile} R${x.diameter}`)).size).toBe(c.sizes.length);
       expect(c.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(c.sizes.length).toBeGreaterThan(0);
@@ -35,14 +35,45 @@ describe("машины", () => {
   });
 });
 
+describe("марки машин", () => {
+  it("у марки две машины и больше, адрес не занят машиной, размеры в тексте — из проверенного списка", () => {
+    for (const m of MAKES) {
+      const cars = makeCars(m);
+      expect(cars.length).toBeGreaterThan(1);
+      expect(findCar(m.slug)).toBeNull();
+      const known = new Set(cars.flatMap((c) => c.sizes.map((x) => `${x.width}/${x.profile} R${x.diameter}`)));
+      for (const [size] of m.about.matchAll(/\d{3}\/\d{2} R\d{2}/g)) expect(known, `${m.slug}: ${size}`).toContain(size);
+    }
+  });
+  it("в размере — самый недорогой полный комплект, шипы и липучка отдельно; слабую по нагрузке, RunFlat и другой сезон не берём", () => {
+    const niva = makeCars(findMake("niva")!);
+    const got = makeRows(SEED_PRICES, niva, "winter", [
+      tire({ id: "a", price: 9000 }), tire({ id: "b", model: "Character Ice 8", price: 7000 }), tire({ id: "low", model: "X", price: 3000, loadIndex: "94" }),
+      tire({ id: "rf", model: "Y", price: 3500, runflat: true }), tire({ id: "few", model: "Z", price: 4000, stock: [{ pointId: "supplier", qty: 2, readyDate: "" }] }),
+      tire({ id: "f", studded: false, price: 8000 }), tire({ id: "s", season: "summer", studded: false, price: 5000 }),
+    ]);
+    expect(got.map((r) => [r.row.price, r.row.note, r.row.set])).toEqual([[7000, "с шипами", 4 * 7000 + 4600], [8000, "липучка", 4 * 8000 + 4600]]);
+    expect(got[0].cars).toEqual(["LADA Niva Travel"]);
+  });
+});
+
+describe("машины на странице размера", () => {
+  it("размер → машины; без размера — пусто", () => {
+    expect(carsWithSize({ width: 185, profile: 65, diameter: 15 }).map((c) => c.slug)).toEqual(expect.arrayContaining(["lada-vesta", "kia-rio", "hyundai-solaris"]));
+    expect(carsWithSize({ diameter: 15 })).toEqual([]);
+  });
+});
+
 describe("поиск по машине", () => {
   const to = (slug: string) => carPath({ slug });
   it.each([
     ["шины на весту", to("lada-vesta")], ["размер шин лада веста св кросс", to("lada-vesta")], ["веста r16", to("lada-vesta")], ["Гранта", to("lada-granta")],
     ["размер шин нива легенд", to("lada-niva-legend")], ["нива 2121", to("lada-niva-legend")], ["Нива Тревел", to("lada-niva-travel")],
-    ["хавал джолион", to("haval-jolion")], ["haval h9 шины", to("haval-h9")], ["шины на ниву", CARS_PATH], ["хавал", CARS_PATH],
+    ["хавал джолион", to("haval-jolion")], ["haval h9 шины", to("haval-h9")], ["шины на ниву", makePath({ slug: "niva" })], ["шины лада нива r16", makePath({ slug: "niva" })], ["шины на ниву шевроле", makePath({ slug: "niva" })], ["шины на ладу", makePath({ slug: "lada" })], ["хавал", makePath({ slug: "haval" })], ["шины на рено", makePath({ slug: "renault" })], ["шины на форд", CARS_PATH],
+    ["мазда сх5", to("mazda-cx-5")], ["mazda cx-5 зимние", to("mazda-cx-5")], ["рав 4", to("toyota-rav4")], ["ниссан кашкай", to("nissan-qashqai")], ["форд фокус 2", to("ford-focus")], ["x-trail", to("nissan-x-trail")],
+    ["шины на газель", "/shiny/legkogruzovye/"],
     ["шины на киа рио", to("kia-rio")], ["белджи х50", to("belgee-x50")], ["Хавал Ф7 зимние", to("haval-f7")], ["tiggo 7 pro max", to("chery-tiggo-7-pro")], ["тенет т7", to("tenet-t7")], ["changan uni-s", to("changan-uni-s")],
-    ["крета", to("hyundai-creta")], ["шины на дастер r16", to("renault-duster")], ["шины на киа", CARS_PATH],
+    ["крета", to("hyundai-creta")], ["шины на дастер r16", to("renault-duster")], ["шины на киа", makePath({ slug: "kia" })],
   ])("%s → %s", (q, path) => expect(carLandingFor(q)).toBe(path));
   it.each(["205/55 r16", "зимние шины", "пирелли айс зеро", "веста 185/65 r15", "инвестиции", "шины с шипами", "риск"])("%s — не машина", (q) => expect(carLandingFor(q)).toBeNull());
 });

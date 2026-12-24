@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 import { B2B_PAGES } from "@/lib/b2b";
 import { allBrands, brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, canonicalPath, filterPath, type Filter } from "@/lib/catalog";
 import { getActivePoints } from "@/lib/store";
-import { CARS, CARS_PATH, carPath } from "@/lib/cars";
+import { CARS, CARS_PATH, MAKES, carPath, makePath } from "@/lib/cars";
 import { keptLandings } from "@/lib/landings-seen";
 import { modelPages } from "@/lib/models-seen";
 import { brandModels, modelDiameters, modelDiamIndexable, modelDiamPath } from "@/lib/models";
@@ -52,6 +52,7 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
     ...(catalog().filter(isLightTruck).length >= MIN_LANDING ? [{ url: abs("/shiny/legkogruzovye/"), changeFrequency: "daily" as const, priority: 0.8 }] : []),
     ...(catalog().filter(isRunflat).length >= MIN_LANDING ? [{ url: abs("/shiny/runflat/"), changeFrequency: "daily" as const, priority: 0.7 }] : []),
     { url: abs(CARS_PATH), changeFrequency: "weekly", priority: 0.8 },
+    ...MAKES.map((m) => ({ url: abs(makePath(m)), changeFrequency: "daily" as const, priority: 0.8 })),
     ...CARS.map((c) => ({ url: abs(carPath(c)), changeFrequency: "daily" as const, priority: 0.8 })),
     ...points.map((p) => ({ url: abs(`/shinomontazh/${p.slug}/`), changeFrequency: "weekly" as const, priority: 0.7 })),
     { url: abs("/tochki/"), changeFrequency: "weekly", priority: 0.6 },

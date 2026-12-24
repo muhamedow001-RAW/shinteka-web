@@ -23,6 +23,7 @@ import { RU_BRANDS, ruBrand } from "@/lib/ru-names";
 import ModelView, { modelMetadata } from "./ModelView";
 import SummerGuide from "./SummerGuide";
 import SetPrices from "./SetPrices";
+import { CARS_PATH, carPath, carsWithSize } from "@/lib/cars";
 import GoneModelView, { goneMetadata } from "./GoneModelView";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string; page?: string }> };
@@ -418,6 +419,15 @@ export default async function Listing(props: Props) {
       )}
 
       {f.diameter && pageN === 1 && !tochka && !komplekt && !sp.sort && <SetPrices f={f} title={title} items={items} prices={prices} />}
+
+      {pageN === 1 && !f.brand && carsWithSize(f).length > 0 && (
+        <section className="section-tight" aria-labelledby="size-cars">
+          <h2 id="size-cars">На какие машины ставят {sizeLabel(f as Required<Filter>)}</h2>
+          <p style={{ marginBottom: 12, maxWidth: "65ch" }}>Этот размер завод указывает для {carsWithSize(f).length === 1 ? "этой машины" : "этих машин"}. У одной модели бывает несколько размеров, поэтому сверьтесь с табличкой в проёме водительской двери.</p>
+          <div className="row">{carsWithSize(f).map((c) => <Link key={c.slug} className="chip" href={carPath(c)}>{c.name}</Link>)}</div>
+          <p style={{ marginTop: 12 }}><Link href={CARS_PATH}>Все машины →</Link></p>
+        </section>
+      )}
 
       {near.length > 0 && (
         <section className="section-tight">

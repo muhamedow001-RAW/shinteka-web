@@ -11,5 +11,15 @@ test("шины по марке авто: список → машина → ра�
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/poisk/?q=" + encodeURIComponent("шины на весту"));
   await expect(page).toHaveURL(/\/shiny\/na-avto\/lada-vesta\/$/);
+  await page.goto("/poisk/?q=" + encodeURIComponent("шины на ниву"));
+  await expect(page).toHaveURL(/\/shiny\/na-avto\/niva\/$/);
+  await expect(page.locator("h1")).toHaveText("Шины на Ниву: размеры и цены");
+  await expect(page.locator("main")).not.toContainText(/undefined|NaN|Infinity/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 375, height: 812 });
+  // цена комплекта видна на телефоне без прокрутки таблицы
+  expect(await page.locator(".table-scroll").evaluateAll((els) => els.every((e) => e.scrollWidth <= e.clientWidth))).toBe(true);
+  await page.locator("main").getByRole("link", { name: "LADA Niva Travel" }).first().click();
+  await expect(page).toHaveURL(/lada-niva-travel\/$/);
   expect((await page.goto("/shiny/na-avto/net-takoy/"))?.status()).toBe(404);
 });
