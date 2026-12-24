@@ -12,7 +12,7 @@ import { randomBytes } from "crypto";
 import path from "path";
 import { brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, filterPath, type Filter } from "./catalog";
 import { modelPages } from "./models-seen";
-import { CARS, CARS_PATH, carPath } from "./cars";
+import { CARS, CARS_PATH, MAKES, carPath, makePath } from "./cars";
 
 export type ArticleStatus = "draft" | "checks_failed" | "approved" | "published" | "rejected";
 
@@ -284,6 +284,7 @@ export async function sitePaths(): Promise<Map<string, string>> {
   if (catalog().filter(isRunflat).length >= MIN_LANDING) add("/shiny/runflat/", "Шины RunFlat в наличии");
   add(CARS_PATH, "Шины по марке авто");
   for (const c of CARS) add(carPath(c), `Шины на ${c.acc}: размеры и цены`);
+  for (const x of MAKES) add(makePath(x), `Шины на ${x.acc}: размеры и цены`);
   for (const p of modelPages()) add(p.path, `Шины ${p.name}`);
   add("/shinomontazh/", "Шиномонтаж: цены и адреса");
   for (const p of await activePoints()) add(`/shinomontazh/${p.slug}/`, `Шиномонтаж — ${p.name}`);

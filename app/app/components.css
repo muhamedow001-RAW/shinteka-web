@@ -90,6 +90,7 @@
 @media (max-width: 480px) { .t-make td:first-child a { white-space: nowrap; } .t-make td:nth-child(2) a { white-space: normal; } }
 .t-make td:nth-child(2) .small { display: block; }
 .t-fit tr[id] { scroll-margin-top: 140px; }
+#davlenie { scroll-margin-top: 140px; }
 
 /* главная: плитки категорий */
 .cat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }

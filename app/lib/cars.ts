@@ -19,6 +19,13 @@ export interface CarSize {
   /** для какой версии, если размеры у версий разные */
   version?: string;
 }
+/** Давление в холодных шинах, бар. front/rear — обычная загрузка, fullFront/fullRear — полная, если завод даёт её отдельно */
+export interface PressureRow { label: string; front: number; rear: number; fullFront?: number; fullRear?: number }
+/**
+ * Норма давления — только из руководства к машине или от официального дилера со ссылкой на него; руководство не открылось — нужны две независимые копии с одинаковыми цифрами.
+ * rows пустой — в руководстве цифр нет, завод отсылает к табличке: так и пишем, чужие «2,3 бара» не повторяем.
+ */
+export interface Pressure { rows: PressureRow[]; note: string; source: { title: string; url: string }; checked: string }
 export interface Car {
   slug: string;
   name: string;
@@ -35,6 +42,7 @@ export interface Car {
   note: string;
   source: { title: string; url: string };
   checked: string;
+  pressure?: Pressure;
 }
 
 const s = (width: number, profile: number, diameter: number, load?: number, version?: string): CarSize => ({ width, profile, diameter, load, version });
@@ -45,36 +53,66 @@ export const CARS: Car[] = [
     sizes: [s(185, 65, 15, 88, "седан и универсал SW"), s(195, 55, 16, 91, "седан и универсал SW"), s(205, 50, 17, 89, "SW Cross")],
     note: "У Vesta Cross и обычной Весты размеры разные: шины R17 рассчитаны на Cross. У спортивных версий размеры свои, смотрите табличку на машине.",
     source: { title: "LADA: руководство по эксплуатации Vesta и характеристики Vesta SW Cross", url: "https://static.lada.ru/vaz/files/exp_manual/lada_vesta_re_26_02_2020.pdf" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "все заводские размеры", front: 2.2, rear: 2.2 }],
+      note: "Одна норма для R15, R16 и R17, седана, универсала и Cross. Данные из руководства к Vesta, которую выпускали до появления Vesta NG: у NG сверьтесь со своим руководством.",
+      source: { title: "LADA: руководство по эксплуатации Vesta, таблица 1", url: "https://mcgrp.ru/files/viewer/340531/121" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "lada-granta", name: "LADA Granta", acc: "Ладу Гранту", ru: "Лада Гранта", big: false, match: [["грант"], ["granta"]],
     sizes: [s(175, 65, 14, 82), s(185, 60, 14, 82), s(185, 55, 15, 82)],
     note: "Размеры указаны для седана. У версий Cross, Sport и Drive Active они могут отличаться, сверьтесь с табличкой.",
     source: { title: "LADA: технические характеристики Granta седан", url: "https://www.lada.ru/cars/granta/sedan" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "R14 и R15", front: 2.0, rear: 2.0, fullFront: 2.0, fullRear: 2.2 }],
+      note: "При полной загрузке подкачивают только задние колёса. Полной завод считает загрузку, когда в машине больше трёх взрослых или трое и 50 кг груза в багажнике.",
+      source: { title: "LADA: руководство по эксплуатации Granta, таблица 3а", url: "https://mcgrp.ru/files/viewer/340554/116" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "lada-largus", name: "LADA Largus", acc: "Ладу Ларгус", ru: "Лада Ларгус", big: false, match: [["ларгус"], ["largus"]],
     sizes: [s(185, 65, 15)],
     note: "Размер указан для универсала и фургона. Для Largus Cross завод мог указать другой, посмотрите табличку. Фургон часто ездит гружёным, поэтому индекс нагрузки проверьте отдельно.",
     source: { title: "LADA: характеристики Largus универсал и фургон", url: "https://www.lada.ru/price-info/new-largus/universal" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "185/65 R15, индекс 88", front: 2.4, rear: 2.6 }, { label: "185/65 R15, индекс 92", front: 2.4, rear: 3.0 }],
+      note: "Норма задних колёс зависит от индекса нагрузки шины, он написан на боковине сразу после размера. Фургон завод выпускает только на шинах с индексом 92.",
+      source: { title: "LADA: руководство по эксплуатации Largus, таблица 1", url: "https://mcgrp.ru/files/viewer/340547/92" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "lada-niva-legend", name: "LADA Niva Legend", acc: "Ниву Легенд", ru: "Нива Легенд", big: true, match: [["нив", "легенд"], ["niva", "legend"], ["2121"], ["21214"]],
     sizes: [s(185, 75, 16, 93), s(175, 80, 16, 91)],
     note: "Размеры указаны для трёх- и пятидверной машины. У фургона и бортовой версии они другие. Раньше эта модель называлась LADA 4×4; если у вас машина прежних лет, сверьте размер с руководством.",
     source: { title: "LADA: технические характеристики Niva Legend", url: "https://ls.lada.ru/ls/cars/niva-legend/5dv/tth.html" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "185/75 R16 и 175/80 R16", front: 2.1, rear: 1.9 }],
+      note: "Спереди давление выше, чем сзади: у Niva Legend это не ошибка, а заводская норма.",
+      source: { title: "LADA: руководство по эксплуатации Niva Legend, таблица 1", url: "https://dbauto.ru/manual/instrukcziya-lada-niva-legend-2025/view-page-81/" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "lada-niva-travel", name: "LADA Niva Travel", acc: "Ниву Тревел", ru: "Нива Тревел", big: true, match: [["нив", "тревел"], ["нив", "тревэл"], ["niva", "travel"]],
     sizes: [s(205, 70, 15, 95), s(205, 75, 15, 97), s(215, 65, 16, 98)],
     note: "Размеры указаны для Niva Travel. Для Chevrolet Niva прежних лет смотрите своё руководство: список мог отличаться.",
     source: { title: "LADA: технические характеристики Niva Travel", url: "https://www.lada.ru/en/cars/niva-travel/travel" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "205/70 R15 и 205/75 R15", front: 1.9, rear: 1.9 }, { label: "215/65 R16", front: 2.0, rear: 2.0 }],
+      note: "На 16-дюймовых колёсах норма чуть выше. С Niva Legend эти цифры не путайте: у неё своё руководство и другие значения.",
+      source: { title: "LADA: руководство по эксплуатации Niva Travel", url: "https://xn--80aal0a.xn--80asehdb/reviews-tests/lada-niva-travel-reviews-tests/5659-rekomendovannyj-razmer-shin-i-diskov-chevrolet-lada-niva.html" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "haval-jolion", name: "Haval Jolion", acc: "Haval Jolion", ru: "Хавал Джолион", big: true, match: [["джолион"], ["джулион"], ["джулиан"], ["jolion"]],
     sizes: [s(215, 60, 17, 96), s(225, 55, 18, 98)],
     note: "Какой из двух размеров стоит на вашей машине, зависит от комплектации.",
     source: { title: "Haval: характеристики Jolion", url: "https://haval.ru/models/haval-jolion/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве к Jolion цифр нет: завод отсылает к табличке на стойке кузова со стороны водителя. Поэтому советы «качайте 2,3» из интернета сверяйте с ней.",
+      source: { title: "Haval: руководство по эксплуатации Jolion", url: "https://haval-auto.com/journal/davlenie-v-shinah-haval-jolion/" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "haval-m6", name: "Haval M6", acc: "Haval M6", ru: "Хавал М6", big: true, match: [["хавал", "м6"], ["хавейл", "м6"], ["haval", "m6"], ["хавал", "m6"]],
@@ -105,6 +143,11 @@ export const CARS: Car[] = [
     sizes: [s(235, 65, 18, 106), s(235, 60, 19, 107)],
     note: "Запаска у Dargo узкая, временная: на ней можно только доехать до шиномонтажа.",
     source: { title: "Haval: характеристики Dargo", url: "https://haval.ru/models/haval-dargo/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве к Dargo цифр нет: завод отсылает к табличке на стойке кузова со стороны водителя. Давление проверяйте на остывших шинах.",
+      source: { title: "Haval: руководство по эксплуатации Dargo", url: "https://www.32cars.ru/posts/id-23869-razmer-shin-haval-dargo-235-65-r18-ili-235-60-r19-a-dokatka-t155-90-r17" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "haval-h7", name: "Haval H7", acc: "Haval H7", ru: "Хавал Н7", big: true, match: [["хавал", "h7"], ["haval", "h7"]],
@@ -135,12 +178,22 @@ export const CARS: Car[] = [
     sizes: [s(225, 55, 18, undefined, "передний привод, по сайту марки"), s(225, 60, 18, undefined, "передний привод, по руководству"), s(225, 55, 19, undefined, "полный привод")],
     note: "Для переднеприводной T7 официальные источники расходятся: на сайте марки указан 225/55 R18, в руководстве к машине 225/60 R18. Смотрите на боковину своих шин и табличку на стойке двери, другой высоты не берите.",
     source: { title: "Шувалово-Моторс, официальный дилер Tenet: размеры шин по сайту и руководству", url: "https://tenet-shuvalovo.ru/tenet/news/zimnie-shiny-tenet-razmery-davlenie-datchiki/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "все заводские размеры", front: 2.2, rear: 2.2 }],
+      note: "Завод допускает отклонение в 0,1 бара. Отдельной зимней нормы в руководстве нет.",
+      source: { title: "Шувалово-Моторс, официальный дилер Tenet: давление по руководству", url: "https://tenet-shuvalovo.ru/tenet/news/zimnie-shiny-tenet-razmery-davlenie-datchiki/" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "tenet-t4", name: "Tenet T4", acc: "Tenet T4", ru: "Тенет Т4", big: true, match: [["тенет", "t4"], ["tenet", "t4"], ["тенет", "t4l"], ["tenet", "t4l"]],
     sizes: [s(215, 65, 16, undefined, "механика"), s(215, 60, 17, undefined, "робот"), s(225, 60, 18, undefined, "T4L")],
     note: "Размер зависит от коробки передач и версии: T4 и T4L идут на разных шинах.",
     source: { title: "Шувалово-Моторс, официальный дилер Tenet: размеры шин T4 и T4L", url: "https://tenet-shuvalovo.ru/tenet/news/zimnie-shiny-tenet-razmery-davlenie-datchiki/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "все заводские размеры", front: 2.2, rear: 2.2 }],
+      note: "Одна норма для T4 и T4L. Отдельной зимней нормы в руководстве нет.",
+      source: { title: "Шувалово-Моторс, официальный дилер Tenet: давление по руководству", url: "https://tenet-shuvalovo.ru/tenet/news/zimnie-shiny-tenet-razmery-davlenie-datchiki/" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "changan-uni-s", name: "Changan UNI-S", acc: "Changan UNI-S", ru: "Чанган Юни-С", big: true, match: [["юни", "с"], ["uni", "s"], ["юнис"], ["unis"]],
@@ -153,6 +206,11 @@ export const CARS: Car[] = [
     sizes: [s(225, 65, 17), s(225, 60, 18)],
     note: "Размеры указаны для Tiggo 7 Pro. Tiggo 7 Pro Max выпускают на 18- и 19-дюймовых дисках, поэтому владельцам Max нужно свериться с табличкой на стойке двери.",
     source: { title: "Chery: характеристики Tiggo 7 Pro", url: "https://7pro.chery.ru/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "225/65 R17 и 225/60 R18", front: 2.2, rear: 2.2 }],
+      note: "У Tiggo 7 Pro Max норма такая же, в том числе на 19-дюймовых колёсах. Отдельных цифр для полной загрузки в руководстве нет.",
+      source: { title: "Максимум, официальный дилер Chery: давление по моделям; руководство по эксплуатации Tiggo 7 Pro", url: "https://maximum-chery.ru/articles/davenie-shin/" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "chery-tiggo-8", name: "Chery Tiggo 8", acc: "Chery Tiggo 8", ru: "Чери Тигго 8", big: true, match: [["тигго", "8"], ["тиго", "8"], ["tiggo", "8"]],
@@ -171,6 +229,11 @@ export const CARS: Car[] = [
     sizes: [s(185, 65, 15), s(195, 55, 16)],
     note: "Размеры указаны для Rio последнего поколения. У Rio X на 16-дюймовых дисках стоит 195/60 R16.",
     source: { title: "Kia: комплектации Rio и рекомендованные размеры к дискам", url: "https://www.kia.ru/service/accessories/52910H0500/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "185/65 R15 и 195/55 R16", front: 2.3, rear: 2.3, fullFront: 2.3, fullRear: 2.3 }],
+      note: "Норма указана для последнего поколения, с 2017 года. У Rio 2011–2017 годов на тех же размерах 2,2 бара.",
+      source: { title: "Kia: руководство по эксплуатации Rio, таблица шин и колёс", url: "https://primerka.site/blog/davlenie-v-shinah-kia-rio" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "kia-sportage", name: "Kia Sportage", acc: "Kia Sportage", ru: "Киа Спортейдж", big: true, match: [["спортейдж"], ["спортедж"], ["спортаж"], ["sportage"]],
@@ -189,12 +252,22 @@ export const CARS: Car[] = [
     sizes: [s(205, 65, 16), s(215, 60, 17, 96)],
     note: "Размер зависит от комплектации: 16-дюймовые колёса ставили на младшие, 17-дюймовые на старшие.",
     source: { title: "Hyundai: прайс-лист и руководство Creta", url: "https://www.configurator.hyundai.ru/price_list/New_Creta.pdf" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "205/65 R16 и 215/60 R17", front: 2.3, rear: 2.3, fullFront: 2.5, fullRear: 2.5 }],
+      note: "Норма указана для первого поколения. Обычной загрузкой завод считает не больше трёх человек. Перед похолоданием он разрешает добавить 0,2 бара.",
+      source: { title: "Hyundai: руководство по эксплуатации Creta, раздел 8", url: "https://www.hyundai.com/content/dam/hyundai/kz/ru/files/guide/creta_ru.pdf" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "hyundai-solaris", name: "Hyundai Solaris", acc: "Hyundai Solaris", ru: "Хендай Солярис", big: false, match: [["солярис"], ["solaris"]],
     sizes: [s(185, 65, 15), s(195, 55, 16)],
     note: "Размеры указаны для Solaris второго поколения. У первого могут быть и 14-дюймовые колёса, сверьтесь с табличкой.",
     source: { title: "Hyundai: прайс-листы Solaris", url: "https://www.configurator.hyundai.ru/price_list/SOLARIS.pdf" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "185/65 R15 и 195/55 R16", front: 2.3, rear: 2.3, fullFront: 2.3, fullRear: 2.3 }],
+      note: "Норма указана для второго поколения и с нагрузкой не меняется. Перед похолоданием завод разрешает добавить 0,2 бара.",
+      source: { title: "Hyundai: руководство по эксплуатации (на рынке Казахстана эта машина называется Accent), раздел 8", url: "https://www.hyundai.com/content/dam/hyundai/kz/ru/files/guide/accent_ru.pdf" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "hyundai-tucson", name: "Hyundai Tucson", acc: "Hyundai Tucson", ru: "Хендай Туксон", big: true, match: [["туксон"], ["туссан"], ["tucson"]],
@@ -261,6 +334,11 @@ export const CARS: Car[] = [
     sizes: [s(225, 65, 17, 102), s(225, 55, 19, 99)],
     note: "Оба размера завод разрешает и для зимних шин.",
     source: { title: "Mazda: руководство по эксплуатации CX-5", url: "https://owners-manual.mazda.com/gen/en/cx-5/cx-5_8gj1ee18b/contents/10020109.html" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "225/65 R17, летние", front: 2.3, rear: 2.3, fullFront: 2.6, fullRear: 2.8 }, { label: "225/65 R17, зимние", front: 2.3, rear: 2.5, fullFront: 2.6, fullRear: 3.0 }, { label: "225/55 R19, летние", front: 2.5, rear: 2.5, fullFront: 2.6, fullRear: 2.9 }, { label: "225/55 R19, зимние", front: 2.5, rear: 2.7, fullFront: 2.6, fullRear: 3.1 }],
+      note: "У CX-5 зимняя норма своя: задние колёса качают сильнее, чем на летних шинах. Обычной загрузкой завод считает до трёх человек.",
+      source: { title: "Mazda: руководство по эксплуатации CX-5", url: "https://owners-manual.mazda.com/gen/en/cx-5/cx-5_8gj1ee18b/contents/10020109.html" }, checked: "2026-12-24",
+    },
   },
   {
     slug: "toyota-rav4", name: "Toyota RAV4", acc: "Toyota RAV4", ru: "Тойота Рав 4", big: true, match: [["рав"], ["рав4"], ["rav4"], ["rav", "4"]],
@@ -281,6 +359,20 @@ export const CARS: Car[] = [
     source: { title: "Ford: руководство по эксплуатации Focus", url: "https://www.fordservicecontent.com/Ford_Content/vdirsnet/OwnerManual/Home/Content?variantid=1210&languageCode=en&countryCode=USA&Uid=G951993&ProcUid=G876487&userMarket=USA&div=f&vFilteringEnabled=False&buildtype=web" }, checked: "2026-12-24",
   },
 ];
+
+/** 2.2 → «2,2» */
+export const bar = (n: number) => n.toFixed(1).replace(".", ",");
+/** «2,0 спереди и 2,2 сзади» или «2,2 на всех колёсах» */
+const axles = (f: number, r: number) => (f === r ? `${bar(f)} бар на всех колёсах` : `${bar(f)} бар спереди и ${bar(r)} бар сзади`);
+/** Норма одной фразой — для короткого ответа; null — в руководстве цифр нет или мы их не проверяли */
+export function pressureText(c: Pick<Car, "pressure">): string | null {
+  const rows = c.pressure?.rows ?? [];
+  if (!rows.length) return null;
+  return rows.map((r) => {
+    const full = r.fullFront === undefined || r.fullRear === undefined ? "" : r.fullFront === r.front && r.fullRear === r.rear ? ", при полной загрузке столько же" : `, при полной загрузке ${axles(r.fullFront, r.fullRear)}`;
+    return `${rows.length > 1 ? `${r.label}: ` : ""}${axles(r.front, r.rear)}${full}`;
+  }).join("; ");
+}
 
 export const CARS_PATH = "/shiny/na-avto/";
 export const carPath = (c: Pick<Car, "slug">) => `${CARS_PATH}${c.slug}/`;

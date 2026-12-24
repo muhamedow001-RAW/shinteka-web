@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { CARS_PATH, MAKES, carPath, carTires, makeCars, makePath, makeRows, type Make, type MakeSizeRow } from "@/lib/cars";
+import { CARS_PATH, MAKES, bar, carPath, carTires, makeCars, makePath, makeRows, pressureText, type Make, type MakeSizeRow } from "@/lib/cars";
 import { canonicalPath, rub, sizeLabel, totalQty } from "@/lib/catalog";
 import { wheelFull, wheelKind } from "@/lib/prices";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
@@ -39,11 +39,12 @@ export default async function MakeView({ make }: { make: Make }) {
   const missing = [...new Set(cars.flatMap((c) => c.sizes.filter((x) => !carTires(x).some((t) => totalQty(t) >= 4)).map(sizeLabel)))];
   const cheap = mounts[0], dear = mounts[mounts.length - 1];
 
+  const norms = cars.flatMap((c) => { const text = pressureText(c); return text ? [{ c, text }] : []; });
   const FAQ: [string, string][] = [
     [`Какие шины подходят на ${make.acc}?`, `Размер зависит от модели. ${cars.map((c) => `${short(c.name)}: ${[...new Set(c.sizes.map(sizeLabel))].join(", ")}`).join(". ")}. Точный размер написан на табличке в проёме водительской двери и на боковине шины.`],
     ...(winter.length ? [[`Сколько стоят зимние шины на ${make.acc}?`, `Четыре шины вместе с полным шиномонтажом: ${[spikes.length ? `с шипами от ${rub(min(spikes))}` : "", friction.length ? `липучка от ${rub(min(friction))}` : ""].filter(Boolean).join(", ")}. Цена зависит от размера и модели шины.`] as [string, string]] : []),
     [`Сколько стоит шиномонтаж на ${make.acc}?`, `Полный шиномонтаж четырёх колёс — от ${rub(cheap.sum)} (R${cheap.d})${dear.sum > cheap.sum ? ` до ${rub(dear.sum)} (R${dear.d})` : ""}. Туда входят снятие и установка, замена шины, балансировка и мойка.`],
-    [`Какое давление в шинах ${make.ru}?`, "Норма своя у каждой модели и каждого размера. Она указана на табличке в проёме водительской двери и в руководстве к машине. Проверяйте давление на холодных шинах."],
+    [`Какое давление в шинах ${make.ru}?`, `${norms.length ? `По руководствам к машинам: ${norms.map((n) => `${short(n.c.name)} — ${n.text}`).join(". ")}. ` : "Норма своя у каждой модели и каждого размера. "}Точная цифра указана на табличке в проёме водительской двери и в руководстве к машине. Проверяйте давление на холодных шинах.`],
   ];
 
   const table = (rows: MakeSizeRow[]) => (
@@ -103,6 +104,23 @@ export default async function MakeView({ make }: { make: Make }) {
         <section className="section-tight">
           <h2>Летние шины на {make.acc}</h2>
           {table(summer)}
+        </section>
+      )}
+
+      {norms.length > 0 && (
+        <section className="section-tight" aria-labelledby="davlenie">
+          <h2 id="davlenie">Давление в шинах {make.ru}</h2>
+          <div className="table-scroll">
+            <table className="t t-fit">
+              <thead><tr><th scope="col">Машина и шины</th><th scope="col">Перед / зад, бар</th></tr></thead>
+              <tbody>
+                {norms.flatMap(({ c }) => c.pressure!.rows.map((r) => (
+                  <tr key={`${c.slug} ${r.label}`}><td><Link href={`${carPath(c)}#davlenie`}>{short(c.name)}</Link> <span className="small muted">{r.label}</span></td><td className="num">{bar(r.front)} / {bar(r.rear)}</td></tr>
+                )))}
+              </tbody>
+            </table>
+          </div>
+          <p style={{ marginTop: 12, maxWidth: "65ch" }}>Это нормы из руководств для холодных шин и обычной загрузки. Цифры для полной загрузки, если завод их даёт, — на странице машины.</p>
         </section>
       )}
 

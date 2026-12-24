@@ -9,6 +9,11 @@ test("шины по марке авто: список → машина → ра�
   await expect(page.locator("main")).not.toContainText(/undefined|NaN|Infinity/);
   await expect(page.locator("main")).toContainText("Проверено 24.12.2026");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // норма давления: таблица на странице машины и марки
+  await expect(page.getByRole("heading", { name: "Давление в шинах Лада Веста" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("2,2 / 2,2");
+  await page.goto("/shiny/na-avto/haval-jolion/");
+  await expect(page.locator("main")).toContainText("В руководстве к Jolion цифр нет");
   await page.goto("/poisk/?q=" + encodeURIComponent("шины на весту"));
   await expect(page).toHaveURL(/\/shiny\/na-avto\/lada-vesta\/$/);
   await page.goto("/poisk/?q=" + encodeURIComponent("шины на ниву"));

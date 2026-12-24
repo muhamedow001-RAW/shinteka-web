@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { CARS, CARS_PATH, carPath, carRows, carTires, findCar, findMake, makeOf, makePath } from "@/lib/cars";
+import { CARS, CARS_PATH, bar, carPath, carRows, carTires, findCar, findMake, makeOf, makePath, pressureText } from "@/lib/cars";
 import { canonicalPath, rub, sizeLabel } from "@/lib/catalog";
 import { wheelFull, wheelKind } from "@/lib/prices";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const stock = car.sizes.flatMap((x) => carTires(x));
   const diams = [...new Set(car.sizes.map((x) => x.diameter))].sort((a, b) => a - b).map((d) => `R${d}`);
   return {
-    title: fitTitle(`Шины на ${car.acc} ${diams.join(", ")}: размеры и цены в СПб`),
+    title: fitTitle(`Шины на ${car.acc} ${diams.join(", ")}: размеры${pressureText(car) ? ", давление" : ""} и цены в СПб`),
     description: fitDesc(`${car.ru}: размер шин по данным завода — ${car.sizes.map(sizeLabel).join(", ")}. ${stock.length ? `В наличии от ${rub(Math.min(...stock.map((t) => t.price)))}, ` : ""}цена комплекта с монтажом, шиномонтаж в день покупки.`),
     alternates: { canonical: carPath(car) },
     openGraph: og(carPath(car)),
@@ -62,12 +62,16 @@ export default async function CarPage({ params }: Props) {
   const others = CARS.filter((c) => c.slug !== car.slug).sort((a, b) => Number(make(b) === make(car)) - Number(make(a) === make(car))).slice(0, 12);
   const loads = new Set(withLoad.map((v) => v.x.load));
   const versions = [...new Set(car.sizes.map((x) => x.version))];
+  const norm = pressureText(car);
+  const hasFull = !!car.pressure?.rows.some((r) => r.fullFront !== undefined);
   const byVersion = versions.map((ver) => `${list(sizes.filter((v) => v.x.version === ver).map((v) => v.label))}${ver ? ` (${ver})` : ""}`).join(", ");
 
   const FAQ: [string, string][] = [
     [`Какой размер шин на ${car.acc}?`, `Производитель указывает ${byVersion}. Какой стоит на вашей машине, видно на табличке в проёме водительской двери и на боковине шины.`],
     ...(withLoad.length ? [[`Какой индекс нагрузки нужен?`, `Не ниже заводского: ${loads.size === 1 ? `${withLoad[0].x.load}${withLoad.length > 1 ? " для всех размеров" : ""}` : list(withLoad.map((v) => `${v.x.load} для ${v.label}`))}. Больше можно, меньше нельзя.`] as [string, string]] : []),
     [`Сколько стоит шиномонтаж ${car.name}?`, `Полный шиномонтаж четырёх колёс: ${list([...new Map(bySize.map((v) => [v.x.diameter, `R${v.x.diameter} — ${rub(v.mount)}`])).values()])}. Туда входят снятие и установка, замена шины, балансировка и мойка. Со своими шинами цена та же.`],
+    ...(norm ? [[`Какое давление в шинах ${car.ru}?`, `${norm[0].toUpperCase()}${norm.slice(1)}. Это норма для холодных шин из руководства к машине.`] as [string, string]]
+      : car.pressure ? [[`Какое давление в шинах ${car.ru}?`, car.pressure.note] as [string, string]] : []),
     ["Можно ли поставить другой размер?", "Размер, категория скорости и нагрузка должны быть предусмотрены производителем машины — это требование Перечня неисправностей. Если хочется другой диаметр, выбирайте из заводского списка."],
   ];
 
@@ -79,6 +83,7 @@ export default async function CarPage({ params }: Props) {
         <p className="lead">
           Завод указывает для {car.name} {labels.length > 1 ? "размеры" : "размер"} {list(labels)}.
           {sets.length ? ` Комплект из четырёх шин вместе с шиномонтажом — от ${rub(Math.min(...sets))}.` : ""}
+          {norm && <> <a href="#davlenie">Норма давления</a> — ниже.</>}
         </p>
       </section>
 
@@ -130,6 +135,31 @@ export default async function CarPage({ params }: Props) {
             <p style={{ marginBottom: 12, maxWidth: "65ch" }}>Ассортимент обновляется каждую неделю. Оставьте телефон, и мы позвоним, расскажем, что есть под вашу машину.</p>
             <CallbackButton label="Перезвоните мне" />
           </div>
+        </section>
+      )}
+
+      {car.pressure && (
+        <section className="section-tight" aria-labelledby="davlenie">
+          <h2 id="davlenie">Давление в шинах {car.ru}</h2>
+          {norm && (
+            <div className="table-scroll">
+              <table className="t t-fit">
+                <thead><tr><th scope="col">Шины</th><th scope="col">Перед / зад, бар</th>{hasFull && <th scope="col">С полной загрузкой</th>}</tr></thead>
+                <tbody>
+                  {car.pressure.rows.map((r) => (
+                    <tr key={r.label}>
+                      <td>{r.label}</td>
+                      <td className="num">{bar(r.front)} / {bar(r.rear)}</td>
+                      {hasFull && <td className="num">{r.fullFront === undefined || r.fullRear === undefined ? "—" : `${bar(r.fullFront)} / ${bar(r.fullRear)}`}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p style={{ marginTop: 12, maxWidth: "65ch" }}>{car.pressure.note}</p>
+          {norm && <p style={{ marginTop: 12, maxWidth: "65ch" }}>Мерить нужно на холодных шинах, до поездки. На морозе давление падает, поэтому зимой проверяйте его чаще: <Link href="/voprosy/kakoe-davlenie-v-shinah-zimoy/">какое давление держать зимой</Link>.</p>}
+          <p className="small muted">Источник: {car.pressure.source.title}. Проверено {new Date(car.pressure.checked).toLocaleDateString("ru-RU")}. Если на табличке в проёме водительской двери другая цифра, верьте табличке.</p>
         </section>
       )}
 

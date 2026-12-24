@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARS, CARS_PATH, MAKES, carPath, carRows, carTires, carsWithSize, findCar, findMake, makeCars, makePath, makeRows } from "@/lib/cars";
+import { CARS, CARS_PATH, MAKES, carPath, carRows, carTires, carsWithSize, findCar, findMake, makeCars, makePath, makeRows, pressureText } from "@/lib/cars";
 import { SEED_PRICES } from "@/lib/prices";
 import type { Tire } from "@/lib/types";
 import { carLandingFor } from "@/app/(site)/poisk/parse";
@@ -32,6 +32,32 @@ describe("машины", () => {
   });
   it("одна модель — одна строка, шипы и липучка — разные", () => {
     expect(carRows(SEED_PRICES, { big: false }, [tire({}), tire({ id: "2", price: 8000 }), tire({ id: "3", studded: false })]).map((r) => [r.note, r.price])).toEqual([["с шипами", 8000], ["липучка", 9000]]);
+  });
+});
+
+describe("давление", () => {
+  it("цифры разумные, размеры в подписях — из списка машины, источник и дата есть", () => {
+    const withNorm = CARS.filter((c) => c.pressure);
+    expect(withNorm.length).toBeGreaterThan(10);
+    for (const c of withNorm) {
+      const p = c.pressure!;
+      expect(p.source.url).toMatch(/^https:/);
+      expect(p.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const known = c.sizes.map((x) => `${x.width}/${x.profile} R${x.diameter}`);
+      for (const r of p.rows) {
+        for (const n of [r.front, r.rear, r.fullFront ?? 2, r.fullRear ?? 2]) { expect(n).toBeGreaterThanOrEqual(1.8); expect(n).toBeLessThanOrEqual(3.2); }
+        expect(r.fullFront === undefined).toBe(r.fullRear === undefined);
+        if (r.fullRear !== undefined) expect(r.fullRear).toBeGreaterThanOrEqual(r.rear);
+        for (const [size] of r.label.matchAll(/\d{3}\/\d{2} R\d{2}/g)) expect(known, c.slug).toContain(size);
+      }
+    }
+  });
+  it("короткий ответ: оси, загрузка, без выдуманных цифр", () => {
+    expect(pressureText(findCar("lada-vesta")!)).toBe("2,2 бар на всех колёсах");
+    expect(pressureText(findCar("lada-granta")!)).toBe("2,0 бар на всех колёсах, при полной загрузке 2,0 бар спереди и 2,2 бар сзади");
+    expect(pressureText(findCar("lada-niva-legend")!)).toBe("2,1 бар спереди и 1,9 бар сзади");
+    expect(pressureText(findCar("haval-jolion")!)).toBeNull();
+    expect(pressureText(findCar("haval-f7")!)).toBeNull();
   });
 });
 
@@ -73,7 +99,7 @@ describe("поиск по машине", () => {
     ["мазда сх5", to("mazda-cx-5")], ["mazda cx-5 зимние", to("mazda-cx-5")], ["рав 4", to("toyota-rav4")], ["ниссан кашкай", to("nissan-qashqai")], ["форд фокус 2", to("ford-focus")], ["x-trail", to("nissan-x-trail")],
     ["шины на газель", "/shiny/legkogruzovye/"],
     ["шины на киа рио", to("kia-rio")], ["белджи х50", to("belgee-x50")], ["Хавал Ф7 зимние", to("haval-f7")], ["tiggo 7 pro max", to("chery-tiggo-7-pro")], ["тенет т7", to("tenet-t7")], ["changan uni-s", to("changan-uni-s")],
-    ["крета", to("hyundai-creta")], ["шины на дастер r16", to("renault-duster")], ["шины на киа", makePath({ slug: "kia" })],
+    ["крета", to("hyundai-creta")], ["давление в шинах веста", to("lada-vesta")], ["какое давление в шинах нива", makePath({ slug: "niva" })], ["шины на дастер r16", to("renault-duster")], ["шины на киа", makePath({ slug: "kia" })],
   ])("%s → %s", (q, path) => expect(carLandingFor(q)).toBe(path));
   it.each(["205/55 r16", "зимние шины", "пирелли айс зеро", "веста 185/65 r15", "инвестиции", "шины с шипами", "риск"])("%s — не машина", (q) => expect(carLandingFor(q)).toBeNull());
 });
