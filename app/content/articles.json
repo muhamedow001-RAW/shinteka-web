@@ -10581,6 +10581,10 @@
       {
         "href": "/brendy/",
         "label": "Бренды шин"
+      },
+      {
+        "href": "/blog/tihie-shiny-kak-vybrat/",
+        "label": "Как выбрать тихие шины"
       }
     ],
     "section": "blog",
@@ -10679,8 +10683,8 @@
     "author": "agent",
     "createdAt": "2026-12-05T20:00:51.023Z",
     "publishedAt": "2026-12-05T20:01:24.349Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-10.",
-    "updatedAt": "2026-12-10T18:46:24.422Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-24.",
+    "updatedAt": "2026-12-24T10:43:49.996Z"
   },
   {
     "slug": "gryzha-na-shine-mozhno-li-ezdit",
@@ -13344,6 +13348,10 @@
       {
         "href": "/tochki/",
         "label": "Точки на карте"
+      },
+      {
+        "href": "/voprosy/moment-zatyazhki-kolesnyh-boltov/",
+        "label": "Момент затяжки колёсных болтов"
       }
     ],
     "section": "voprosy",
@@ -13449,8 +13457,8 @@
     "author": "agent",
     "createdAt": "2026-12-08T04:12:21.579Z",
     "publishedAt": "2026-12-14T09:07:58.188Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
-    "updatedAt": "2026-12-14T18:37:40.421Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-24.",
+    "updatedAt": "2026-12-24T10:43:49.996Z"
   },
   {
     "slug": "shinomontazh-svoih-shin",
@@ -15357,6 +15365,10 @@
       {
         "href": "/shinomontazh/ceny/",
         "label": "Цены на шиномонтаж"
+      },
+      {
+        "href": "/blog/tihie-shiny-kak-vybrat/",
+        "label": "Как выбрать тихие шины"
       }
     ],
     "section": "blog",
@@ -15457,8 +15469,8 @@
     "author": "agent",
     "createdAt": "2026-12-14T08:53:51.914Z",
     "publishedAt": "2026-12-14T09:07:58.290Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
-    "updatedAt": "2026-12-14T18:37:40.421Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-24.",
+    "updatedAt": "2026-12-24T10:43:49.996Z"
   },
   {
     "slug": "kak-pomenyat-koleso-samomu",
@@ -15613,6 +15625,10 @@
       {
         "href": "/blog/chto-delat-esli-probilo-koleso/",
         "label": "Что делать, если пробило колесо"
+      },
+      {
+        "href": "/voprosy/moment-zatyazhki-kolesnyh-boltov/",
+        "label": "Момент затяжки колёсных болтов"
       }
     ],
     "section": "blog",
@@ -15720,8 +15736,8 @@
     "author": "agent",
     "createdAt": "2026-12-14T09:07:04.688Z",
     "publishedAt": "2026-12-14T09:07:58.305Z",
-    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-14.",
-    "updatedAt": "2026-12-14T18:29:52.865Z"
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-24.",
+    "updatedAt": "2026-12-24T10:43:49.996Z"
   },
   {
     "slug": "kak-uznat-razmer-shin-svoey-mashiny",
@@ -30690,11 +30706,6 @@
             "112"
           ],
           [
-            "Volkswagen Tiguan",
-            "2018",
-            "120"
-          ],
-          [
             "Ford F-150 Raptor, шины 37 дюймов",
             "2022",
             "200"
@@ -30820,10 +30831,6 @@
         "url": "https://static.nhtsa.gov/odi/rcl/2021/RCRIT-21V286-0908.pdf"
       },
       {
-        "title": "Volkswagen — Safety Recall 42i7, Tiguan 2018 (установка колеса)",
-        "url": "https://static.nhtsa.gov/odi/rcl/2018/RCRIT-18V262-3709.pdf"
-      },
-      {
         "title": "Ford — отзыв 22V-675, F-150 Raptor 2022: Low Lug Nut Torque",
         "url": "https://static.nhtsa.gov/odi/rcl/2022/RCMN-22V675-6479.pdf"
       },
@@ -30839,7 +30846,7 @@
     "shop": {
       "label": "Шины в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -30929,8 +30936,9 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-24T10:30:32.218Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-24T10:43:49.280Z",
+    "reviewNote": "Обновлено по исследованию спроса (Вордстат, подсказки Яндекса и Google) и факт-чеку, 2026-12-24.",
+    "updatedAt": "2026-12-24T10:43:49.996Z"
   },
   {
     "slug": "tihie-shiny-kak-vybrat",
@@ -31197,7 +31205,7 @@
       "season": "winter",
       "studded": false
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -31277,7 +31285,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-24T10:30:32.340Z",
-    "publishedAt": null,
+    "publishedAt": "2026-12-24T10:43:49.311Z",
     "reviewNote": ""
   }
 ]
