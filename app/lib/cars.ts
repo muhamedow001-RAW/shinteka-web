@@ -157,9 +157,14 @@ export const CARS: Car[] = [
   },
   {
     slug: "belgee-x50", name: "Belgee X50", acc: "Belgee X50", ru: "Белджи Х50", big: true, match: [["белджи", "x50"], ["белджи", "50"], ["belgee", "x50"], ["белджи", "x"], ["belgee", "x"]],
-    sizes: [s(215, 60, 17, undefined, "X50+"), s(215, 55, 18, undefined, "X50+"), s(215, 65, 16, undefined, "X50")],
-    note: "X50 и X50+ — разные версии, и размеры у них свои. Название версии есть в документах на машину.",
-    source: { title: "Belgee: комплектации X50 и X50+", url: "https://belgee.ru/model/belgee-x50-plus/" }, checked: "2026-12-24",
+    sizes: [s(215, 60, 17, undefined, "X50 и X50+"), s(215, 55, 18, undefined, "X50 и X50+"), s(215, 65, 16, undefined, "X50")],
+    note: "X50 выпускают на 16-, 17- и 18-дюймовых дисках, X50+ на 17- и 18-дюймовых. Свой размер посмотрите на боковине шины или на табличке в проёме двери.",
+    source: { title: "Belgee: комплектации X50 и X50+", url: "https://belgee.ru/model/belgee-x50-plus/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [{ label: "215/60 R17 и 215/55 R18", front: 2.2, rear: 2.2 }],
+      note: "Цифры из руководства к X50. Отдельной нормы для полной загрузки в нём нет. Если у вас X50+ или шины R16, сверьтесь с табличкой на машине. Докатку качают сильнее, до 4,2 бар.",
+      source: { title: "Belgee: руководство по эксплуатации X50, раздел «Колёса и шины»", url: "https://belgee.ru/for-owners/service/technical-maintenance-usermanual/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "belgee-x70", name: "Belgee X70", acc: "Belgee X70", ru: "Белджи Х70", big: true, match: [["белджи", "x70"], ["белджи", "70"], ["belgee", "x70"]],
@@ -172,6 +177,11 @@ export const CARS: Car[] = [
     sizes: [s(235, 50, 19), s(245, 45, 20)],
     note: "Младшая комплектация идёт на 19-дюймовых дисках, старшие на 20-дюймовых.",
     source: { title: "Geely: комплектации Monjaro", url: "https://showroom.geely-motors.com/catalog/geely/monjaro/976695" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "235/50 R19 и 245/45 R20", front: 2.3, rear: 2.3 }],
+      note: "Норма одна для обоих размеров. Отдельных цифр для полной загрузки в руководстве нет. Докатку качают сильнее, до 4,2 бар.",
+      source: { title: "Geely: руководство по эксплуатации Monjaro, раздел «Колёса и шины»", url: "https://www.geely-motors.com/for-owners/technical-center/usermanual/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "tenet-t7", name: "Tenet T7", acc: "Tenet T7", ru: "Тенет Т7", big: true, match: [["тенет", "t7"], ["tenet", "t7"]],
@@ -295,9 +305,25 @@ export const CARS: Car[] = [
   },
   {
     slug: "geely-atlas", name: "Geely Atlas", acc: "Geely Atlas", ru: "Джили Атлас", big: true, match: [["джили", "атлас"], ["geely", "atlas"]],
-    sizes: [s(235, 50, 19)],
-    note: "Размер указан для Atlas нового поколения, который продают с 2024 года. У Atlas и Atlas Pro прежних лет колёса другие, у версии Flagship Sport диски 20-дюймовые.",
-    source: { title: "Geely: комплектации нового Atlas", url: "https://showroom.geely-motors.com/catalog/geely/atlas-2/1338039" }, checked: "2026-12-24",
+    sizes: [s(235, 55, 18), s(235, 50, 19), s(245, 45, 20)],
+    note: "Размеры указаны для Atlas нового поколения, который продают с 2024 года. У Atlas и Atlas Pro прежних лет колёса другие, сверьтесь с табличкой.",
+    source: { title: "Geely: руководство по эксплуатации Atlas, раздел «Параметры шин»", url: "https://www.geely-motors.com/for-owners/technical-center/usermanual/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [{ label: "R18, R19 и R20", front: 2.3, rear: 2.3 }],
+      note: "Норма одна для всех трёх размеров. Отдельных цифр для полной загрузки в руководстве нет. Докатку качают сильнее, до 4,2 бар.",
+      source: { title: "Geely: руководство по эксплуатации Atlas, раздел «Параметры шин»", url: "https://www.geely-motors.com/for-owners/technical-center/usermanual/" }, checked: "2026-12-25",
+    },
+  },
+  {
+    slug: "geely-coolray", name: "Geely Coolray", acc: "Geely Coolray", ru: "Джили Кулрей", big: true, match: [["кулрей"], ["кулрэй"], ["coolray"]],
+    sizes: [s(215, 60, 17), s(215, 55, 18)],
+    note: "Какой из двух размеров стоит на вашей машине, зависит от комплектации.",
+    source: { title: "Geely: руководство по эксплуатации Coolray и брошюра модели", url: "https://www.geely-motors.com/for-owners/technical-center/usermanual/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [{ label: "215/60 R17 и 215/55 R18", front: 2.3, rear: 2.3, fullFront: 2.5, fullRear: 2.5 }],
+      note: "Норма из руководства к обновлённому Coolray. У первых машин в руководстве было 2,2 бар, поэтому на Coolray прежних лет смотрите табличку на стойке кузова.",
+      source: { title: "Geely: руководство по эксплуатации Coolray (SX11-A5)", url: "https://www.geely-motors.com/for-owners/technical-center/usermanual/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "geely-cityray", name: "Geely Cityray", acc: "Geely Cityray", ru: "Джили Ситирей", big: true, match: [["ситирей"], ["ситирэй"], ["cityray"]],
@@ -439,7 +465,7 @@ export const MAKES: Make[] = [
   },
   {
     slug: "geely", name: "Geely", acc: "Джили", ru: "Джили", prefix: "geely-", match: /^(джили|geely)$/,
-    about: "На 19-дюймовых дисках у Monjaro и нового Atlas один размер, 235/50 R19. Старшие версии Monjaro идут на 245/45 R20, а Cityray на 225/55 R18.",
+    about: "На 19-дюймовых дисках у Monjaro и нового Atlas один размер, 235/50 R19. Старшие версии Monjaro идут на 245/45 R20, а Cityray на 225/55 R18. Coolray меньше остальных: у него 215/60 R17 или 215/55 R18.",
   },
 ];
 export const makePath = (m: Pick<Make, "slug">) => `${CARS_PATH}${m.slug}/`;

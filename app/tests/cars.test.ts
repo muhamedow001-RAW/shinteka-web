@@ -98,7 +98,7 @@ describe("поиск по машине", () => {
     ["хавал джолион", to("haval-jolion")], ["haval h9 шины", to("haval-h9")], ["шины на ниву", makePath({ slug: "niva" })], ["шины лада нива r16", makePath({ slug: "niva" })], ["шины на ниву шевроле", makePath({ slug: "niva" })], ["шины на ладу", makePath({ slug: "lada" })], ["хавал", makePath({ slug: "haval" })], ["шины на рено", makePath({ slug: "renault" })], ["шины на форд", CARS_PATH],
     ["мазда сх5", to("mazda-cx-5")], ["mazda cx-5 зимние", to("mazda-cx-5")], ["рав 4", to("toyota-rav4")], ["ниссан кашкай", to("nissan-qashqai")], ["форд фокус 2", to("ford-focus")], ["x-trail", to("nissan-x-trail")],
     ["шины на газель", "/shiny/legkogruzovye/"],
-    ["шины на киа рио", to("kia-rio")], ["белджи х50", to("belgee-x50")], ["Хавал Ф7 зимние", to("haval-f7")], ["tiggo 7 pro max", to("chery-tiggo-7-pro")], ["тенет т7", to("tenet-t7")], ["changan uni-s", to("changan-uni-s")],
+    ["шины на киа рио", to("kia-rio")], ["белджи х50", to("belgee-x50")], ["джили кулрей", to("geely-coolray")], ["размер шин кулрей", to("geely-coolray")], ["Хавал Ф7 зимние", to("haval-f7")], ["tiggo 7 pro max", to("chery-tiggo-7-pro")], ["тенет т7", to("tenet-t7")], ["changan uni-s", to("changan-uni-s")],
     ["крета", to("hyundai-creta")], ["давление в шинах веста", to("lada-vesta")], ["какое давление в шинах нива", makePath({ slug: "niva" })], ["шины на дастер r16", to("renault-duster")], ["шины на киа", makePath({ slug: "kia" })],
   ])("%s → %s", (q, path) => expect(carLandingFor(q)).toBe(path));
   it.each(["205/55 r16", "зимние шины", "пирелли айс зеро", "веста 185/65 r15", "инвестиции", "шины с шипами", "риск"])("%s — не машина", (q) => expect(carLandingFor(q)).toBeNull());
