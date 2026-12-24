@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { getIntegrations, getOrders } from "@/lib/store";
 import { catalog } from "@/lib/catalog";
-import { catalogSource, getJournal, getOutbox, ordersLive, readCatalogFile } from "@/lib/sync";
+import { catalogSource, getJournal, getOutbox, ordersLive, isStale, readCatalogFile, readStockAt } from "@/lib/sync";
 import { notifyConfigured } from "@/lib/notify";
 import { smsConfigured } from "@/lib/sms";
 import { lastNotice } from "@/lib/admin-stats";
@@ -22,7 +22,7 @@ export default async function AdminIntegrations() {
   await requireAdmin();
   const [cfg, orders] = await Promise.all([getIntegrations(), getOrders()]);
   const ts = catalogSource() === "ts";
-  const [file, outbox, journal] = ts ? await Promise.all([readCatalogFile(), getOutbox(), getJournal()]) : [null, [], []];
+  const [file, outbox, journal, stockAt] = ts ? await Promise.all([readCatalogFile(), getOutbox(), getJournal(), readStockAt()]) : [null, [], [], undefined];
   const failed = outbox.filter((i) => i.status === "failed");
   const pending = outbox.filter((i) => i.status === "pending" || i.status === "sent");
   const events = journal.slice(-25).reverse();
@@ -54,6 +54,7 @@ export default async function AdminIntegrations() {
             <p className="small muted">Обмен идёт сам каждые 15 минут: изменения каталога, статусы заказов, отправка заказов и заявок; раз в сутки — каталог целиком. Кнопка — то же самое прямо сейчас.</p>
             <dl className="adm-dl">
               <dt>Последний обмен</dt><dd>{msk(file?.deltaAt || file?.fullAt)}</dd>
+              {stockAt && <><dt>Остатки в Tires Sync обновлялись</dt><dd>{isStale(stockAt) ? <span className="err-text">{msk(stockAt)} — давно, сайт показывает старое наличие</span> : msk(stockAt)}</dd></>}
               <dt>Каталог целиком</dt><dd>{msk(file?.fullAt)}</dd>
               <dt>Шин на сайте</dt><dd>{catalog().length}</dd>
               <dt>Заказы в Tires Sync</dt><dd>{ordersLive() ? "уходят поставщику автоматически" : "с пометкой «тест» — поставщику не передаются, пока вы не решите иначе"}</dd>

@@ -2,6 +2,7 @@ import "server-only";
 import { deltaSync, errText, fullSync, syncOrders } from "./catalog";
 import { journal } from "./events";
 import { warmPhotos } from "../photos";
+import { checkStock } from "./freshness";
 import { flushOutbox } from "./outbox";
 import { requestSiteRevalidate } from "./site-revalidate";
 
@@ -34,6 +35,7 @@ export async function syncTick(state: TickState, now = Date.now()): Promise<{ re
   }
   await syncOrders().catch(() => {});
   await flushOutbox().catch(() => {});
+  await checkStock().catch(() => {});
   return { revalidated };
 }
 

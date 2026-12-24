@@ -7,7 +7,7 @@ import { notifyConfigured } from "@/lib/notify";
 import { smsConfigured } from "@/lib/sms";
 import { catalog } from "@/lib/catalog";
 import { listArticles } from "@/lib/content";
-import { catalogSource, getOutbox, getJournal, readCatalogFile } from "@/lib/sync";
+import { catalogSource, getOutbox, getJournal, isStale, readCatalogFile, readStockAt } from "@/lib/sync";
 import { Icon, type IconName } from "./_shell/icons";
 import QuickTiles from "./_shell/QuickTiles";
 
@@ -59,7 +59,7 @@ export default async function AdminHome() {
 
   // Tires Sync: последний обмен, очередь, ошибки за сутки
   const ts = catalogSource() === "ts";
-  const [file, outbox, journal] = ts ? await Promise.all([readCatalogFile(), getOutbox(), getJournal()]) : [null, [], []];
+  const [file, outbox, journal, stockAt] = ts ? await Promise.all([readCatalogFile(), getOutbox(), getJournal(), readStockAt()]) : [null, [], [], undefined];
   const lastSync = (file ? file.deltaAt || file.fullAt : undefined) || undefined;
   const pending = outbox.filter((i) => i.status === "pending" || i.status === "sent").length;
   const failed = outbox.filter((i) => i.status === "failed").length;
@@ -111,6 +111,7 @@ export default async function AdminHome() {
             ) : (
               <Health ok={null} title="Tires Sync" text="не подключён — каталог на демо-данных" />
             )}
+            {stockAt && <Health ok={!isStale(stockAt, now)} title="Остатки и цены" text={`в Tires Sync обновлялись ${ago(stockAt)}${isStale(stockAt, now) ? " — сайт показывает старое наличие" : ""}`} />}
             <Health ok={notifyConfigured() ? true : null} title="Уведомления вам в Telegram" text={notifyConfigured() ? "о заказах и заявках приходят" : "не подключено"} />
             <Health ok={tg ? tg.ok : notifyConfigured() ? true : null} title="Покупателям в Telegram" text={chText(!!(process.env.TELEGRAM_SHOP_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN), tg)} />
             <Health ok={max ? max.ok : process.env.MAX_BOT_TOKEN ? true : null} title="Покупателям в Макс" text={chText(!!process.env.MAX_BOT_TOKEN, max)} />

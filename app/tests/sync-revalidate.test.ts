@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 vi.mock("@/lib/sync/catalog", () => ({ deltaSync: m.deltaSync, fullSync: m.fullSync, syncOrders: m.syncOrders, errText: String }));
+vi.mock("@/lib/sync/freshness", () => ({ checkStock: vi.fn(async () => {}) }));
 vi.mock("@/lib/sync/outbox", () => ({ flushOutbox: m.flushOutbox }));
 vi.mock("@/lib/sync/events", () => ({ journal: m.journal }));
 vi.mock("@/lib/sync/site-revalidate", async (orig) => ({ ...(await orig<object>()), requestSiteRevalidate: m.revalidate }));

@@ -4,6 +4,7 @@ import { brandsInStock, sizesList, filterPath, sizeLabel } from "@/lib/catalog";
 import { getCallbacks, getLeads, getOrders } from "@/lib/store";
 import { readCatalogFile } from "@/lib/sync/catalog";
 import { getJournal } from "@/lib/sync/events";
+import { isStale, readStockAt } from "@/lib/sync/freshness";
 import { listArticles } from "@/lib/content";
 import { logout } from "./actions";
 import AdminShell, { type SystemStatus } from "./_shell/AdminShell";
@@ -24,11 +25,12 @@ const ago = (iso: string) => {
 /** Статус внизу меню: когда был последний обмен с Tires Sync и не упал ли он */
 async function systemStatus(): Promise<SystemStatus> {
   if (process.env.CATALOG_SOURCE !== "ts") return { ok: true, text: "Каталог: демо-данные" };
-  const [file, journal] = await Promise.all([readCatalogFile(), getJournal()]);
+  const [file, journal, stockAt] = await Promise.all([readCatalogFile(), getJournal(), readStockAt()]);
   const last = [...journal].reverse().find((e) => e.kind === "sync" || (e.kind === "error" && /sync/i.test(e.type)));
   const at = file.deltaAt || file.fullAt;
   if (last?.kind === "error") return { ok: false, text: `Tires Sync: ошибка обмена ${ago(last.at)}` };
   if (!at) return { ok: false, text: "Tires Sync: обмена ещё не было" };
+  if (stockAt && isStale(stockAt)) return { ok: false, text: `Остатки в Tires Sync обновлялись ${ago(stockAt)}` };
   const stale = Date.now() - Date.parse(at) > 60 * 60e3; // обмен раз в 15 мин — час без обмена уже повод проверить
   return { ok: !stale, text: `Tires Sync: обмен ${ago(at)}` };
 }

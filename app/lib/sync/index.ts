@@ -5,4 +5,5 @@ export { cancelFromAdmin, enqueueBooking, enqueueCancel, enqueueNotices, enqueue
 export { applyWebhookEvent } from "./webhook";
 export { getTsBookings, getTsOrderState, getTsOrders, type TsLinkStatus, type TsOrderState } from "./orders";
 export { getJournal } from "./events";
+export { isStale, readStockAt, stockText } from "./freshness";
 export { STATUS_NAME, mapCatalog, mapOffer, orderToTsRequest } from "./map";

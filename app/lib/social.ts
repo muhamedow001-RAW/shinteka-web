@@ -229,14 +229,14 @@ export async function socialTick(data: SocialData, now = new Date(), post = send
 let started = false;
 /**
  * Всё, из чего собираются посты: статьи, каталог, прайс, доставка, точки. Каталог — только настоящий и свежий: без копии
- * Tires Sync на сайте демо-шины, а при остановке обмена цены устаревают. Тогда постов о наличии просто нет.
+ * Tires Sync на сайте демо-шины, а когда остатки в самой Tires Sync стоят, цены устаревают. Тогда постов о наличии просто нет.
  */
 const FRESH_MS = 48 * 3600e3;
 export const freshTires = (list: Tire[] | null, at: string | null | undefined, now = Date.now()): Tire[] => (list && at && now - Date.parse(at) < FRESH_MS ? list : []);
 export async function socialData(): Promise<SocialData> {
-  const [store, { readCatalogFile }] = await Promise.all([import("./store"), import("./sync/catalog")]);
-  const [articles, prices, delivery, points, file] = await Promise.all([listPublished(), store.getPrices(), store.getDelivery(), store.getActivePoints(), readCatalogFile().catch(() => null)]);
-  return { articles, tires: freshTires(tsCatalog(), file?.deltaAt || file?.fullAt), prices, zones: delivery.zones, points, phone: SITE.phone };
+  const [store, { readStockAt }] = await Promise.all([import("./store"), import("./sync/freshness")]);
+  const [articles, prices, delivery, points, stockAt] = await Promise.all([listPublished(), store.getPrices(), store.getDelivery(), store.getActivePoints(), readStockAt()]);
+  return { articles, tires: freshTires(tsCatalog(), stockAt), prices, zones: delivery.zones, points, phone: SITE.phone };
 }
 
 export function startSocial(load = socialData) {
