@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Article } from "@/lib/content";
 import { SCHEMES, illustration, schemeFor, shareImage } from "@/lib/illustration";
-import { renderArt } from "@/lib/post-image";
 import type { Tire } from "@/lib/types";
 
 const tire = (id: string, brand: string, season: Tire["season"] = "winter"): Tire => ({ id, slug: id, brand, brandSlug: brand.toLowerCase(), model: "M", width: 205, profile: 55, diameter: 16, loadIndex: "94", speedIndex: "T", season, studded: true, runflat: false, dotYear: 0, price: 1, euGrip: "C", euNoise: 70, country: "", image: `https://shinteka.ru/foto/${id}-${id.repeat(10)}.jpg`, stock: [] } as unknown as Tire);
@@ -34,8 +33,5 @@ describe("картинка к материалу", () => {
   it("превью для соцсетей — JPEG, у видео превью нет", () => {
     expect(shareImage({ kind: "scheme", src: "/img/stati/akva.webp", alt: "" })).toBe("/img/stati/akva.jpg");
     expect(shareImage({ kind: "video", src: "/x.mp4", alt: "" })).toBeNull();
-  });
-  it("схема попадает и на картинку к посту канала", async () => {
-    expect((await renderArt({ kind: "scheme", head: "Давление", scheme: "davlenie" })).length).toBeGreaterThan(40_000);
   });
 });

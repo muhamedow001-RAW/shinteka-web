@@ -179,7 +179,7 @@ describe("пост партнёрам на 500 подписчиков", () => {
 describe("серия постов в новой группе", () => {
   let dir = "";
   const read = () => JSON.parse(readFileSync(path.join(dir, "social-series.json"), "utf8"));
-  const start = (p = {}) => writeFileSync(path.join(dir, "social-series.json"), JSON.stringify({ channel: "vk", until: "2026-12-27T02:00:00Z", perDay: 15, gapMin: [27, 142], nextAt: "2026-12-23T09:00:00Z", ...p }));
+  const start = (p = {}) => writeFileSync(path.join(dir, "social-series.json"), JSON.stringify({ channel: "vk", until: "2026-12-27T02:00:00Z", max: 15, windowH: 12, gapMin: [27, 142], nextAt: "2026-12-23T09:00:00Z", ...p }));
   beforeEach(() => {
     dir = mkdtempSync(path.join(tmpdir(), "series-"));
     for (const [k, v] of Object.entries({ SHINTEKA_DATA_DIR: dir, SOCIAL: "1", TELEGRAM_CHANNEL: "", MAX_CHANNEL_ID: "", VK_GROUP_ID: "1", VK_TOKEN: "t" })) vi.stubEnv(k, v);
@@ -196,11 +196,11 @@ describe("серия постов в новой группе", () => {
     expect(await seriesTick(data(), new Date("2026-12-23T12:00:00Z"), ok)).toBeNull();
     expect(read().done).toBe("статьи кончились");
   });
-  it("не больше perDay в день и не позже срока; после сна — один пост, а не все сразу", async () => {
-    start({ perDay: 1 });
+  it("не больше max за windowH часов подряд и не позже срока; после сна — один пост, а не все сразу", async () => {
+    start({ max: 1 });
     expect(await seriesTick(data(), new Date("2026-12-23T18:00:00Z"), ok)).not.toBeNull();
-    expect(await seriesTick(data(), new Date("2026-12-23T20:59:00Z"), ok)).toBeNull();
-    expect(await seriesTick(data(), new Date("2026-12-23T21:01:00Z"), ok)).not.toBeNull();
+    expect(await seriesTick(data(), new Date("2026-12-24T05:59:00Z"), ok)).toBeNull();
+    expect(await seriesTick(data(), new Date("2026-12-24T06:01:00Z"), ok)).not.toBeNull();
     start();
     expect(await seriesTick(data(), new Date("2026-12-27T02:00:00Z"), ok)).toBeNull();
     expect(read().done).toBe("время вышло");

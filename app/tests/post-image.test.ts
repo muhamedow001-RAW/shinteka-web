@@ -1,11 +1,12 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Article } from "@/lib/content";
 import { SEED_DELIVERY } from "@/lib/delivery";
 import { imageType } from "@/lib/photos";
-import { ART_H, ART_W, articleArt, artHead, photoPool, renderArt } from "@/lib/post-image";
+import { ART_H, ART_W, articleArts, artHead, renderArt } from "@/lib/post-image";
+import { STOCK, stockFor } from "@/lib/post-photos";
 import { SEED_PRICES } from "@/lib/prices";
 import { postText, pricePosts, risky, sizePost, socialTick, type SocialData } from "@/lib/social";
 import type { Tire } from "@/lib/types";
@@ -16,34 +17,42 @@ const tire = (id: string, brand: string, model: string, price: number, p: Partia
 const TIRES = [tire("1", "Pirelli", "Ice Zero", 9000), tire("2", "Ikon", "Autograph Ice 9", 8000), tire("3", "Gislaved", "Nord Frost", 6000), tire("4", "Ikon", "Autograph Snow 3", 7000, { studded: false })];
 const data: SocialData = { articles: [article("Давление в шинах")], tires: TIRES, prices: SEED_PRICES, zones: SEED_DELIVERY.zones, points: [{ name: "Юнона", hours: "Ежедневно 9:00–20:00" }], phone: "+7 (000) 000-00-00" };
 const table = (rows: string[][]) => ({ type: "table" as const, caption: "Нормы", head: ["Что", "Сколько"], rows });
+const withTable = article("Давление в шинах", { blocks: [table([["Лето", "1,6 мм"], ["Зима", "4 мм"]])] });
 
 describe("картинка к посту: что рисуем", () => {
   it("размер — все модели одинаковыми строками, никто не выделен", () => {
-    const art = sizePost(data, { slug: "205-55-r16", width: 205, profile: 55, diameter: 16 }, NOON)!.art!;
+    const art = sizePost(data, { slug: "205-55-r16", width: 205, profile: 55, diameter: 16 }, NOON)!.arts![1];
     if (art.kind !== "list") throw new Error(art.kind);
     expect(art.rows).toHaveLength(4);
     for (const r of art.rows) expect(Object.keys(r).sort()).toEqual(["name", "photo", "value"]);
     expect(art.foot).toContain("23 декабря 2026");
   });
   it("слов рекламы на картинках нет", () => {
-    for (const p of pricePosts(data, NOON)) expect(risky(JSON.stringify(p.art))).toBe(false);
+    for (const p of pricePosts(data, NOON)) expect(risky(JSON.stringify(p.arts))).toBe(false);
   });
-  it("статья: короткая таблица, иначе фото по теме; к летней теме зимнюю шину не ставим", () => {
-    expect(articleArt(article("Что взять в дорогу", { blocks: [table([["Лето", "1,6 мм"], ["Зима", "4 мм"]])] }), TIRES).kind).toBe("table");
-    expect(articleArt(article("Что взять в дорогу", { blocks: [table([["Лето", "очень длинное пояснение, которое не поместится на картинку"], ["Зима", "4 мм"]])] }), TIRES).kind).toBe("photo");
-    expect(articleArt(article("Летние шины для дачи"), TIRES)).toMatchObject({ kind: "text", text: "Короткий ответ на вопрос читателя." });
-    expect(articleArt(article("Какая минимальная глубина протектора?"), TIRES)).toMatchObject({ kind: "scheme", scheme: "glubina" });
-    // оценка в заголовке — без снимка конкретной модели
-    for (const h of ["Самые надёжные шины", "Рейтинг шин", "Какие зимние шины выбрать"]) expect(articleArt(article(h), TIRES).kind).toBe("text");
+  it("статья: обложка и второй снимок, таблица — если помещается", () => {
+    const kinds = (rows: string[][]) => articleArts(article("Что взять в дорогу", { blocks: [table(rows)] })).map((x) => x.kind);
+    expect(kinds([["Лето", "1,6 мм"], ["Зима", "4 мм"]])).toEqual(["cover", "shot", "table"]);
+    expect(kinds([["Лето", "очень длинное пояснение, которое не поместится на картинку"], ["Зима", "4 мм"]])).toEqual(["cover", "shot"]);
+  });
+  it("снимки по теме: два разных, у каждого есть источник; летом — без снега, недавние не повторяются", () => {
+    const list = readFileSync("../tools/stock/photos.txt", "utf8").trim().split(/\r?\n/).map((l) => l.split(" "));
+    expect(list.map((l) => l[0]).sort()).toEqual([...STOCK].sort());
+    expect(list.every((l) => l.length === 3)).toBe(true);
+    for (const h1 of JSON.parse(readFileSync("content/articles.json", "utf8")).map((a: Article) => a.h1)) {
+      const [a, b] = stockFor({ slug: h1, h1 });
+      expect(STOCK, h1).toContain(a);
+      expect(STOCK, h1).toContain(b);
+      expect(a, h1).not.toBe(b);
+    }
+    const pool = Array.from({ length: 20 }, (_, i) => stockFor({ slug: `s${i}`, h1: "Как выбрать летние шины" })).flat();
+    expect(pool.some((p) => /sneg|zim|led|gorod/.test(p))).toBe(false);
+    const [a] = stockFor({ slug: "x", h1: "Как тормозить на льду" });
+    expect(stockFor({ slug: "x", h1: "Как тормозить на льду" }, new Set([a]))[0]).not.toBe(a);
   });
   it("заголовок короче, если мысль закончена до двоеточия", () => {
     expect(artHead("Самые тихие шины: как выбрать без гула")).toBe("Самые тихие шины");
     expect(artHead("Докатка: сколько можно ехать")).toBe("Докатка: сколько можно ехать");
-  });
-  it("одинаковые снимки не повторяются, порядок у поста постоянный", () => {
-    const same = [tire("1", "Ikon", "A", 1), tire("5", "Ikon", "A", 1, { image: "https://x.ru/foto/5-1111111111.jpg" }), tire("6", "Ikon", "B", 1)];
-    expect(photoPool(same, "x")).toHaveLength(2);
-    expect(photoPool(same, "x")).toEqual(photoPool(same, "x"));
   });
   it("длинный текст укладывается в подпись Telegram, список не обрывается", () => {
     const items = Array.from({ length: 8 }, (_, i) => `Пункт ${i + 1} ${"слово ".repeat(14)}конец`);
@@ -62,16 +71,32 @@ describe("картинка к посту: отправка", () => {
   it("рисуется PNG 1080×1350, даже когда фото не загрузились", async () => {
     vi.stubEnv("SHINTEKA_DATA_DIR", mkdtempSync(path.join(tmpdir(), "post-image-")));
     for (const p of [sizePost(data, { slug: "205-55-r16", width: 205, profile: 55, diameter: 16 }, NOON)!, ...pricePosts(data, NOON)]) {
-      const b = await renderArt(p.art!);
-      expect(imageType(b)).toBe("image/png");
-      expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([ART_W, ART_H]);
+      expect(p.arts!.length).toBeGreaterThan(1);
+      for (const art of p.arts!) {
+        const b = await renderArt(art);
+        expect(imageType(b)).toBe("image/png");
+        expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([ART_W, ART_H]);
+      }
     }
   });
-  it("в Telegram уходит фото с подписью и кнопкой", async () => {
+  it("в Telegram уходит альбом: обложка и таблица, подпись — у первого кадра, бот — строкой", async () => {
     on();
     const calls: [string, FormData][] = [];
     vi.stubGlobal("fetch", vi.fn(async (u: string, i: { body: FormData }) => { calls.push([u, i.body]); return new Response("{}"); }));
-    expect(await socialTick(data, NOON)).toHaveLength(1);
+    expect(await socialTick({ ...data, articles: [withTable] }, NOON)).toHaveLength(1);
+    expect(calls[0][0]).toMatch(/\/sendMediaGroup$/);
+    const media = JSON.parse(String(calls[0][1].get("media")));
+    expect(media).toHaveLength(2);
+    expect(media[0].caption).toContain("Короткий ответ");
+    expect(media[0].caption).toContain("t.me/shop_bot");
+    expect(media[1].caption).toBeUndefined();
+    expect((calls[0][1].get("p1") as Blob).size).toBeGreaterThan(5000);
+  });
+  it("один кадр — фото с подписью и кнопкой", async () => {
+    on();
+    const calls: [string, FormData][] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: string, i: { body: FormData }) => { calls.push([u, i.body]); return new Response("{}"); }));
+    expect(await socialTick({ ...data, articles: [article("Что взять в дорогу")] }, NOON)).toHaveLength(1);
     expect(calls).toHaveLength(1);
     expect(calls[0][0]).toMatch(/\/sendPhoto$/);
     expect(calls[0][1].get("caption")).toContain("Короткий ответ");
@@ -81,9 +106,9 @@ describe("картинка к посту: отправка", () => {
   it("картинку не приняли — уходит текст; связь оборвалась — второй раз сразу не шлём", async () => {
     on();
     const urls: string[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (u: string) => { urls.push(u.split("/").at(-1)!); return new Response("{}", { status: u.endsWith("sendPhoto") ? 400 : 200 }); }));
-    expect(await socialTick(data, NOON)).toHaveLength(1);
-    expect(urls).toEqual(["sendPhoto", "sendMessage"]);
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => { urls.push(u.split("/").at(-1)!); return new Response("{}", { status: u.endsWith("sendMediaGroup") ? 400 : 200 }); }));
+    expect(await socialTick({ ...data, articles: [withTable] }, NOON)).toHaveLength(1);
+    expect(urls).toEqual(["sendMediaGroup", "sendMessage"]);
     on();
     const down = vi.fn(async () => { throw new Error("нет связи"); });
     vi.stubGlobal("fetch", down);

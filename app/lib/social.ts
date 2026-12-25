@@ -10,7 +10,8 @@ import type { Season, Tire } from "./types";
 import { AVG_TIRE, PICKUP_TIERS, SELL_TIERS, perSet, rub as rubB2b } from "./b2b";
 import { MAX_API } from "./bot-max";
 import { illustration, shareImage } from "./illustration";
-import { articleArt, photoPool, renderArt, tirePhoto, type Art } from "./post-image";
+import { articleArts, renderArt, tirePhoto, type Art } from "./post-image";
+import { stockFor, type Stock } from "./post-photos";
 import { SITE, sitePublic } from "./site";
 
 /**
@@ -27,8 +28,8 @@ import { SITE, sitePublic } from "./site";
 export type Channel = "telegram" | "max" | "vk";
 export const CHANNEL_NAME: Record<Channel, string> = { telegram: "Telegram", max: "Макс", vk: "ВКонтакте" };
 export interface Posted { slug: string; channel: Channel; at: string }
-/** art — из чего рисовать картинку. id: у статьи — её slug, «size:205-55-r16» — наличие по размеру, «price:…» — прайс на услугу. path — страница сайта */
-export interface Post { id: string; title: string; text: string; path: string; art?: Art }
+/** arts — кадры поста по порядку, первый — обложка. id: у статьи — её slug, «size:205-55-r16» — наличие по размеру, «price:…» — прайс на услугу. path — страница сайта */
+export interface Post { id: string; title: string; text: string; path: string; arts?: Art[] }
 export interface SocialData { articles: Article[]; tires: Tire[]; prices: Prices; zones: Zone[]; points: { name: string; hours: string }[]; phone: string;
   /** подписчиков Telegram-канала; не узнали — нет значения, пост партнёрам ждёт */
   subscribers?: number }
@@ -84,8 +85,10 @@ export function sizePost(d: SocialData, size: { slug: string; width: number; pro
     `Шиномонтаж четырёх колёс R${size.diameter}: ${rub(setFull(d.prices, "car", size.diameter))}, для низкого профиля, RunFlat и больших машин ${rub(setFull(d.prices, "lp", size.diameter))}. Со склада привозим на точку за 1–2 дня, оплата при получении.`,
     `${where(d)} Телефон ${d.phone}`,
   ].filter(Boolean).join("\n\n");
-  const art: Art = { kind: "list", head: name, sub: "Цена за одну шину, все модели в наличии", foot: `Цены на ${dateRu(now)}`, rows: [...best].map(([n, t]) => ({ name: n, value: rub(t.price), photo: tirePhoto(t) })) };
-  return { id: `size:${size.slug}`, title: name, text, art, path: filterPath({ season, width: size.width, profile: size.profile, diameter: size.diameter }) };
+  const [photo] = stockFor({ slug: size.slug, h1: season === "winter" ? "Зимние шины" : "Шины для дождя: протектор, аквапланирование" });
+  const cover: Art = { kind: "cover", head: name, sub: `Моделей: ${best.size}, от ${rub(Math.min(...[...best.values()].map((t) => t.price)))} за шину`, stock: photo };
+  const art: Art = { kind: "list", head: name, sub: "Цена за одну шину, все модели в наличии", foot: `Цены на ${dateRu(now)}`, stock: photo, rows: [...best].map(([n, t]) => ({ name: n, value: rub(t.price), photo: tirePhoto(t) })) };
+  return { id: `size:${size.slug}`, title: name, text, arts: [cover, art], path: filterPath({ season, width: size.width, profile: size.profile, diameter: size.diameter }) };
 }
 
 /** Прайс на услуги и доставку — полными списками из админки */
@@ -93,12 +96,12 @@ export function pricePosts(d: SocialData, now: Date): Post[] {
   const p = d.prices, [car, lp] = p.mount, foot = `Цены на ${dateRu(now)}.\n\n${where(d)} Телефон ${d.phone}`;
   const x = (n: string) => p.extras.find((e) => e.name === n)?.price;
   const hole = [["жгут, колесо не снимаем", x("Установка жгута без снятия колеса")], ["грибок", x("Установка грибка")], ["заплатка", x("Установка заплатки")]].filter(([, v]) => v).map(([n, v]) => `• ${n}: ${v} ₽`);
-  const list = (head: string, sub: string, rows: { name: string; value: string; note?: string }[]): Art => ({ kind: "list", head, sub, rows, ...(rows.length <= 4 ? { photos: photoPool(d.tires, head) } : {}), foot: `Цены на ${dateRu(now)}` });
+  const list = (stock: Stock, head: string, sub: string, rows: { name: string; value: string; note?: string }[]): Art[] => [{ kind: "cover", head, stock }, { kind: "list", head, sub, rows, stock, foot: `Цены на ${dateRu(now)}` }];
   return [
-    { id: "price:mount", title: "Сколько стоит шиномонтаж", art: list("Сколько стоит шиномонтаж", "Четыре колеса. Слева легковая, справа внедорожник, RunFlat или низкий профиль", car.cols.map((c, i) => ({ name: c, value: rub(car.total1[i] * 4), note: lp.total1[i] ? rub(lp.total1[i] * 4) : "" }))), path: "/shinomontazh/ceny/", text: `Сколько стоит шиномонтаж: четыре колеса\n\nЛегковая машина / низкий профиль, RunFlat и внедорожник\n${car.cols.map((c, i) => (lp.total1[i] ? `• ${c}: ${rub(car.total1[i] * 4)} / ${rub(lp.total1[i] * 4)}` : `• ${c}: ${rub(car.total1[i] * 4)}`)).join("\n")}\n\nСюда входит снятие и установка колеса, замена шины, балансировка и мойка. Со своими шинами цена та же.\n\n${foot}` },
-    { id: "price:rims", title: "Сколько стоит выправить диск", art: list("Сколько стоит выправить диск", "Литые по размеру, стальные любого размера", [...p.rimsCast.cols.map((c, i) => ({ name: `Литой ${c}`, value: `от ${rub(p.rimsCast.from[i])}` })), { name: "Стальной", value: `от ${rub(p.rimsSteelFrom)}` }]), path: "/shinomontazh/remont-diskov/", text: `Сколько стоит выправить диск\n\nЛитой\n${p.rimsCast.cols.map((c, i) => `• ${c}: от ${rub(p.rimsCast.from[i])}`).join("\n")}\n\nСтальной, любой размер: от ${rub(p.rimsSteelFrom)}\n\nТочную сумму мастер называет после осмотра. Диск с трещиной надёжнее заменить.\n\n${foot}` },
-    ...(hole.length ? [{ id: "price:puncture", title: "Сколько стоит ремонт прокола", art: list("Сколько стоит ремонт прокола", "Прокол в протекторе, цена за один", [["Жгут, колесо не снимаем", x("Установка жгута без снятия колеса")], ["Грибок", x("Установка грибка")], ["Заплатка", x("Установка заплатки")]].filter(([, v]) => v).map(([n, v]) => ({ name: `${n}`, value: `${v} ₽` }))), path: "/shinomontazh/remont-shin/", text: `Сколько стоит ремонт прокола\n\n${hole.join("\n")}\n\nРемонтируют проколы в протекторе. Порез или прокол на боковине обычно не чинят: повреждены нити, которые держат шину.\n\n${foot}` }] : []),
-    { id: "price:delivery", title: "Доставка шин: зоны и цены", art: list("Доставка шин по Петербургу", "И ближайшим районам области. На точке забрать бесплатно", d.zones.map((z) => ({ name: z.name, value: rub(z.price) }))), path: "/dostavka/", text: `Доставка шин по Петербургу и ближайшим районам области\n\n${d.zones.map((z) => `• ${z.name}: ${rub(z.price)}`).join("\n")}\n\nЗабрать на точке можно бесплатно. Оплата при получении.\n\n${foot}` },
+    { id: "price:mount", title: "Сколько стоит шиномонтаж", arts: list("stanok", "Сколько стоит шиномонтаж", "Четыре колеса. Слева легковая, справа внедорожник, RunFlat или низкий профиль", car.cols.map((c, i) => ({ name: c, value: rub(car.total1[i] * 4), note: lp.total1[i] ? rub(lp.total1[i] * 4) : "" }))), path: "/shinomontazh/ceny/", text: `Сколько стоит шиномонтаж: четыре колеса\n\nЛегковая машина / низкий профиль, RunFlat и внедорожник\n${car.cols.map((c, i) => (lp.total1[i] ? `• ${c}: ${rub(car.total1[i] * 4)} / ${rub(lp.total1[i] * 4)}` : `• ${c}: ${rub(car.total1[i] * 4)}`)).join("\n")}\n\nСюда входит снятие и установка колеса, замена шины, балансировка и мойка. Со своими шинами цена та же.\n\n${foot}` },
+    { id: "price:rims", title: "Сколько стоит выправить диск", arts: list("diski-polki", "Сколько стоит выправить диск", "Литые по размеру, стальные любого размера", [...p.rimsCast.cols.map((c, i) => ({ name: `Литой ${c}`, value: `от ${rub(p.rimsCast.from[i])}` })), { name: "Стальной", value: `от ${rub(p.rimsSteelFrom)}` }]), path: "/shinomontazh/remont-diskov/", text: `Сколько стоит выправить диск\n\nЛитой\n${p.rimsCast.cols.map((c, i) => `• ${c}: от ${rub(p.rimsCast.from[i])}`).join("\n")}\n\nСтальной, любой размер: от ${rub(p.rimsSteelFrom)}\n\nТочную сумму мастер называет после осмотра. Диск с трещиной надёжнее заменить.\n\n${foot}` },
+    ...(hole.length ? [{ id: "price:puncture", title: "Сколько стоит ремонт прокола", arts: list("spustilo-2", "Сколько стоит ремонт прокола", "Прокол в протекторе, цена за один", [["Жгут, колесо не снимаем", x("Установка жгута без снятия колеса")], ["Грибок", x("Установка грибка")], ["Заплатка", x("Установка заплатки")]].filter(([, v]) => v).map(([n, v]) => ({ name: `${n}`, value: `${v} ₽` }))), path: "/shinomontazh/remont-shin/", text: `Сколько стоит ремонт прокола\n\n${hole.join("\n")}\n\nРемонтируют проколы в протекторе. Порез или прокол на боковине обычно не чинят: повреждены нити, которые держат шину.\n\n${foot}` }] : []),
+    { id: "price:delivery", title: "Доставка шин: зоны и цены", arts: list("stopka-disk", "Доставка шин по Петербургу", "И ближайшим районам области. На точке забрать бесплатно", d.zones.map((z) => ({ name: z.name, value: rub(z.price) }))), path: "/dostavka/", text: `Доставка шин по Петербургу и ближайшим районам области\n\n${d.zones.map((z) => `• ${z.name}: ${rub(z.price)}`).join("\n")}\n\nЗабрать на точке можно бесплатно. Оплата при получении.\n\n${foot}` },
   ];
 }
 
@@ -108,7 +111,7 @@ export const PARTNERS_AT = 500;
  * Пост «Партнёрам»: выходит один раз, когда в канале набралось PARTNERS_AT подписчиков, вместо обычного поста дня.
  * Ждёт BOT_PARTNERS=1 — признака, что бот продаж уже принимает заявку партнёра (docs/bot-scenario.md): звать в форму, которой нет, нельзя.
  */
-export function partnersPost(d: SocialData): Post {
+export function partnersPost(_d: SocialData): Post {
   const span = (t: readonly { pct: number }[]) => `${rubB2b(perSet(t[0].pct)).replace(/\s₽/, "")}–${rubB2b(perSet(t[t.length - 1].pct))}`;
   const text = `Шиномонтажам, мастерам и продавцам шин: как с нами работают
 
@@ -122,17 +125,17 @@ export function partnersPost(d: SocialData): Post {
 Как это устроено: заказ оформляете в своём кабинете, до нашей точки привозим за 1–2 дня. Начать можно с одного комплекта, ИП или ООО не обязательно.
 
 Заявка в боте: какой формат интересен, где ваша точка и как с вами связаться. Дальше перезванивает менеджер.`;
-  return { id: "partners", title: "Партнёрам: шиномонтажам и продавцам шин", text, path: "/partneram/", art: { kind: "text", head: "Шиномонтажам и продавцам шин", text: `Продавать без склада, выдавать заказы или передавать клиентов. До ${rubB2b(perSet(SELL_TIERS[SELL_TIERS.length - 1].pct))} с комплекта.`, photos: photoPool(d.tires, "partners") } };
+  return { id: "partners", title: "Партнёрам: шиномонтажам и продавцам шин", text, path: "/partneram/", arts: [{ kind: "cover", stock: "masterskaya", head: "Шиномонтажам и продавцам шин", sub: `До ${rubB2b(perSet(SELL_TIERS[SELL_TIERS.length - 1].pct))} с комплекта` }] };
 }
 
 /** Очередь статей: самая новая, самая старая, снова новая — и свежее не ждёт, и ранние доходят до читателя */
-function articlePosts(d: SocialData, mine: Posted[], now: Date): Post[] {
+function articlePosts(d: SocialData, mine: Posted[], now: Date, used?: ReadonlySet<string>): Post[] {
   const done = new Set(mine.map((p) => p.slug));
   const at = (a: Article) => a.publishedAt ?? a.createdAt;
   return d.articles
     .filter((a) => a.status === "published" && !done.has(a.slug) && !offSeason(a, now) && !oneBrand(a))
     .sort((a, b) => at(b).localeCompare(at(a)))
-    .map((a) => ({ id: a.slug, title: a.h1, text: postText(a), path: articlePath(a), art: articleArt(a, d.tires) }))
+    .map((a) => ({ id: a.slug, title: a.h1, text: postText(a), path: articlePath(a), arts: articleArts(a, used) }))
     .filter((p) => !risky(p.text));
 }
 
@@ -221,18 +224,37 @@ export function postBody(channel: Channel, a: Post): object {
     : { text: a.text, ...(links ? { attachments: [{ type: "inline_keyboard", payload: { buttons: [[{ type: "link", ...button }]] } }] } : {}) };
 }
 
-/** Та же запись, но картинка с подписью. null — картинка не нарисовалась или Telegram её не принял: отправляем текстом */
+/** Кадры поста в JPEG; не нарисовался один — остаются остальные */
+async function shots(a: Post): Promise<Buffer[]> {
+  const { default: sharp } = await import("sharp"), out: Buffer[] = [];
+  for (const art of a.arts ?? []) {
+    const jpg = await renderArt(art).then((png) => sharp(png).jpeg({ quality: 90 }).toBuffer()).catch((e) => { console.warn("social: картинка не нарисовалась:", e instanceof Error ? e.message : e); return null; });
+    if (jpg) out.push(jpg);
+  }
+  return out;
+}
+
+/**
+ * Та же запись с медиа: один кадр — фото с подписью и кнопкой, несколько — альбом (кнопок у альбомов Telegram нет, бот — строкой в подписи).
+ * null — кадров нет или Telegram их не принял: отправляем текстом.
+ */
 async function sendPhoto(a: Post): Promise<boolean | null> {
-  const png = await renderArt(a.art!).catch((e) => { console.warn("social: картинка не нарисовалась:", e instanceof Error ? e.message : e); return null; });
-  if (!png) return null;
+  const pics = await shots(a);
+  if (!pics.length) return null;
   const { chat_id, text, reply_markup } = postBody("telegram", a) as { chat_id: string; text: string; reply_markup?: object };
-  const form = new FormData();
+  const form = new FormData(), file = (b: Buffer) => new Blob([new Uint8Array(b)], { type: "image/jpeg" });
   form.set("chat_id", chat_id);
-  form.set("caption", text);
-  if (reply_markup) form.set("reply_markup", JSON.stringify(reply_markup));
-  form.set("photo", new Blob([new Uint8Array(png)], { type: "image/png" }), "post.png");
+  if (pics.length === 1) {
+    form.set("caption", text);
+    if (reply_markup) form.set("reply_markup", JSON.stringify(reply_markup));
+    form.set("photo", file(pics[0]), "post.jpg");
+  } else {
+    const bot = shopBotButton(a), tail = bot ? `\n\n${bot.text}: ${bot.url}` : "";
+    form.set("media", JSON.stringify(pics.map((_, i) => ({ type: "photo", media: `attach://p${i}`, ...(i ? {} : { caption: text.length + tail.length <= CAPTION ? text + tail : text }) }))));
+    pics.forEach((b, i) => form.set(`p${i}`, file(b), `p${i}.jpg`));
+  }
   // обрыв связи — ошибка, а не «отправить текстом»: пост мог дойти, и вышли бы два
-  const res = await fetch(`https://api.telegram.org/bot${channelToken()}/sendPhoto`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+  const res = await fetch(`https://api.telegram.org/bot${channelToken()}/${pics.length === 1 ? "sendPhoto" : "sendMediaGroup"}`, { method: "POST", body: form, signal: AbortSignal.timeout(90_000) });
   if (res.ok) return true;
   console.warn(`social: Telegram не принял картинку (${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)})`);
   return res.status === 400 || res.status === 413 ? null : false;
@@ -243,16 +265,13 @@ async function sendPhoto(a: Post): Promise<boolean | null> {
  * ошибка 27), а фото для сообщений — открыта (без peer_id: с ним сервер отвечает пустотой): загружаем там и прикрепляем к записи. Не вышло — пост уходит текстом.
  */
 async function vkPicture(a: Post): Promise<string | null> {
-  if (!a.art) return null;
   const api = async <T>(method: string, params: Record<string, string>): Promise<T> => {
     const r = await fetch(`https://api.vk.com/method/${method}`, { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams({ ...params, v: "5.199" }), signal: AbortSignal.timeout(15_000) });
     const j = (await r.json()) as { response?: T; error?: { error_code?: number; error_msg?: string } };
     if (!j.response) throw new Error(`${method}: ${j.error?.error_code} ${j.error?.error_msg}`);
     return j.response;
   };
-  try {
-    const { default: sharp } = await import("sharp");
-    const jpg = await sharp(await renderArt(a.art)).jpeg({ quality: 90 }).toBuffer();
+  const upload = async (jpg: Buffer) => {
     const url = String((await api<{ upload_url: string }>("photos.getMessagesUploadServer", {})).upload_url);
     if (!/^https:\/\/([\w-]+\.)+(vk\.com|vk\.ru|userapi\.com|vkuserphoto\.ru)\//.test(url)) throw new Error("незнакомый адрес загрузки");
     const form = new FormData();
@@ -260,7 +279,12 @@ async function vkPicture(a: Post): Promise<string | null> {
     const up = (await (await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) })).json()) as { server?: number; photo?: string; hash?: string };
     if (!up.photo || up.photo === "[]" || !up.hash) throw new Error("загрузка: фото не принято");
     const [ph] = await api<{ id: number; owner_id: number; access_key?: string }[]>("photos.saveMessagesPhoto", { server: String(up.server), photo: up.photo, hash: up.hash });
-    return ph ? `photo${ph.owner_id}_${ph.id}${ph.access_key ? `_${ph.access_key}` : ""}` : null;
+    return ph ? `photo${ph.owner_id}_${ph.id}${ph.access_key ? `_${ph.access_key}` : ""}` : "";
+  };
+  try {
+    const ids: string[] = [];
+    for (const jpg of await shots(a)) ids.push(await upload(jpg));
+    return ids.filter(Boolean).join(",") || null;
   } catch (e) {
     console.warn("social: картинка для ВКонтакте не загрузилась:", e instanceof Error ? e.message : e);
     return null;
@@ -277,7 +301,7 @@ async function send(channel: Channel, a: Post): Promise<boolean> {
     return !!j?.response?.post_id;
   }
   const tg = channel === "telegram";
-  if (tg && a.art && a.text.length <= CAPTION) {
+  if (tg && a.arts?.length && a.text.length <= CAPTION) {
     const done = await sendPhoto(a);
     if (done !== null) return done;
   }
@@ -336,16 +360,24 @@ async function saveJson(to: string, data: unknown) {
  * data/social-series.json, сама заканчивается в until или когда статьи кончились; потом канал живёт по обычному расписанию.
  * Компьютер спал — пропущенное не вываливается разом: выходит один пост и снова случайный промежуток.
  */
-export interface Series { channel: Channel; until: string; perDay: number; gapMin: [number, number]; nextAt: string; fails?: number; done?: string }
+/** max — предел постов за windowH часов подряд */
+export interface Series { channel: Channel; until: string; max: number; windowH: number; gapMin: [number, number]; nextAt: string; fails?: number; done?: string }
 const seriesFile = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "social-series.json");
-const artKey = (p?: Post) => (p?.art?.kind === "scheme" ? p.art.scheme : p?.art?.kind === "photo" ? p.art.photos[0] : p?.id);
-
-/** Следующая статья серии: та же очередь, но без картинки, которая была в последних пяти постах */
+/** Следующая статья серии: та же очередь, но без снимков, которые были в последних шести постах */
 export function seriesPost(d: SocialData, posted: Posted[], channel: Channel, now: Date): Post | null {
-  const mine = posted.filter((p) => p.channel === channel);
-  const recent = new Set(articlePosts({ ...d }, [], now).filter((p) => mine.slice(-5).some((x) => x.slug === p.id)).map(artKey));
-  const queue = articlePosts(d, mine, now), from = mine.length % 2 ? [...queue].reverse() : queue;
-  return from.find((p) => !recent.has(artKey(p))) ?? from[0] ?? null;
+  const mine = posted.filter((p) => p.channel === channel), used = usedShots(d, mine.slice(-6));
+  const queue = articlePosts(d, mine, now, used), from = mine.length % 2 ? [...queue].reverse() : queue;
+  return from.find((p) => !shotsOf(p).slice(0, 1).some((x) => used.has(x))) ?? from[0] ?? null;
+}
+const shotsOf = (p: Post) => (p.arts ?? []).flatMap((x) => (x.stock ? [x.stock] : []));
+/** Какие снимки уже были: повторяем выбор по порядку постов, он зависит только от них */
+function usedShots(d: SocialData, last: Posted[]): Set<string> {
+  const out = new Set<string>();
+  for (const p of last) {
+    const a = d.articles.find((x) => x.slug === p.slug);
+    if (a) for (const s of stockFor(a, new Set(out))) out.add(s);
+  }
+  return out;
 }
 
 export async function seriesTick(data: SocialData, now = new Date(), post = send, random = Math.random): Promise<Posted | null> {
@@ -355,8 +387,8 @@ export async function seriesTick(data: SocialData, now = new Date(), post = send
   if (now >= new Date(s.until)) return end("время вышло");
   if (now < new Date(s.nextAt)) return null;
   const nextAt = new Date(now.getTime() + (s.gapMin[0] + random() * (s.gapMin[1] - s.gapMin[0])) * 60_000).toISOString();
-  const posted = await readPosted(), day = (at: string | Date) => msk(new Date(at)).toISOString().slice(0, 10);
-  if (posted.filter((p) => p.channel === s.channel && day(p.at) === day(now)).length >= s.perDay) return null;
+  const posted = await readPosted(), from = now.getTime() - s.windowH * 3600e3;
+  if (posted.filter((p) => p.channel === s.channel && Date.parse(p.at) > from).length >= s.max) return null;
   const a = seriesPost(data, posted, s.channel, now);
   if (!a) return end("статьи кончились");
   // промежуток записываем до отправки: оборвётся сайт — не выйдет второй такой же пост сразу
