@@ -111,14 +111,19 @@ export const CARS: Car[] = [
     pressure: {
       rows: [],
       note: "В руководстве к Jolion цифр нет: завод отсылает к табличке на стойке кузова со стороны водителя. Поэтому советы «качайте 2,3» из интернета сверяйте с ней.",
-      source: { title: "Haval: руководство по эксплуатации Jolion", url: "https://haval-auto.com/journal/davlenie-v-shinah-haval-jolion/" }, checked: "2026-12-24",
+      source: { title: "Haval: руководство по эксплуатации Jolion", url: "https://haval.ru/owners/instructions/" }, checked: "2026-12-25",
     },
   },
   {
     slug: "haval-m6", name: "Haval M6", acc: "Haval M6", ru: "Хавал М6", big: true, match: [["хавал", "м6"], ["хавейл", "м6"], ["haval", "m6"], ["хавал", "m6"]],
-    sizes: [s(225, 65, 17)],
-    note: "Индекс нагрузки на сайте производителя не указан, возьмите его с таблички на стойке двери.",
-    source: { title: "Haval: характеристики M6", url: "https://haval.ru/models/haval-m6/" }, checked: "2026-12-24",
+    sizes: [s(225, 65, 17, 102)],
+    note: "В руководстве к M6 указан один размер шин. Запаска узкая, временная: на ней можно только доехать до шиномонтажа.",
+    source: { title: "Haval: характеристики M6 и руководство по эксплуатации", url: "https://haval.ru/models/haval-m6/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [],
+      note: "В руководстве к M6 цифр нет: завод отсылает к табличке на средней стойке кузова. Официальные дилеры называют разные значения, поэтому верьте табличке.",
+      source: { title: "Haval: руководство по эксплуатации M6, раздел «Технические характеристики шин»", url: "https://haval.ru/owners/instructions/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "haval-h3", name: "Haval H3", acc: "Haval H3", ru: "Хавал Н3", big: true, match: [["хавал", "н3"], ["хавал", "h3"], ["haval", "h3"]],
@@ -134,9 +139,14 @@ export const CARS: Car[] = [
   },
   {
     slug: "haval-f7", name: "Haval F7", acc: "Haval F7", ru: "Хавал Ф7", big: true, match: [["f7"]],
-    sizes: [s(225, 60, 18, 100), s(235, 55, 19, 105)],
-    note: "Размеры указаны для F7, который продают сейчас. У машин 2021 года и близких к ним встречается 225/65 R17: посмотрите табличку на стойке двери.",
-    source: { title: "Haval: характеристики F7", url: "https://haval.ru/models/haval-f7/" }, checked: "2026-12-24",
+    sizes: [s(225, 60, 18, 100, "новый F7"), s(235, 55, 19, 105, "новый F7"), s(225, 65, 17, 102, "F7 2021–2024 годов"), s(225, 55, 19, 99, "F7 2021–2024 годов")],
+    note: "У F7 прежних лет и у нового размеры разные, даже на 19-дюймовых дисках. Перед покупкой посмотрите размер на боковине своей шины.",
+    source: { title: "Haval: руководства по эксплуатации F7 (новый и 2021–2024 годов)", url: "https://haval.ru/models/haval-f7/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [],
+      note: "В руководствах к F7 цифр нет, ни к новому, ни к машинам 2021–2024 годов: завод отсылает к табличке на средней стойке кузова. Официальные дилеры называют разные значения, поэтому верьте табличке.",
+      source: { title: "Haval: руководство по эксплуатации F7, раздел «Технические характеристики шин»", url: "https://haval.ru/owners/instructions/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "haval-dargo", name: "Haval Dargo", acc: "Haval Dargo", ru: "Хавал Дарго", big: true, match: [["дарго"], ["dargo"]],
@@ -146,14 +156,19 @@ export const CARS: Car[] = [
     pressure: {
       rows: [],
       note: "В руководстве к Dargo цифр нет: завод отсылает к табличке на стойке кузова со стороны водителя. Давление проверяйте на остывших шинах.",
-      source: { title: "Haval: руководство по эксплуатации Dargo", url: "https://www.32cars.ru/posts/id-23869-razmer-shin-haval-dargo-235-65-r18-ili-235-60-r19-a-dokatka-t155-90-r17" }, checked: "2026-12-24",
+      source: { title: "Haval: руководство по эксплуатации Dargo", url: "https://haval.ru/owners/instructions/" }, checked: "2026-12-25",
     },
   },
   {
     slug: "haval-h7", name: "Haval H7", acc: "Haval H7", ru: "Хавал Н7", big: true, match: [["хавал", "h7"], ["haval", "h7"]],
     sizes: [s(235, 65, 18, 106), s(235, 60, 19, 107), s(245, 55, 19, 107)],
     note: "На 19-дюймовых дисках бывают два размера шин. Возьмите тот, что стоит на машине: ширина и высота у них разные.",
-    source: { title: "Haval: характеристики H7", url: "https://haval.ru/models/haval-h7/" }, checked: "2026-12-24",
+    source: { title: "Haval: характеристики H7", url: "https://haval.ru/models/haval-h7/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [],
+      note: "В руководстве к H7 цифр нет: завод отсылает к наклейке под замком стойки двери. Давление и температуру в шинах H7 показывает и на экране.",
+      source: { title: "Haval: руководство по эксплуатации H7, раздел «Технические характеристики шин»", url: "https://haval.ru/owners/instructions/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "belgee-x50", name: "Belgee X50", acc: "Belgee X50", ru: "Белджи Х50", big: true, match: [["белджи", "x50"], ["белджи", "50"], ["belgee", "x50"], ["белджи", "x"], ["belgee", "x"]],
@@ -161,9 +176,9 @@ export const CARS: Car[] = [
     note: "X50 выпускают на 16-, 17- и 18-дюймовых дисках, X50+ на 17- и 18-дюймовых. Свой размер посмотрите на боковине шины или на табличке в проёме двери.",
     source: { title: "Belgee: комплектации X50 и X50+", url: "https://belgee.ru/model/belgee-x50-plus/" }, checked: "2026-12-25",
     pressure: {
-      rows: [{ label: "215/60 R17 и 215/55 R18", front: 2.2, rear: 2.2 }],
-      note: "Цифры из руководства к X50. Отдельной нормы для полной загрузки в нём нет. Если у вас X50+ или шины R16, сверьтесь с табличкой на машине. Докатку качают сильнее, до 4,2 бар.",
-      source: { title: "Belgee: руководство по эксплуатации X50, раздел «Колёса и шины»", url: "https://belgee.ru/for-owners/service/technical-maintenance-usermanual/" }, checked: "2026-12-25",
+      rows: [{ label: "X50, R17 и R18", front: 2.2, rear: 2.2 }, { label: "X50+, R17 и R18", front: 2.3, rear: 2.3, fullFront: 2.5, fullRear: 2.5 }],
+      note: "У X50 и X50+ нормы разные, поэтому сначала посмотрите в документах, какая у вас версия. Для X50 отдельной цифры на полную загрузку завод не даёт. Если шины R16, сверьтесь с табличкой на машине.",
+      source: { title: "Belgee: руководства по эксплуатации X50 и X50+", url: "https://belgee.ru/for-owners/service/technical-maintenance-usermanual/" }, checked: "2026-12-25",
     },
   },
   {
@@ -327,9 +342,14 @@ export const CARS: Car[] = [
   },
   {
     slug: "geely-cityray", name: "Geely Cityray", acc: "Geely Cityray", ru: "Джили Ситирей", big: true, match: [["ситирей"], ["ситирэй"], ["cityray"]],
-    sizes: [s(225, 55, 18)],
-    note: "Если на машине диски другого диаметра, ориентируйтесь на табличку в проёме двери.",
-    source: { title: "Рольф, официальный дилер Geely: комплектация Cityray", url: "https://www.rolf.ru/cars/new/geely/cityray/381997/" }, checked: "2026-12-24",
+    sizes: [s(225, 55, 18), s(235, 45, 19)],
+    note: "Завод допускает оба размера. Какой стоит на вашей машине, видно на боковине шины.",
+    source: { title: "Geely: руководство по эксплуатации Cityray, раздел «Параметры шин»", url: "https://www.geely-motors.com/for-owners/technical-center/usermanual/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [{ label: "225/55 R18 и 235/45 R19", front: 2.3, rear: 2.3 }],
+      note: "Норма одна для обоих размеров. Отдельных цифр для полной загрузки в руководстве нет. Докатку качают сильнее, до 4,2 бар.",
+      source: { title: "Geely: руководство по эксплуатации Cityray, раздел «Параметры шин»", url: "https://www.geely-motors.com/for-owners/technical-center/usermanual/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "renault-logan", name: "Renault Logan", acc: "Renault Logan", ru: "Рено Логан", big: false, match: [["логан"], ["logan"]],
