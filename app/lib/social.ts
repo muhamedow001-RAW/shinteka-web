@@ -111,7 +111,7 @@ export const PARTNERS_AT = 500;
  * Пост «Партнёрам»: выходит один раз, когда в канале набралось PARTNERS_AT подписчиков, вместо обычного поста дня.
  * Ждёт BOT_PARTNERS=1 — признака, что бот продаж уже принимает заявку партнёра (docs/bot-scenario.md): звать в форму, которой нет, нельзя.
  */
-export function partnersPost(_d: SocialData): Post {
+export function partnersPost(): Post {
   const span = (t: readonly { pct: number }[]) => `${rubB2b(perSet(t[0].pct)).replace(/\s₽/, "")}–${rubB2b(perSet(t[t.length - 1].pct))}`;
   const text = `Шиномонтажам, мастерам и продавцам шин: как с нами работают
 
@@ -145,7 +145,7 @@ function articlePosts(d: SocialData, mine: Posted[], now: Date, used?: ReadonlyS
  */
 export function nextPost(d: SocialData, posted: Posted[], channel: Channel, now: Date): Post | null {
   const mine = posted.filter((p) => p.channel === channel), k = mine.filter((p) => p.slug !== "partners").length;
-  if (channel === "telegram" && process.env.BOT_PARTNERS === "1" && (d.subscribers ?? 0) >= PARTNERS_AT && !mine.some((p) => p.slug === "partners")) return partnersPost(d);
+  if (channel === "telegram" && process.env.BOT_PARTNERS === "1" && (d.subscribers ?? 0) >= PARTNERS_AT && !mine.some((p) => p.slug === "partners")) return partnersPost();
   const articles = articlePosts(d, mine, now), used = mine.filter((p) => !/^(size|price):|^partners$/.test(p.slug)).length;
   const article = () => (used % 2 === 0 ? articles[0] : articles.at(-1)) ?? null;
   const ok = (p: Post | null): p is Post => !!p && !risky(p.text);

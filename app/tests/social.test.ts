@@ -167,7 +167,7 @@ describe("пост партнёрам на 500 подписчиков", () => {
     expect(next(501, done)).toBe("novaya");
   });
   it("без слов рекламы, влезает в подпись, кнопка ведёт к заявке", () => {
-    const p = partnersPost(data());
+    const p = partnersPost();
     expect(risky(p.text)).toBe(false);
     expect(p.text.length).toBeLessThanOrEqual(1024);
     expect(p.text).toMatch(/820–1\s650\s₽/);
