@@ -90,4 +90,27 @@ describe("картинка к посту: отправка", () => {
     expect(await socialTick(data, NOON)).toEqual([]);
     expect(down).toHaveBeenCalledTimes(1);
   });
+  it("ВКонтакте: картинка уходит файлом GIF; не загрузилась — пост текстом", async () => {
+    on();
+    vi.stubEnv("TELEGRAM_CHANNEL", "");
+    vi.stubEnv("VK_GROUP_ID", "123");
+    vi.stubEnv("VK_TOKEN", "t");
+    const posts: string[] = [];
+    let gif = "";
+    const net = (ok: boolean) => vi.fn(async (u: string, i: { body: FormData | URLSearchParams }) => {
+      if (u.endsWith("docs.getWallUploadServer")) return Response.json(ok ? { response: { upload_url: "https://pu.vk.com/c1/upload_doc.php" } } : { error: { error_code: 15, error_msg: "нет прав" } });
+      if (u.includes("upload_doc")) { gif = Buffer.from(await ((i.body as FormData).get("file") as Blob).arrayBuffer()).toString("latin1", 0, 3); return Response.json({ file: "f" }); }
+      if (u.endsWith("docs.save")) return Response.json({ response: { type: "doc", doc: { id: 7, owner_id: -123 } } });
+      posts.push(String((i.body as URLSearchParams).get("attachments")));
+      return Response.json({ response: { post_id: 1 } });
+    });
+    vi.stubGlobal("fetch", net(true));
+    expect(await socialTick(data, NOON)).toHaveLength(1);
+    expect(gif).toBe("GIF");
+    on();
+    vi.stubEnv("TELEGRAM_CHANNEL", ""); vi.stubEnv("VK_GROUP_ID", "123"); vi.stubEnv("VK_TOKEN", "t");
+    vi.stubGlobal("fetch", net(false));
+    expect(await socialTick(data, NOON)).toHaveLength(1);
+    expect(posts).toEqual(["doc-123_7", "null"]);
+  });
 });

@@ -18,7 +18,7 @@ import { SITE, sitePublic } from "./site";
  * Это не «сетка ссылок»: каналы ведутся от имени Шинтеки и нужны читателям. Сателлиты и копии статей на чужих блогах не делаем —
  * Яндекс и Google за это понижают сайт (docs/research/backlinks-plan.md).
  * Включить: SOCIAL=1 + TELEGRAM_CHANNEL (@имя, бот — администратор канала), MAX_CHANNEL_ID, VK_GROUP_ID + VK_TOKEN (ключ сообщества
- * с правом «стена»: текст публикует, фото им загрузить нельзя). Ключи вписывает владелец: scripts/set-channels.ps1.
+ * с правами «стена» и «документы»: фото им загрузить нельзя, поэтому картинка уходит файлом GIF, см. vkPicture). Ключи вписывает владелец: scripts/set-channels.ps1.
  * Сайта в интернете ещё нет — посты без ссылок; после запуска добавить SOCIAL_LINKS=1.
  * Закон о рекламе (скилл post-publishing). Реклама в Telegram с 01.01.2027 запрещена (38-ФЗ, ст. 5 ч. 10.7). Рекламой не считается
  * информация продавца на своей странице об ассортименте, условиях покупки и ценах; считается — когда один товар выделяют среди
@@ -238,10 +238,40 @@ async function sendPhoto(a: Post): Promise<boolean | null> {
   return res.status === 400 || res.status === 413 ? null : false;
 }
 
+/**
+ * Картинка для ВКонтакте. Загрузка фото на стену ключу сообщества закрыта (dev.vk.ru, photos.getWallUploadServer, 25.12.2026),
+ * а документов — открыта; GIF с пропорциями от 0,66 до 2,5 лента показывает картинкой. Не вышло — пост уходит текстом.
+ */
+async function vkPicture(a: Post): Promise<string | null> {
+  if (!a.art) return null;
+  const api = async (method: string, params: Record<string, string>) => {
+    const r = await fetch(`https://api.vk.com/method/${method}`, { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams({ ...params, v: "5.199" }), signal: AbortSignal.timeout(15_000) });
+    const j = (await r.json()) as { response?: Record<string, unknown>; error?: { error_code?: number; error_msg?: string } };
+    if (!j.response) throw new Error(`${method}: ${j.error?.error_code} ${j.error?.error_msg}`);
+    return j.response;
+  };
+  try {
+    const { default: sharp } = await import("sharp");
+    const gif = await sharp(await renderArt(a.art)).gif({ colours: 256, dither: 0.8 }).toBuffer();
+    const url = String((await api("docs.getWallUploadServer", { group_id: String(process.env.VK_GROUP_ID) })).upload_url);
+    if (!/^https:\/\/([\w-]+\.)+(vk\.com|vk\.ru|vkuserdocs\.ru|userapi\.com)\//.test(url)) throw new Error("незнакомый адрес загрузки");
+    const form = new FormData();
+    form.set("file", new Blob([new Uint8Array(gif)], { type: "image/gif" }), "shinteka.gif");
+    const up = (await (await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) })).json()) as { file?: string; error?: string };
+    if (!up.file) throw new Error(`загрузка: ${up.error ?? "нет файла в ответе"}`);
+    const doc = (await api("docs.save", { file: up.file, title: a.title.slice(0, 120) })).doc as { id?: number; owner_id?: number } | undefined;
+    return doc?.id && doc.owner_id ? `doc${doc.owner_id}_${doc.id}` : null;
+  } catch (e) {
+    console.warn("social: картинка для ВКонтакте не загрузилась:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
 async function send(channel: Channel, a: Post): Promise<boolean> {
   if (channel === "vk") {
+    const picture = await vkPicture(a);
     // ключ — в заголовке, а не в адресе: адреса попадают в журналы. ВК отвечает 200 и на ошибку, смотрим тело
-    const r = await fetch("https://api.vk.com/method/wall.post", { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams(postBody("vk", a) as Record<string, string>), signal: AbortSignal.timeout(10_000) });
+    const r = await fetch("https://api.vk.com/method/wall.post", { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams({ ...(postBody("vk", a) as Record<string, string>), ...(picture ? { attachments: picture } : {}) }), signal: AbortSignal.timeout(10_000) });
     const j = (await r.json().catch(() => null)) as { response?: { post_id?: number }; error?: { error_code?: number; error_msg?: string } } | null;
     if (j?.error) console.warn(`social: ВКонтакте отказал (${j.error.error_code}: ${j.error.error_msg})`);
     return !!j?.response?.post_id;
