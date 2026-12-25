@@ -265,6 +265,7 @@ async function sendPhoto(a: Post): Promise<boolean | null> {
  * стену — ошибка 27, а фото, загруженное как для сообщения, ВК молча убирает из записи (проверено 26.12.2026). Файлы разрешены,
  * если в группе включён раздел «Файлы» (Управление → Разделы), иначе ошибка 15. Не вышло — пост ждёт: без медиа не публикуем.
  */
+const RETRY_MS = process.env.NODE_ENV === "test" ? 1 : 2000;
 async function vkPicture(a: Post): Promise<string | null> {
   const api = async <T>(method: string, params: Record<string, string>): Promise<T> => {
     const r = await fetch(`https://api.vk.com/method/${method}`, { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams({ ...params, v: "5.199" }), signal: AbortSignal.timeout(15_000) });
@@ -273,16 +274,28 @@ async function vkPicture(a: Post): Promise<string | null> {
     return j.response;
   };
   try {
+    const server = async () => {
+      const url = String((await api<{ upload_url: string }>("docs.getWallUploadServer", { group_id: String(process.env.VK_GROUP_ID) })).upload_url);
+      if (!/^https:\/\/([\w-]+\.)+(vk\.com|vk\.ru|vkuserdocs\.ru|userapi\.com)\//.test(url)) throw new Error("незнакомый адрес загрузки");
+      return url;
+    };
     // адрес — первым: раздел «Файлы» выключен — рисовать незачем
-    const url = String((await api<{ upload_url: string }>("docs.getWallUploadServer", { group_id: String(process.env.VK_GROUP_ID) })).upload_url);
-    if (!/^https:\/\/([\w-]+\.)+(vk\.com|vk\.ru|vkuserdocs\.ru|userapi\.com)\//.test(url)) throw new Error("незнакомый адрес загрузки");
+    let url = await server();
     const pics = await shots(a);
     if (!pics.length) return null;
-    const form = new FormData();
-    form.set("file", new Blob([new Uint8Array(await slides(pics))], { type: "image/gif" }), "shinteka.gif");
-    const up = (await (await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(90_000) })).json()) as { file?: string; error?: string };
-    if (!up.file) throw new Error(`загрузка: ${up.error ?? "нет файла в ответе"}`);
-    const { doc } = await api<{ doc?: { id?: number; owner_id?: number } }>("docs.save", { file: up.file, title: a.title.slice(0, 120) });
+    const gif = new Blob([new Uint8Array(await slides(pics))], { type: "image/gif" });
+    // сервер загрузки случайно теряет файл (no_file_no_tmp_dir) и принимает тот же со второго-третьего раза (26.12.2026)
+    let up: { file?: string; error?: string } = {};
+    for (let n = 1; !up.file; n++) {
+      const form = new FormData();
+      form.set("file", gif, "shinteka.gif");
+      up = (await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) }).then((r) => r.json()).catch((e) => ({ error: e instanceof Error ? e.message : "нет ответа" }))) as typeof up;
+      if (up.file) break;
+      if (n >= 6) throw new Error(`загрузка: ${up.error ?? "нет файла в ответе"}`);
+      await new Promise((ok) => setTimeout(ok, RETRY_MS * n));
+      url = await server();
+    }
+    const { doc } = await api<{ doc?: { id?: number; owner_id?: number } }>("docs.save", { file: up.file!, title: a.title.slice(0, 120) });
     return doc?.id && doc.owner_id ? `doc${doc.owner_id}_${doc.id}` : null;
   } catch (e) {
     console.warn("social: картинка для ВКонтакте не загрузилась:", e instanceof Error ? e.message : e);

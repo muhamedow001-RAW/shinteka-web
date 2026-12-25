@@ -116,12 +116,12 @@ describe("картинка к посту: отправка", () => {
     expect(await socialTick(data, NOON)).toEqual([]);
     expect(down).toHaveBeenCalledTimes(1);
   });
-  it("ВКонтакте: кадры прикреплены файлом GIF; файл не принят — пост ждёт, текстом не уходит", async () => {
+  it("ВКонтакте: кадры прикреплены файлом GIF, потерянный файл — повтор; файл не принят — пост ждёт, текстом не уходит", async () => {
     const posts: string[] = [];
-    let gif: Uint8Array = new Uint8Array();
+    let gif: Uint8Array = new Uint8Array(), tries = 0;
     const net = (ok: boolean) => vi.fn(async (u: string, i: { body: FormData | URLSearchParams }) => {
       if (u.endsWith("docs.getWallUploadServer")) return Response.json(ok ? { response: { upload_url: "https://pu.vk.com/c1/upload_doc.php" } } : { error: { error_code: 15, error_msg: "нет прав" } });
-      if (u.includes("upload_doc.php")) { gif = new Uint8Array(await ((i.body as FormData).get("file") as Blob).arrayBuffer()); return Response.json({ file: "f" }); }
+      if (u.includes("upload_doc.php")) { gif = new Uint8Array(await ((i.body as FormData).get("file") as Blob).arrayBuffer()); return Response.json(++tries < 3 ? { error: "no_file_no_tmp_dir" } : { file: "f" }); }
       if (u.endsWith("docs.save")) return Response.json({ response: { type: "doc", doc: { id: 7, owner_id: -123 } } });
       posts.push(String((i.body as URLSearchParams).get("attachments")));
       return Response.json({ response: { post_id: 1 } });
@@ -135,5 +135,6 @@ describe("картинка к посту: отправка", () => {
     expect(new TextDecoder("latin1").decode(gif.slice(0, 6))).toBe("GIF89a");
     expect((await sharp(gif).metadata()).pages).toBe(8);
     expect(posts).toEqual(["doc-123_7"]);
+    expect(tries).toBe(3);
   });
 });
