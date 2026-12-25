@@ -61,7 +61,7 @@ describe("канал и бот продаж", () => {
     expect(JSON.stringify(postBody("telegram", post))).toContain("https://t.me/shop_bot?start=size-205-55-r16");
     expect(JSON.stringify(postBody("max", post))).not.toContain("t.me");
     vi.stubEnv("TELEGRAM_SHOP_BOT_NAME", "panel_bot"); // бота ведёт панель: размер в ссылке он не понимает
-    expect(shopBotButton(post)).toEqual({ text: "Подбор шин в боте", url: "https://t.me/panel_bot" });
+    expect(shopBotButton(post)).toEqual({ text: expect.stringContaining("в боте"), url: expect.stringMatching(/^https:\/\/t\.me\/panel_bot\?start=(kanal|size-\d{3}-\d{2}-r\d{2})$/) });
     const { commandText } = await import("@/lib/bot-update");
     expect(commandText("/start size-205-55-r16")).toBe("205/55 R16");
     expect(commandText("/adres")).toBe("адрес");

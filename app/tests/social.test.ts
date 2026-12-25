@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Article } from "@/lib/content";
 import { SEED_DELIVERY } from "@/lib/delivery";
 import { SEED_PRICES } from "@/lib/prices";
-import { dzenFeed, freshTires, nextPost, offSeason, postBody, postText, postTime, pricePosts, risky, sizePost, socialChannels, socialQueue, socialTick, type Post, type Posted, type SocialData } from "@/lib/social";
+import { dzenFeed, freshTires, nextPost, offSeason, partnersPost, postBody, postText, postTime, pricePosts, risky, sizePost, socialChannels, socialQueue, socialTick, type Post, type Posted, type SocialData } from "@/lib/social";
 import type { Tire } from "@/lib/types";
 
 const art = (slug: string, h1: string, at: string, p: Partial<Article> = {}): Article => ({
@@ -151,5 +151,27 @@ describe("отправка", () => {
     const post = vi.fn(async () => true);
     await expect(socialTick(data(), NOON, post)).rejects.toThrow();
     expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe("пост партнёрам на 500 подписчиков", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("ждёт и подписчиков, и готовности бота; выходит один раз; очередь дальше не сбивается", () => {
+    const next = (n: number | undefined, posted: Posted[] = []) => nextPost(data({ subscribers: n }), posted, "telegram", NOON)?.id;
+    expect(next(900)).toBe("novaya");
+    vi.stubEnv("BOT_PARTNERS", "1");
+    expect(next(499)).toBe("novaya");
+    expect(next(undefined)).toBe("novaya");
+    expect(next(500)).toBe("partners");
+    const done: Posted[] = [{ slug: "partners", channel: "telegram", at: "2026-12-22T09:00:00Z" }];
+    expect(next(501, done)).toBe("novaya");
+  });
+  it("без слов рекламы, влезает в подпись, кнопка ведёт к заявке", () => {
+    const p = partnersPost(data());
+    expect(risky(p.text)).toBe(false);
+    expect(p.text.length).toBeLessThanOrEqual(1024);
+    expect(p.text).toMatch(/820–1\s650\s₽/);
+    vi.stubEnv("TELEGRAM_SHOP_BOT_NAME", "panel_bot");
+    expect(JSON.stringify(postBody("telegram", p))).toContain("https://t.me/panel_bot?start=partner");
   });
 });

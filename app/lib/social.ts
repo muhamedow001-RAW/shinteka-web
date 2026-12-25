@@ -7,6 +7,7 @@ import { lineName } from "./models";
 import { setFull, type Prices } from "./prices";
 import { tsCatalog } from "./catalog-source";
 import type { Season, Tire } from "./types";
+import { AVG_TIRE, PICKUP_TIERS, SELL_TIERS, perSet, rub as rubB2b } from "./b2b";
 import { MAX_API } from "./bot-max";
 import { illustration, shareImage } from "./illustration";
 import { articleArt, photoPool, renderArt, tirePhoto, type Art } from "./post-image";
@@ -28,7 +29,9 @@ export const CHANNEL_NAME: Record<Channel, string> = { telegram: "Telegram", max
 export interface Posted { slug: string; channel: Channel; at: string }
 /** art — из чего рисовать картинку. id: у статьи — её slug, «size:205-55-r16» — наличие по размеру, «price:…» — прайс на услугу. path — страница сайта */
 export interface Post { id: string; title: string; text: string; path: string; art?: Art }
-export interface SocialData { articles: Article[]; tires: Tire[]; prices: Prices; zones: Zone[]; points: { name: string; hours: string }[]; phone: string }
+export interface SocialData { articles: Article[]; tires: Tire[]; prices: Prices; zones: Zone[]; points: { name: string; hours: string }[]; phone: string;
+  /** подписчиков Telegram-канала; не узнали — нет значения, пост партнёрам ждёт */
+  subscribers?: number }
 
 const HOUR_FROM = 10, HOUR_TO = 20; // по Москве: ночью не публикуем
 const msk = (d: Date) => new Date(d.getTime() + 3 * 3600e3);
@@ -99,6 +102,29 @@ export function pricePosts(d: SocialData, now: Date): Post[] {
   ];
 }
 
+/** Сколько подписчиков нужно, чтобы рассказать о работе с партнёрами (владелец 25.12) */
+export const PARTNERS_AT = 500;
+/**
+ * Пост «Партнёрам»: выходит один раз, когда в канале набралось PARTNERS_AT подписчиков, вместо обычного поста дня.
+ * Ждёт BOT_PARTNERS=1 — признака, что бот продаж уже принимает заявку партнёра (docs/bot-scenario.md): звать в форму, которой нет, нельзя.
+ */
+export function partnersPost(d: SocialData): Post {
+  const span = (t: readonly { pct: number }[]) => `${rubB2b(perSet(t[0].pct)).replace(/\s₽/, "")}–${rubB2b(perSet(t[t.length - 1].pct))}`;
+  const text = `Шиномонтажам, мастерам и продавцам шин: как с нами работают
+
+Три формата, их можно совмещать:
+• Продаёте шины без своего склада. Цена для вас ниже розничной: с комплекта это ${span(SELL_TIERS)}, зависит от объёма за месяц
+• Пункт выдачи. Принимаете и выдаёте наши заказы: ${span(PICKUP_TIERS)} с комплекта
+• Передаёте клиентов, когда у вас нет нужных шин. Условия обсуждаем отдельно
+
+Суммы посчитаны от средней цены шины ${rubB2b(AVG_TIRE)}.
+
+Как это устроено: заказ оформляете в своём кабинете, до нашей точки привозим за 1–2 дня. Начать можно с одного комплекта, ИП или ООО не обязательно.
+
+Заявка в боте: какой формат интересен, где ваша точка и как с вами связаться. Дальше перезванивает менеджер.`;
+  return { id: "partners", title: "Партнёрам: шиномонтажам и продавцам шин", text, path: "/partneram/", art: { kind: "text", head: "Шиномонтажам и продавцам шин", text: `Продавать без склада, выдавать заказы или передавать клиентов. До ${rubB2b(perSet(SELL_TIERS[SELL_TIERS.length - 1].pct))} с комплекта.`, photos: photoPool(d.tires, "partners") } };
+}
+
 /** Очередь статей: самая новая, самая старая, снова новая — и свежее не ждёт, и ранние доходят до читателя */
 function articlePosts(d: SocialData, mine: Posted[], now: Date): Post[] {
   const done = new Set(mine.map((p) => p.slug));
@@ -115,8 +141,9 @@ function articlePosts(d: SocialData, mine: Posted[], now: Date): Post[] {
  * Нечего ставить из одного вида — берём из другого.
  */
 export function nextPost(d: SocialData, posted: Posted[], channel: Channel, now: Date): Post | null {
-  const mine = posted.filter((p) => p.channel === channel), k = mine.length;
-  const articles = articlePosts(d, mine, now), used = mine.filter((p) => !/^(size|price):/.test(p.slug)).length;
+  const mine = posted.filter((p) => p.channel === channel), k = mine.filter((p) => p.slug !== "partners").length;
+  if (channel === "telegram" && process.env.BOT_PARTNERS === "1" && (d.subscribers ?? 0) >= PARTNERS_AT && !mine.some((p) => p.slug === "partners")) return partnersPost(d);
+  const articles = articlePosts(d, mine, now), used = mine.filter((p) => !/^(size|price):|^partners$/.test(p.slug)).length;
   const article = () => (used % 2 === 0 ? articles[0] : articles.at(-1)) ?? null;
   const ok = (p: Post | null): p is Post => !!p && !risky(p.text);
   const size = () => { for (const s of popularSizes(seasonNow(now))) if (rested(`size:${s.slug}`, mine, 45, now)) { const p = sizePost(d, s, now); if (ok(p)) return p; } return null; };
@@ -172,14 +199,14 @@ export const socialLinks = sitePublic;
 /** В канал пишет бот уведомлений (@shinteka_bot — администратор канала), покупателям отвечает отдельный бот продаж */
 const channelToken = () => process.env.TELEGRAM_BOT_TOKEN ?? "";
 /**
- * Кнопка под постом Telegram — в бота продаж. TELEGRAM_SHOP_BOT_NAME — бот ведётся в панели Tires Sync, просто открываем его;
- * иначе отвечает сайт (TELEGRAM_SHOP_BOT_TOKEN), и у поста о размере бот сразу покажет этот размер.
+ * Кнопка под постом Telegram — в бота продаж: TELEGRAM_SHOP_BOT_NAME (ведётся в панели Tires Sync) или бот сайта (TELEGRAM_SHOP_BOT_TOKEN).
+ * В ссылке — откуда пришли: size-205-55-r16, partner или kanal. Бот панели незнакомую метку пропускает и просто здоровается.
  */
 export function shopBotButton(p: Post): { text: string; url: string } | null {
   const panel = process.env.TELEGRAM_SHOP_BOT_NAME;
-  if (panel) return { text: "Подбор шин в боте", url: `https://t.me/${panel}` };
-  const user = process.env.TELEGRAM_BOT_USERNAME;
-  if (!process.env.TELEGRAM_SHOP_BOT_TOKEN || !user) return null;
+  const user = panel || (process.env.TELEGRAM_SHOP_BOT_TOKEN && process.env.TELEGRAM_BOT_USERNAME);
+  if (!user) return null;
+  if (p.id === "partners") return { text: "Заявка партнёра", url: `https://t.me/${user}?start=partner` };
   const size = /^size:(\d{3}-\d{2}-r\d{2})$/.exec(p.id)?.[1];
   return { text: size ? "Этот размер в боте" : "Подбор шин в боте", url: `https://t.me/${user}?start=${size ? `size-${size}` : "kanal"}` };
 }
@@ -271,6 +298,14 @@ export async function socialTick(data: SocialData, now = new Date(), post = send
   return out;
 }
 
+/** Число подписчиков нужно, только пока пост партнёрам не вышел */
+async function telegramSubscribers(): Promise<number | undefined> {
+  if (process.env.BOT_PARTNERS !== "1" || !socialChannels().includes("telegram")) return undefined;
+  const r = await fetch(`https://api.telegram.org/bot${channelToken()}/getChatMemberCount?chat_id=${encodeURIComponent(process.env.TELEGRAM_CHANNEL ?? "")}`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  const j = (await r?.json().catch(() => null)) as { result?: number } | null | undefined;
+  return typeof j?.result === "number" ? j.result : undefined;
+}
+
 let started = false;
 /**
  * Всё, из чего собираются посты: статьи, каталог, прайс, доставка, точки. Каталог — только настоящий и свежий: без копии
@@ -287,7 +322,7 @@ export async function socialData(): Promise<SocialData> {
 export function startSocial(load = socialData) {
   if (started || !socialChannels().length) return;
   started = true;
-  const tick = () => void load().then((d) => socialTick(d)).catch((e) => console.warn("social:", e instanceof Error ? e.message : e));
+  const tick = () => void load().then(async (d) => socialTick({ ...d, subscribers: await telegramSubscribers() })).catch((e) => console.warn("social:", e instanceof Error ? e.message : e));
   setTimeout(tick, 90_000).unref?.();
   setInterval(tick, 30 * 60_000).unref?.();
 }
