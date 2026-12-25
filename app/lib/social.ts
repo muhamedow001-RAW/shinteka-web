@@ -8,8 +8,7 @@ import { setFull, type Prices } from "./prices";
 import { tsCatalog } from "./catalog-source";
 import type { Season, Tire } from "./types";
 import { MAX_API } from "./bot-max";
-import { shopToken } from "./bot-telegram";
-import { SITE } from "./site";
+import { SITE, sitePublic } from "./site";
 
 /**
  * Свои каналы: новая статья сайта → пост в Telegram-канале и канале Макс (по одному в день) и лента для Дзена (/feed/dzen.xml).
@@ -159,14 +158,24 @@ export function postText(a: Article): string {
 export const postUrl = (p: Post, channel: Channel) => `${SITE.url}${p.path}?utm_source=${channel}&utm_medium=social`;
 
 /** Ссылки на сайт — только когда он открыт в интернете: до запуска домен не наш или не отвечает */
-export const socialLinks = () => process.env.SOCIAL_LINKS === "1" && /^https:\/\//.test(SITE.url) && !/localhost|127\.0\.0\.1/.test(SITE.url);
+export const socialLinks = sitePublic;
+/** В канал пишет бот уведомлений (@shinteka_bot — администратор канала), покупателям отвечает отдельный бот продаж */
+const channelToken = () => process.env.TELEGRAM_BOT_TOKEN ?? "";
+/** Кнопка под постом Telegram: бот продаж; у поста о размере бот сразу покажет этот размер */
+export function shopBotButton(p: Post): { text: string; url: string } | null {
+  const user = process.env.TELEGRAM_BOT_USERNAME;
+  if (!process.env.TELEGRAM_SHOP_BOT_TOKEN || !user) return null;
+  const size = /^size:(\d{3}-\d{2}-r\d{2})$/.exec(p.id)?.[1];
+  return { text: size ? "Этот размер в боте" : "Подбор шин в боте", url: `https://t.me/${user}?start=${size ? `size-${size}` : "kanal"}` };
+}
 
 export function postBody(channel: Channel, a: Post): object {
   const links = socialLinks();
   const button = { text: "Подробнее на сайте", url: postUrl(a, channel) };
+  const bot = shopBotButton(a), rows = [...(links ? [[button]] : []), ...(bot ? [[bot]] : [])];
   if (channel === "vk") return { owner_id: `-${process.env.VK_GROUP_ID}`, from_group: "1", message: a.text, v: "5.199", ...(links ? { attachments: postUrl(a, channel) } : {}) };
   return channel === "telegram"
-    ? { chat_id: process.env.TELEGRAM_CHANNEL, text: a.text, link_preview_options: links ? { url: `${SITE.url}${a.path}` } : { is_disabled: true }, ...(links ? { reply_markup: { inline_keyboard: [[button]] } } : {}) }
+    ? { chat_id: process.env.TELEGRAM_CHANNEL, text: a.text, link_preview_options: links ? { url: `${SITE.url}${a.path}` } : { is_disabled: true }, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) }
     : { text: a.text, ...(links ? { attachments: [{ type: "inline_keyboard", payload: { buttons: [[{ type: "link", ...button }]] } }] } : {}) };
 }
 
@@ -180,7 +189,7 @@ async function send(channel: Channel, a: Post): Promise<boolean> {
   }
   const tg = channel === "telegram";
   const res = await fetch(
-    tg ? `https://api.telegram.org/bot${shopToken()}/sendMessage` : `${MAX_API}/messages?chat_id=${encodeURIComponent(process.env.MAX_CHANNEL_ID ?? "")}`,
+    tg ? `https://api.telegram.org/bot${channelToken()}/sendMessage` : `${MAX_API}/messages?chat_id=${encodeURIComponent(process.env.MAX_CHANNEL_ID ?? "")}`,
     {
       method: "POST",
       headers: { "content-type": "application/json", ...(tg ? {} : { Authorization: process.env.MAX_BOT_TOKEN ?? "" }) },
@@ -195,7 +204,7 @@ async function send(channel: Channel, a: Post): Promise<boolean> {
 
 export function socialChannels(): Channel[] {
   if (process.env.SOCIAL !== "1") return [];
-  return [...(process.env.TELEGRAM_CHANNEL && shopToken() ? ["telegram" as const] : []), ...(process.env.MAX_CHANNEL_ID && process.env.MAX_BOT_TOKEN ? ["max" as const] : []), ...(/^\d+$/.test(process.env.VK_GROUP_ID ?? "") && process.env.VK_TOKEN ? ["vk" as const] : [])];
+  return [...(process.env.TELEGRAM_CHANNEL && channelToken() ? ["telegram" as const] : []), ...(process.env.MAX_CHANNEL_ID && process.env.MAX_BOT_TOKEN ? ["max" as const] : []), ...(/^\d+$/.test(process.env.VK_GROUP_ID ?? "") && process.env.VK_TOKEN ? ["vk" as const] : [])];
 }
 
 const file = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "social.json");

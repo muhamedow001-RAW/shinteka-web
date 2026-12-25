@@ -34,8 +34,8 @@ export function maxIncoming(u: unknown): { userId: number; text: string } | null
 export const maxMessage = (r: BotReply) => ({
   text: r.text.slice(0, 4000),
   disable_link_preview: true,
-  ...(r.buttons.length
-    ? { attachments: [{ type: "inline_keyboard", payload: { buttons: r.buttons.slice(0, 30).map((b) => [{ type: "link", text: b.text.slice(0, 128), url: b.url }]) } }] }
+  ...(r.buttons.some((b) => b.url)
+    ? { attachments: [{ type: "inline_keyboard", payload: { buttons: r.buttons.filter((b) => b.url).slice(0, 30).map((b) => [{ type: "link", text: b.text.slice(0, 128), url: b.url }]) } }] }
     : {}),
 });
 

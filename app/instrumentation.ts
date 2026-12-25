@@ -6,6 +6,8 @@ export async function register() {
   startIndexNow();
   const { startSocial } = await import("./lib/social");
   startSocial();
+  const { startBotPolling } = await import("./lib/bot-poll");
+  startBotPolling();
   if (process.env.CATALOG_SOURCE !== "ts" || !process.env.TS_API_URL || !process.env.TS_API_KEY) return;
   const { startTsSyncLoop } = await import("./lib/sync/loop");
   startTsSyncLoop();

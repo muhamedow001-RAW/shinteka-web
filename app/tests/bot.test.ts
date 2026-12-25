@@ -19,7 +19,7 @@ describe("бот: размер → наличие", () => {
     expect(r.text).toMatch(/₽\/шт, комплект/);
     expect(r.text).toContain(`комплект: ${rub(setFull(SEED_PRICES, "car", 16))}`);
     expect(r.buttons[0].url).toBe("https://shinteka.ru/shiny/zimnie/205-55-r16/");
-    expect(r.buttons.slice(1).every((b) => b.url.startsWith("https://shinteka.ru/shina/"))).toBe(true);
+    expect(r.buttons.slice(1).every((b) => b.url?.startsWith("https://shinteka.ru/shina/"))).toBe(true);
   });
   it("без сезона — сезон по дате (декабрь → зима); «2055516» тоже размер", () => {
     expect(botReply("2055516", D).text).toContain("Зимние шины 205/55 R16");

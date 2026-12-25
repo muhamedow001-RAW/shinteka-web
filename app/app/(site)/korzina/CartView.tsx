@@ -73,6 +73,19 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
     }
   }, [state]);
 
+  // ссылка из бота: /korzina/?zakaz=<шина>.<сколько>.<точка>.<монтаж 0|1> — корзина уже собрана, остаётся имя и телефон
+  const fromBot = useRef(false);
+  useEffect(() => {
+    if (!ready || fromBot.current) return;
+    fromBot.current = true;
+    const m = /^([\w-]{1,20})\.(\d{1,2})\.([\w-]{1,30})\.([01])$/.exec(new URLSearchParams(window.location.search).get("zakaz") ?? "");
+    if (!m) return;
+    const t = tires.find((x) => x.id === m[1]);
+    window.history.replaceState(null, "", window.location.pathname); // обновление страницы не вернёт удалённое
+    if (t && +m[2] > 0) set(t.id, Math.min(+m[2], t.max));
+    setTimeout(() => { if (points.some((p) => p.id === m[3])) setPoint(m[3]); setSvc(m[4] === "1" ? "replace" : "none"); });
+  }, [ready, tires, points, set]);
+
   const goneNote = gone.length > 0 && (
     <div className="panel row" role="status">
       <p>{gone.length === 1 ? "Одной шины из корзины" : `Шин из корзины: ${gone.length} —`} больше нет в продаже. <Link href="/shiny/">Подобрать замену</Link></p>

@@ -12,16 +12,22 @@ import type { Prices } from "./prices";
 import type { Point, Season } from "./types";
 import { seasonByDate } from "./season";
 import { brandModels } from "./models";
+import { orderCb } from "./bot-order";
 
 export interface BotData {
-  points: Pick<Point, "name" | "address" | "hours" | "lat" | "lng">[];
+  points: (Pick<Point, "name" | "address" | "hours" | "lat" | "lng"> & { id?: string })[];
   prices: Prices;
   zones: { name: string; price: number }[];
   phone: string;
   siteUrl: string;
   now?: Date;
+  /** мессенджер умеет кнопки заказа (Telegram) */
+  order?: boolean;
+  /** false — сайт ещё не открыт: на него не ссылаемся */
+  sitePublic?: boolean;
 }
-export interface BotButton { text: string; url: string }
+/** Кнопка: ссылка или шаг заказа (cb) */
+export interface BotButton { text: string; url?: string; cb?: string }
 export interface BotReply { text: string; buttons: BotButton[] }
 
 const MAX_OFFERS = 5;
@@ -39,7 +45,7 @@ export function botReply(input: string, d: BotData): BotReply {
   const size = parseSize(input);
   if (size) return sizeReply(s, size, d, url);
 
-  const brand = brandLandingFor(input);
+  const brand = d.sitePublic === false ? null : brandLandingFor(input);
   if (brand) {
     const name = brandsInStock().find((b) => brand.includes(`/${b.slug}/`))?.name ?? "";
     return { text: `Шины ${name}: все модели и размеры — на странице бренда. Напишите размер, и я покажу, что есть в наличии.`, buttons: [{ text: `Шины ${name}`, url: url(brand) }] };
@@ -60,7 +66,7 @@ export function botReply(input: string, d: BotData): BotReply {
 
   if (/достав|привез|курьер/.test(s)) {
     const z = d.zones.map((x) => `• ${x.name} — ${rub(x.price)}`).join("\n");
-    return { text: `Доставляем по Петербургу и Ленобласти:\n${z}\n\nЗону по адресу покажет карта на сайте.`, buttons: [{ text: "Карта зон доставки", url: url("/dostavka/") }] };
+    return { text: `Доставляем по Петербургу и Ленобласти:\n${z}${d.sitePublic === false ? "" : "\n\nЗону по адресу покажет карта на сайте."}`, buttons: [{ text: "Карта зон доставки", url: url("/dostavka/") }] };
   }
 
   if (/телефон|позвон|звонок|связ|оператор|менеджер|человек/.test(s)) {
@@ -105,7 +111,7 @@ function sizeReply(s: string, size: NonNullable<ReturnType<typeof parseSize>>, d
   const landing = url(filterPath(f));
 
   if (!size.width) {
-    return { text: `${title}: смотрите все размеры на сайте. Напишите полный размер — например, 205/55 R${size.diameter} — и я покажу наличие и цены.\nШиномонтаж R${size.diameter}, легковой, комплект: ${rub(setFull(d.prices, "car", size.diameter!))}.`, buttons: [{ text: title, url: landing }] };
+    return { text: `${d.sitePublic === false ? "" : `${title}: смотрите все размеры на сайте. `}Напишите полный размер — например, 205/55 R${size.diameter} — и я покажу наличие и цены.\nШиномонтаж R${size.diameter}, легковой, комплект: ${rub(setFull(d.prices, "car", size.diameter!))}.`, buttons: [{ text: title, url: landing }] };
   }
   if (!list.length) {
     const other = applyFilter({ ...size }).filter((t) => totalQty(t) > 0).length;
@@ -122,10 +128,10 @@ function sizeReply(s: string, size: NonNullable<ReturnType<typeof parseSize>>, d
   });
   const mount = setFull(d.prices, "car", size.diameter!);
   const fromStock = top.some((t) => pointQty(t) === 0) ? "\nСо склада готовим к выдаче 1–2 дня и бесплатно привозим на выбранную точку; когда будет готово — сообщим." : "";
-  const more = list.length > top.length ? `\nВсего моделей: ${list.length} — остальные на сайте.` : "";
+  const more = list.length > top.length ? d.sitePublic === false ? `\nВсего вариантов: ${list.length}. Чтобы сузить, добавьте «шипы», «липучка» или бренд.` : `\nВсего моделей: ${list.length} — остальные на сайте.` : "";
   return {
     text: `${note}${title} в наличии, от дешёвых:\n${lines.join("\n")}${fromStock}${more}\n\nШиномонтаж R${size.diameter}, легковой, комплект: ${rub(mount)} — поставим в день покупки. Оплата при получении.`,
-    buttons: [
+    buttons: d.order ? [...top.map((t) => ({ text: `Заказать ${t.brand} ${t.model}`, cb: orderCb(t.id) })), { text: `Все: ${title}`, url: landing }] : [
       { text: `Все: ${title}`, url: landing },
       ...top.slice(0, 2).map((t) => ({ text: `${t.brand} ${t.model}`, url: url(`/shina/${t.slug}/`) })),
     ],

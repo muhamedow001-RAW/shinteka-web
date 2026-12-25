@@ -16,4 +16,7 @@ export const SITE = {
 /** Ссылка «открыть в Яндекс Картах» по адресу: точнее примерных координат и не требует ключа */
 export const ymapsUrl = (address: string) => `https://yandex.ru/maps/?text=${encodeURIComponent(address)}`;
 
+/** Сайт открыт в интернете — в боте и постах можно ставить ссылки на него. До запуска домен не наш или не отвечает */
+export const sitePublic = () => process.env.SOCIAL_LINKS === "1" && /^https:\/\//.test(SITE.url) && !/localhost|127\.0\.0\.1/.test(SITE.url);
+
 export const bookingOnline = () => process.env.BOOKING_ONLINE === "1";
