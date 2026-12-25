@@ -262,8 +262,11 @@ async function sendPhoto(a: Post): Promise<boolean | null> {
 
 /**
  * Картинка для ВКонтакте. Загрузка фото на стену ключу сообщества закрыта (dev.vk.ru, photos.getWallUploadServer, проверено 25.12.2026:
- * ошибка 27), а фото для сообщений — открыта (без peer_id: с ним сервер отвечает пустотой): загружаем там и прикрепляем к записи. Не вышло — пост уходит текстом.
+ * ошибка 27), а фото для сообщений — открыта (без peer_id: с ним сервер отвечает пустотой): загружаем там и прикрепляем к записи.
+ * Сервер загрузки через раз отвечает пустым photo на тот же файл (проверено 26.12), поэтому до пяти попыток. Не вышло — пост ждёт
+ * следующего раза: без медиа не публикуем (владелец).
  */
+const RETRY_MS = process.env.NODE_ENV === "test" ? 1 : 1500;
 async function vkPicture(a: Post): Promise<string | null> {
   const api = async <T>(method: string, params: Record<string, string>): Promise<T> => {
     const r = await fetch(`https://api.vk.com/method/${method}`, { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams({ ...params, v: "5.199" }), signal: AbortSignal.timeout(15_000) });
@@ -283,7 +286,14 @@ async function vkPicture(a: Post): Promise<string | null> {
   };
   try {
     const ids: string[] = [];
-    for (const jpg of await shots(a)) ids.push(await upload(jpg));
+    for (const jpg of await shots(a)) {
+      for (let n = 1; ; n++) {
+        const id = await upload(jpg).catch((e) => { if (n >= 5) throw e; return ""; });
+        if (id) { ids.push(id); break; }
+        if (n >= 5) throw new Error("фото не принято с пяти попыток");
+        await new Promise((ok) => setTimeout(ok, RETRY_MS * n));
+      }
+    }
     return ids.filter(Boolean).join(",") || null;
   } catch (e) {
     console.warn("social: картинка для ВКонтакте не загрузилась:", e instanceof Error ? e.message : e);
@@ -294,6 +304,7 @@ async function vkPicture(a: Post): Promise<string | null> {
 async function send(channel: Channel, a: Post): Promise<boolean> {
   if (channel === "vk") {
     const picture = await vkPicture(a);
+    if (!picture && a.arts?.length) return false;
     // ключ — в заголовке, а не в адресе: адреса попадают в журналы. ВК отвечает 200 и на ошибку, смотрим тело
     const r = await fetch("https://api.vk.com/method/wall.post", { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams({ ...(postBody("vk", a) as Record<string, string>), ...(picture ? { attachments: picture } : {}) }), signal: AbortSignal.timeout(10_000) });
     const j = (await r.json().catch(() => null)) as { response?: { post_id?: number }; error?: { error_code?: number; error_msg?: string } } | null;

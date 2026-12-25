@@ -115,16 +115,16 @@ describe("картинка к посту: отправка", () => {
     expect(await socialTick(data, NOON)).toEqual([]);
     expect(down).toHaveBeenCalledTimes(1);
   });
-  it("ВКонтакте: к записи прикреплено фото; не загрузилось — пост текстом", async () => {
+  it("ВКонтакте: фото прикреплено, пустой ответ загрузки — повтор; совсем не загрузилось — пост ждёт", async () => {
     on();
     vi.stubEnv("TELEGRAM_CHANNEL", "");
     vi.stubEnv("VK_GROUP_ID", "123");
     vi.stubEnv("VK_TOKEN", "t");
     const posts: string[] = [];
-    let type = "";
+    let type = "", tries = 0;
     const net = (ok: boolean) => vi.fn(async (u: string, i: { body: FormData | URLSearchParams }) => {
       if (u.endsWith("photos.getMessagesUploadServer")) return Response.json(ok ? { response: { upload_url: "https://pu.vk.com/c1/ss1/upload.php" } } : { error: { error_code: 15, error_msg: "нет прав" } });
-      if (u.includes("upload.php")) { type = imageType(new Uint8Array(await ((i.body as FormData).get("photo") as Blob).arrayBuffer())) ?? ""; return Response.json({ server: 1, photo: "[{}]", hash: "h" }); }
+      if (u.includes("upload.php")) { type = imageType(new Uint8Array(await ((i.body as FormData).get("photo") as Blob).arrayBuffer())) ?? ""; return Response.json({ server: 1, photo: ++tries < 3 ? "" : "[{}]", hash: "h" }); }
       if (u.endsWith("photos.saveMessagesPhoto")) return Response.json({ response: [{ id: 7, owner_id: -123, access_key: "k" }] });
       posts.push(String((i.body as URLSearchParams).get("attachments")));
       return Response.json({ response: { post_id: 1 } });
@@ -135,7 +135,8 @@ describe("картинка к посту: отправка", () => {
     on();
     vi.stubEnv("TELEGRAM_CHANNEL", ""); vi.stubEnv("VK_GROUP_ID", "123"); vi.stubEnv("VK_TOKEN", "t");
     vi.stubGlobal("fetch", net(false));
-    expect(await socialTick(data, NOON)).toHaveLength(1);
-    expect(posts).toEqual(["photo-123_7_k", "null"]);
+    expect(await socialTick(data, NOON)).toEqual([]);
+    expect(posts).toEqual(["photo-123_7_k"]);
+    expect(tries).toBe(3);
   });
 });
