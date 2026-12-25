@@ -81,7 +81,8 @@ export function illustration(a: Pick<Article, "slug" | "h1">, tires: Tire[]): Il
   const list = [...shots.values()];
   if (!list.length) return summer ? { kind: "scheme", src: "/img/stati/sezon.webp", alt: SCHEMES.sezon } : { kind: "scheme", src: "/img/stati/razmer.webp", alt: SCHEMES.razmer };
   const t = list[parseInt(createHash("md5").update(a.slug).digest("hex").slice(0, 8), 16) % list.length];
-  return { kind: "photo", src: t.image!, alt: brand ? `Шина ${t.brand} ${t.model}` : `${t.season === "winter" ? "Зимняя" : "Летняя"} шина крупным планом` };
+  // в каталоге адрес с доменом сайта; картинке нужен путь — иначе до запуска она не открывается
+  return { kind: "photo", src: t.image!.replace(/^https?:\/\/[^/]+(?=\/foto\/)/, ""), alt: brand ? `Шина ${t.brand} ${t.model}` : `${t.season === "winter" ? "Зимняя" : "Летняя"} шина крупным планом` };
 }
 /** Картинка для превью в соцсетях и ленты Дзена: JPEG понимают все */
 export const shareImage = (i: Illustration | null): string | null => (!i || i.kind === "video" ? null : i.kind === "scheme" ? i.src.replace(/\.webp$/, ".jpg") : i.src);

@@ -5,7 +5,7 @@ import { SCHEMES, illustration, schemeFor, shareImage } from "@/lib/illustration
 import { renderArt } from "@/lib/post-image";
 import type { Tire } from "@/lib/types";
 
-const tire = (id: string, brand: string, season: Tire["season"] = "winter"): Tire => ({ id, slug: id, brand, brandSlug: brand.toLowerCase(), model: "M", width: 205, profile: 55, diameter: 16, loadIndex: "94", speedIndex: "T", season, studded: true, runflat: false, dotYear: 0, price: 1, euGrip: "C", euNoise: 70, country: "", image: `/foto/${id}-${id.repeat(10)}.jpg`, stock: [] } as unknown as Tire);
+const tire = (id: string, brand: string, season: Tire["season"] = "winter"): Tire => ({ id, slug: id, brand, brandSlug: brand.toLowerCase(), model: "M", width: 205, profile: 55, diameter: 16, loadIndex: "94", speedIndex: "T", season, studded: true, runflat: false, dotYear: 0, price: 1, euGrip: "C", euNoise: 70, country: "", image: `https://shinteka.ru/foto/${id}-${id.repeat(10)}.jpg`, stock: [] } as unknown as Tire);
 const TIRES = [tire("1", "Pirelli"), tire("2", "Ikon"), tire("3", "Gislaved")];
 const published = (JSON.parse(readFileSync("content/articles.json", "utf8")) as Article[]).filter((a) => a.status === "published");
 

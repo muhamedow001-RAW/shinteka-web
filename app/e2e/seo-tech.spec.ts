@@ -11,7 +11,7 @@ for (const path of PAGES) {
     const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
     // в тестах сайт собран с адресом тестового стенда; боевой домен проверяет tools/seo-audit.mjs
     expect(canonical).toBe(new URL(path, new URL(page.url()).origin).toString());
-    expect(await page.locator('meta[property="og:image"]').getAttribute("content")).toContain("/opengraph-image.png");
+    expect(await page.locator('meta[property="og:image"]').getAttribute("content")).toContain(path.startsWith("/voprosy/") ? "/img/stati/balans.jpg" : "/opengraph-image.png"); // у статей картинка своя
     expect(await page.locator('meta[property="og:url"]').getAttribute("content")).toBe(canonical);
     expect(await page.locator('meta[name="robots"]').count()).toBe(0);
     expect(await page.locator("img:not([alt])").count()).toBe(0);
