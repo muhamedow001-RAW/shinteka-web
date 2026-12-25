@@ -3,7 +3,8 @@ import Link from "next/link";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { CARS_PATH, MAKES, bar, carPath, carTires, makeCars, makePath, makeRows, pressureText, type Make, type MakeSizeRow } from "@/lib/cars";
-import { canonicalPath, rub, sizeLabel, totalQty } from "@/lib/catalog";
+import { SEASON_NAME, canonicalPath, rub, sizeLabel, totalQty } from "@/lib/catalog";
+import { seasonRank } from "@/lib/season";
 import { wheelFull, wheelKind } from "@/lib/prices";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import { getPrices } from "@/lib/store";
@@ -29,6 +30,8 @@ export default async function MakeView({ make }: { make: Make }) {
   const prices = await getPrices();
   const winter = makeRows(prices, cars, "winter");
   const summer = makeRows(prices, cars, "summer");
+  // первым — сезон покупки: с марта летние, с сентября зимние
+  const seasons = ([{ s: "winter", rows: winter }, { s: "summer", rows: summer }] as const).filter((x) => x.rows.length).sort((a, b) => seasonRank(a.s) - seasonRank(b.s));
   const min = (rows: MakeSizeRow[]) => Math.min(...rows.map((r) => r.row.set!));
   const spikes = winter.filter((r) => r.row.note.startsWith("с шипами"));
   const friction = winter.filter((r) => r.row.note.startsWith("липучка"));
@@ -43,6 +46,7 @@ export default async function MakeView({ make }: { make: Make }) {
   const FAQ: [string, string][] = [
     [`Какие шины подходят на ${make.acc}?`, `Размер зависит от модели. ${cars.map((c) => `${short(c.name)}: ${[...new Set(c.sizes.map(sizeLabel))].join(", ")}`).join(". ")}. Точный размер написан на табличке в проёме водительской двери и на боковине шины.`],
     ...(winter.length ? [[`Сколько стоят зимние шины на ${make.acc}?`, `Четыре шины вместе с полным шиномонтажом: ${[spikes.length ? `с шипами от ${rub(min(spikes))}` : "", friction.length ? `липучка от ${rub(min(friction))}` : ""].filter(Boolean).join(", ")}. Цена зависит от размера и модели шины.`] as [string, string]] : []),
+    ...(summer.length ? [[`Сколько стоят летние шины на ${make.acc}?`, `Четыре шины вместе с полным шиномонтажом — от ${rub(min(summer))}. Цена зависит от размера и модели шины.`] as [string, string]] : []),
     [`Сколько стоит шиномонтаж на ${make.acc}?`, `Полный шиномонтаж четырёх колёс — от ${rub(cheap.sum)} (R${cheap.d})${dear.sum > cheap.sum ? ` до ${rub(dear.sum)} (R${dear.d})` : ""}. Туда входят снятие и установка, замена шины, балансировка и мойка.`],
     [`Какое давление в шинах ${make.ru}?`, `${norms.length ? `По руководствам к машинам: ${norms.map((n) => `${short(n.c.name)} — ${n.text}`).join(". ")}. ` : "Норма своя у каждой модели и каждого размера. "}Точная цифра указана на табличке в проёме водительской двери и в руководстве к машине. Проверяйте давление на холодных шинах.`],
   ];
@@ -94,18 +98,12 @@ export default async function MakeView({ make }: { make: Make }) {
         <p className="small muted">Размеры взяты у производителя или его официального дилера, источник указан на странице каждой машины.</p>
       </section>
 
-      {winter.length > 0 && (
-        <section className="section-tight">
-          <h2>Зимние шины на {make.acc}</h2>
-          {table(winter)}
+      {seasons.map(({ s, rows }) => (
+        <section key={s} className="section-tight">
+          <h2>{SEASON_NAME[s].many} шины на {make.acc}</h2>
+          {table(rows)}
         </section>
-      )}
-      {summer.length > 0 && (
-        <section className="section-tight">
-          <h2>Летние шины на {make.acc}</h2>
-          {table(summer)}
-        </section>
-      )}
+      ))}
 
       {norms.length > 0 && (
         <section className="section-tight" aria-labelledby="davlenie">

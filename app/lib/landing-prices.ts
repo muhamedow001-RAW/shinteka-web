@@ -1,7 +1,8 @@
 import { canonicalPath, isLightTruck, sizeFull, sizeSlug, totalQty, type Filter } from "./catalog";
 import { lineName, lineOf, modelPath, modelSlug } from "./models";
 import { tireKind, wheelFull, type Prices } from "./prices";
-import type { Tire } from "./types";
+import { seasonRank } from "./season";
+import type { Season, Tire } from "./types";
 
 /**
  * Таблица «цена комплекта с монтажом» на страницах размера и диаметра.
@@ -34,13 +35,15 @@ const group = (items: Tire[], key: (t: Tire) => string) => {
 };
 const bySet = (a: PriceRow, b: PriceRow) => (a.set === null ? 1 : 0) - (b.set === null ? 1 : 0) || (a.set ?? a.price) - (b.set ?? b.price);
 
-/** Страница размера: по строке на модель, от самого дешёвого комплекта */
-export function modelRows(p: Prices, items: Tire[]): PriceRow[] {
+/** Страница размера: по строке на модель; сначала сезон покупки, внутри — от самого дешёвого комплекта */
+export function modelRows(p: Prices, items: Tire[], now = new Date()): PriceRow[] {
+  const season = new Map<string, Season>();
   // обычная и RunFlat, легковая и C — разные шины с разной ценой монтажа, в одну строку не сводим
   return [...group(items, (t) => `${t.brandSlug}/${modelSlug(t.brand, t.model)}/${kindOf(t)}`)].map(([key, list]) => {
     const { t, set } = best(p, list);
+    season.set(key, t.season);
     return { key, href: modelPath(t.brandSlug, t.brand, t.model), label: `${t.brand} ${lineName(t.brand, lineOf(t.model))}`, note: kindOf(t), price: t.price, set, qty: totalQty(t) };
-  }).sort(bySet);
+  }).sort((a, b) => seasonRank(season.get(a.key)!, now) - seasonRank(season.get(b.key)!, now) || bySet(a, b));
 }
 
 /** Страница диаметра: по строке на размер, по возрастанию ширины и профиля */

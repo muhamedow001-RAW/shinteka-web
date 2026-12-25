@@ -3,6 +3,7 @@ import Link from "next/link";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import TireCard from "@/components/TireCard";
 import SizePicker from "@/components/SizePicker";
+import { offerSeason, SEASON_CONTENT, seasonRank } from "@/lib/season";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { catalog, filterPath, isSuv, MIN_LANDING, rub, SEASON_NAME, sizeLabel } from "@/lib/catalog";
@@ -17,18 +18,10 @@ const PATH = "/shiny/dlya-krossoverov/";
 const PAGE_SIZE = 48;
 const pageOf = (v?: string) => Math.max(1, Math.floor(Number(v)) || 1);
 const plural = (n: number, one: string, few: string, many: string) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
-/** Текущий сезон в СПб (окт–мар — зима первой), как в каталоге */
-const winterFirst = () => {
-  const m = new Date(Date.now() + 3 * 3600e3).getUTCMonth();
-  return m >= 9 || m <= 2;
-};
-
 type Props = { searchParams: Promise<{ page?: string }> };
 
 function suvItems(): Tire[] {
-  const wf = winterFirst();
-  const rank = (t: Tire) => (t.season === "allseason" ? 1 : (t.season === "winter") === wf ? 0 : 2);
-  return catalog().filter(isSuv).sort((a, b) => rank(a) - rank(b) || a.price - b.price);
+  return catalog().filter(isSuv).sort((a, b) => seasonRank(a.season) - seasonRank(b.season) || a.price - b.price);
 }
 
 const modelsOf = (items: Tire[]) => {
@@ -115,7 +108,7 @@ export default async function SuvTires(props: Props) {
 
       <section className="section-tight">
         <h2>Подобрать по размеру</h2>
-        <SizePicker />
+        <SizePicker initial={{ season: SEASON_CONTENT[offerSeason(catalog())].slug }} />
       </section>
 
       <section className="section-tight">

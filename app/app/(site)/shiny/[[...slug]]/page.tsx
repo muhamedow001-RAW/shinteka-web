@@ -5,6 +5,7 @@ import CallbackButton from "@/components/CallbackButton";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
+import { offerSeason, SEASON_CONTENT, seasonRank } from "@/lib/season";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, canonicalPath, filterPath, rubberTitle, isLightTruck, listingTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
@@ -124,21 +125,14 @@ const isSeasonRoot = (f: Filter) => (f.season === "winter" || f.season === "summ
 /** Число разных моделей (одна модель в нескольких размерах — одна) */
 const modelsCount = (items: Tire[]) => new Set(items.map((t) => `${t.brand} ${lineOf(t.model)}`)).size;
 
-/** Текущий месяц по Москве (0–11) */
-const monthMsk = () => new Date(Date.now() + 3 * 3600e3).getUTCMonth();
-
 const plural = (n: number, one: string, few: string, many: string) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
-/** Сезон, который сейчас актуален в СПб: окт–мар — зима первой (research §9 п.4) */
-const winterFirst = (month: number) => month >= 9 || month <= 2;
-
-function sortItems(items: Tire[], sort?: string, month = 0) {
+function sortItems(items: Tire[], sort?: string) {
   const s = [...items];
   if (!sort) {
-    const rank = (t: Tire) => (t.season === "allseason" ? 1 : (t.season === "winter") === winterFirst(month) ? 0 : 2);
     // в одном размере легковые — раньше лёгкогрузовых (C): их ищут реже и ставят на другие машины
     const c = (t: Tire) => (isLightTruck(t) ? 1 : 0);
-    return s.sort((a, b) => rank(a) - rank(b) || c(a) - c(b) || a.price - b.price);
+    return s.sort((a, b) => seasonRank(a.season) - seasonRank(b.season) || c(a) - c(b) || a.price - b.price);
   }
   if (sort === "price-desc") return s.sort((a, b) => b.price - a.price);
   return s.sort((a, b) => a.price - b.price);
@@ -186,7 +180,7 @@ export default async function Listing(props: Props) {
         </section>
         <section className="section-tight">
           <h2>Подобрать шины по размеру</h2>
-          <SizePicker />
+          <SizePicker initial={{ season: SEASON_CONTENT[offerSeason(catalog())].slug }} />
         </section>
         {others.length > 0 && (
           <section className="section-tight">
@@ -205,7 +199,7 @@ export default async function Listing(props: Props) {
   const komplekt = sp.komplekt === "1";
   const need = komplekt ? 4 : 1;
   const filtered = items.filter((t) => (tochka ? (t.stock.find((s) => s.pointId === tochka)?.qty ?? 0) >= need : komplekt ? totalQty(t) >= 4 : true));
-  const list = sortItems(filtered, sp.sort, f.season ? 0 : monthMsk());
+  const list = sortItems(filtered, sp.sort);
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const pageN = Math.min(pageOf(sp.page), pages);
   const shown = list.slice((pageN - 1) * PAGE_SIZE, pageN * PAGE_SIZE);

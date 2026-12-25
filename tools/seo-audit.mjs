@@ -56,12 +56,21 @@ const pages = new Map(); // path → info
 const linkSources = new Map(); // path → откуда ссылаются
 const titles = new Map(), descs = new Map();
 
-while (queue.length && seen.size < MAX) {
+// Несколько страниц сразу (AUDIT_JOBS, по умолчанию 6); разбор страницы синхронный, поэтому общие Map не портятся
+let loading = 0;
+async function worker() {
+ while (seen.size < MAX) {
   const path = queue.shift();
+  if (path === undefined) {
+    if (!loading) return;
+    await new Promise((ok) => setTimeout(ok, 10));
+    continue;
+  }
   if (seen.has(path)) continue;
   seen.add(path);
   let r;
-  try { r = await get(path); } catch (e) { add("error", path, "не открылась", String(e)); continue; }
+  loading++;
+  try { r = await get(path); } catch (e) { add("error", path, "не открылась", String(e)); continue; } finally { loading--; }
   const from = linkSources.get(path) ?? "sitemap";
   if (r.status >= 300 && r.status < 400) {
     if (sitemapUrls.has(path)) add("error", path, "редирект в sitemap", `${r.status} → ${r.location}`);
@@ -175,7 +184,9 @@ while (queue.length && seen.size < MAX) {
     if (p !== path && !linkSources.has(p)) linkSources.set(p, path);
     if (!seen.has(p) && !queue.includes(p)) queue.push(p);
   }
+ }
 }
+await Promise.all(Array.from({ length: Math.max(1, Number(process.env.AUDIT_JOBS) || 6) }, worker));
 
 // дубли
 for (const [t, ps] of titles) if (ps.length > 1) add("warn", ps[0], `одинаковый title у ${ps.length} стр.`, `${t} → ${ps.slice(0, 5).join(", ")}`);

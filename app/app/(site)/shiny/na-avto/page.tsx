@@ -3,8 +3,9 @@ import Link from "next/link";
 import CallbackButton from "@/components/CallbackButton";
 import { Crumbs } from "@/components/JsonLd";
 import SizePicker from "@/components/SizePicker";
+import { offerSeason, SEASON_CONTENT } from "@/lib/season";
 import { CARS, CARS_PATH, MAKES, carPath, carTires, makePath } from "@/lib/cars";
-import { rub, sizeLabel } from "@/lib/catalog";
+import { catalog, rub, sizeLabel } from "@/lib/catalog";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 
 // Цены «от» берутся из каталога Tires Sync — страница строится на запрос
@@ -45,7 +46,7 @@ export default function CarsPage() {
       <section className="section-tight">
         <h2>Вашей машины нет в списке?</h2>
         <p style={{ marginBottom: 16, maxWidth: "65ch" }}>Размер написан на табличке в проёме водительской двери и на боковине шины. Где ещё его посмотреть, рассказали в статье <Link href="/voprosy/kak-uznat-razmer-shin-svoey-mashiny/">«Как узнать размер шин своей машины»</Link>.</p>
-        <SizePicker />
+        <SizePicker initial={{ season: SEASON_CONTENT[offerSeason(catalog())].slug }} />
         <div className="row" style={{ marginTop: 16 }}><CallbackButton label="Перезвоните мне" /></div>
       </section>
     </div>

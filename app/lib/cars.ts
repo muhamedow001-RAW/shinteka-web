@@ -1,7 +1,8 @@
 import { applyFilter, isLightTruck, totalQty } from "./catalog";
 import { lineName, lineOf, modelPath, modelSlug } from "./models";
 import { wheelFull, wheelKind, type Prices } from "./prices";
-import type { Tire } from "./types";
+import { seasonRank } from "./season";
+import type { Season, Tire } from "./types";
 
 /**
  * Шины по марке машины: /shiny/na-avto/<машина>/. Спрос (Вордстат, 24.12, Петербург и область, в месяц): «шины на
@@ -567,18 +568,20 @@ export function carTires(size: CarSize, list?: Tire[]): Tire[] {
 
 export interface CarRow { key: string; href: string; label: string; note: string; price: number; set: number | null; qty: number }
 
-/** По строке на модель, от дешёвого комплекта. Монтаж — по таблице прайса для этой машины */
-export function carRows(p: Prices, car: Pick<Car, "big">, items: Tire[]): CarRow[] {
+/** По строке на модель: сначала сезон покупки, внутри — от дешёвого комплекта. Монтаж — по таблице прайса для этой машины */
+export function carRows(p: Prices, car: Pick<Car, "big">, items: Tire[], now = new Date()): CarRow[] {
   const rows = new Map<string, CarRow>();
+  const season = new Map<string, Season>();
   for (const t of items) {
     const kind = [t.season === "winter" ? (t.studded ? "с шипами" : "липучка") : t.season === "summer" ? "летняя" : "всесезонная", t.runflat ? "RunFlat" : ""].filter(Boolean).join(", ");
     const key = `${t.brandSlug}/${modelSlug(t.brand, t.model)}/${kind}`;
     const set = totalQty(t) >= 4 ? 4 * (t.price + wheelFull(p, wheelKind(t, car.big), t.diameter)) : null;
     const row: CarRow = { key, href: modelPath(t.brandSlug, t.brand, t.model), label: `${t.brand} ${lineName(t.brand, lineOf(t.model))}`, note: kind, price: t.price, set, qty: totalQty(t) };
+    season.set(key, t.season);
     const was = rows.get(key);
     if (!was || cmp(row, was) < 0) rows.set(key, row);
   }
-  return [...rows.values()].sort(cmp);
+  return [...rows.values()].sort((a, b) => seasonRank(season.get(a.key)!, now) - seasonRank(season.get(b.key)!, now) || cmp(a, b));
 }
 const cmp = (a: CarRow, b: CarRow) => (a.set === null ? 1 : 0) - (b.set === null ? 1 : 0) || (a.set ?? a.price) - (b.set ?? b.price);
 

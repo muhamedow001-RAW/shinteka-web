@@ -13,6 +13,8 @@ import { setFull } from "@/lib/prices";
 import { ShMark } from "@/components/Logo";
 import PriceSetTable from "@/components/PriceSetTable";
 import type { HomeBlock } from "@/lib/home";
+import { lineOf } from "@/lib/models";
+import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
 import { getSeasonMode, getSections } from "@/lib/store";
 import { LEGACY_WINTER, SEASON_CONTENT, heroSeason, homeSeason } from "@/lib/season";
@@ -27,6 +29,9 @@ const ALL_CATEGORIES: { f: Filter; label: string }[] = [
   { f: { season: "winter", studded: false }, label: "Зимние нешипованные" },
   { f: { season: "summer" }, label: "Летние" },
 ];
+const plural = (n: number, one: string, few: string, many: string) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`;
+/** «23 модели · 164 позиции» — модели считаем так же, как на страницах каталога (обычная и SUV — одна) */
+const countText = (items: Tire[]) => `${plural(new Set(items.map((t) => `${t.brand} ${lineOf(t.model)}`)).size, "модель", "модели", "моделей")} · ${plural(items.length, "позиция", "позиции", "позиций")}`;
 const diameters = () => Array.from(new Set(catalog().map((t) => t.diameter))).sort((a, b) => a - b);
 
 /** Ссылка из админки: свои пути — через Link, внешние — обычной ссылкой */
@@ -42,7 +47,7 @@ const own = (x: string | undefined) => (x && !LEGACY_WINTER.has(x) ? x : "");
 export default async function Home({ searchParams }: Props) {
   const [points, prices, blocks, delivery, mode, q, sections] = await Promise.all([getActivePoints(), getPrices(), getHome(), getDelivery(), getSeasonMode(), searchParams, getSections()]);
   const v2 = sections.version === 2; // «продаём шины, а не точки» (админка «Главная» → Версия сайта)
-  const season = homeSeason(mode, new Date(), q);
+  const season = homeSeason(mode, new Date(), q, catalog());
   const sc = SEASON_CONTENT[season];
   // заголовок и подбор первого экрана — под запрос посетителя (реклама: utm_term / ?season), иначе общий
   const intent = homeIntent(q);
@@ -122,7 +127,7 @@ export default async function Home({ searchParams }: Props) {
                   return (
                     <Link key={label} href={filterPath(f)} className={`season-tile ${cls}`}>
                       <b>{label}</b><span className="muted small">{sub}</span>
-                      <em>{list.length ? `${list.length} шт · от ${rubs(min)}` : "сейчас не в сезоне"}</em>
+                      <em>{list.length ? `${list.length} шт · от ${rubs(min)}` : "сейчас нет в наличии"}</em>
                     </Link>
                   );
                 })}
@@ -138,7 +143,7 @@ export default async function Home({ searchParams }: Props) {
           <section className="wrap section-tight">
             <div className="cat-tiles">
               {CATEGORIES.map(({ f, label }) => (
-                <Link key={label} href={filterPath(f)} className="cat-tile"><b>{label}</b><span className="muted">{applyFilter(f).length ? `${new Set(applyFilter(f).map((t) => `${t.brand} ${t.model}`)).size} моделей · ${applyFilter(f).length} позиций` : "сейчас не в сезоне"}</span></Link>
+                <Link key={label} href={filterPath(f)} className="cat-tile"><b>{label}</b><span className="muted">{applyFilter(f).length ? countText(applyFilter(f)) : "сейчас нет в наличии"}</span></Link>
               ))}
             </div>
           </section>
@@ -150,6 +155,7 @@ export default async function Home({ searchParams }: Props) {
           </section>
         );
       case "hits":
+        if (!hits.length) return null; // заголовок «в наличии» без единой шины хуже, чем без блока
         return (
           <section className="wrap section">
             <div className="row" style={{ justifyContent: "space-between", marginBottom: 24 }}>
@@ -160,6 +166,7 @@ export default async function Home({ searchParams }: Props) {
           </section>
         );
       case "sizes":
+        if (!sizes.length) return null;
         return (
           <section className="wrap section">
             <h2>{own(b.title) || sc.sizesTitle}</h2>

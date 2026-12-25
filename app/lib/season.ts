@@ -3,7 +3,7 @@
  * Сезон выбирается: 1) из запроса (реклама: ?season=letnie / utm_term со словом «летние»),
  * 2) из настройки в админке «Главная» (авто / зима / лето / без сезона), 3) в режиме «авто» — по дате.
  */
-import type { Season } from "./types";
+import type { Season, Tire } from "./types";
 
 export type SeasonMode = "auto" | "winter" | "summer" | "neutral";
 export type HomeSeason = "winter" | "summer" | "neutral";
@@ -17,8 +17,17 @@ export const isSeasonMode = (v: unknown): v is SeasonMode => typeof v === "strin
 
 /** Сезон покупки в СПб: зимние берут с сентября, летние — с марта */
 export function seasonByDate(d: Date): Exclude<HomeSeason, "neutral"> {
-  const m = d.getMonth() + 1;
+  const m = new Date(d.getTime() + 3 * 3600e3).getUTCMonth() + 1; // по Москве, а не по часам сервера
   return m >= 3 && m <= 8 ? "summer" : "winter";
+}
+
+/** Порядок в списках: шины сезона покупки, всесезонные, потом другой сезон. Одно правило для каталога, посадочных и таблиц цен */
+export const seasonRank = (s: Season, now = new Date()): number => (s === "allseason" ? 1 : s === seasonByDate(now) ? 0 : 2);
+
+/** Сезон, который предлагаем по умолчанию: по дате, но если таких шин сейчас нет, а другие есть, — тот, что есть */
+export function offerSeason(list: Pick<Tire, "season">[], now = new Date()): Exclude<HomeSeason, "neutral"> {
+  const s = seasonByDate(now), other = s === "winter" ? "summer" : "winter";
+  return !list.some((t) => t.season === s) && list.some((t) => t.season === other) ? other : s;
 }
 
 /** Сезон из запроса посетителя: явный ?season= или слова в utm_term/utm_campaign */
@@ -38,8 +47,9 @@ export function seasonFromQuery(q: Record<string, string | string[] | undefined>
   return null;
 }
 
-export function homeSeason(mode: SeasonMode, now: Date, q: Record<string, string | string[] | undefined> = {}): HomeSeason {
-  return seasonFromQuery(q) ?? (mode === "auto" ? seasonByDate(now) : mode);
+/** list — каталог: в «авто» не предлагаем сезон, шин которого сейчас нет (1 марта летние могут ещё не приехать) */
+export function homeSeason(mode: SeasonMode, now: Date, q: Record<string, string | string[] | undefined> = {}, list: Pick<Tire, "season">[] = []): HomeSeason {
+  return seasonFromQuery(q) ?? (mode === "auto" ? offerSeason(list, now) : mode);
 }
 
 /**

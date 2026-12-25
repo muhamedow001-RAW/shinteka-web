@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { catalog, MIN_LANDING, popularSizes, applyFilter, filterPath, sizeLabel } from "@/lib/catalog";
+import { offerSeason } from "@/lib/season";
+import { SEASON_NAME, catalog, MIN_LANDING, popularSizes, applyFilter, filterPath, sizeLabel } from "@/lib/catalog";
 import PriceSetTable from "@/components/PriceSetTable";
 import { getActivePoints, getPrices } from "@/lib/store";
 
@@ -26,8 +27,10 @@ const FAQ: [string, string][] = [
 
 export default async function TiresWithFitting() {
   const [points, prices] = await Promise.all([getActivePoints(), getPrices()]);
-  const winterSizes = popularSizes("winter").slice(0, 16);
-  const diameters = Array.from(new Set(catalog().map((t) => t.diameter))).sort((a, b) => a - b).filter((d) => applyFilter({ season: "winter", diameter: d }).length >= MIN_LANDING);
+  const season = offerSeason(catalog()); // с марта — летние, с сентября — зимние
+  const name = SEASON_NAME[season];
+  const sizes = popularSizes(season).slice(0, 16);
+  const diameters = Array.from(new Set(catalog().map((t) => t.diameter))).sort((a, b) => a - b).filter((d) => applyFilter({ season, diameter: d }).length >= MIN_LANDING);
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "Шины с установкой" }]} />
@@ -35,7 +38,7 @@ export default async function TiresWithFitting() {
         <h1>Шины с установкой в Санкт-Петербурге</h1>
         <p className="lead">Покупаете шины на сайте — ставим их в день покупки на нашей точке. Оплата при получении.</p>
         <div className="row" style={{ marginTop: 24 }}>
-          <Link className="btn btn-primary" href="/shiny/zimnie/">Выбрать зимние шины</Link>
+          <Link className="btn btn-primary" href={filterPath({ season })}>Выбрать {name.many.toLowerCase()} шины</Link>
           <Link className="btn btn-quiet" href="/tochki/">Адреса точек</Link>
         </div>
       </section>
@@ -65,9 +68,9 @@ export default async function TiresWithFitting() {
       </section>
 
       <section className="section-tight">
-        <h2>Зимние шины с установкой: популярные размеры</h2>
-        <div className="row">{winterSizes.map((s) => <Link key={s.slug} className="chip" href={`/shiny/zimnie/${s.slug}/`}>{sizeLabel(s)}</Link>)}</div>
-        {diameters.length > 0 && <div className="row" style={{ marginTop: 12 }}>{diameters.map((d) => <Link key={d} className="chip" href={filterPath({ season: "winter", diameter: d })}>Зимние R{d}</Link>)}</div>}
+        <h2>{name.many} шины с установкой: популярные размеры</h2>
+        <div className="row">{sizes.map((s) => <Link key={s.slug} className="chip" href={`/shiny/${name.slug}/${s.slug}/`}>{sizeLabel(s)}</Link>)}</div>
+        {diameters.length > 0 && <div className="row" style={{ marginTop: 12 }}>{diameters.map((d) => <Link key={d} className="chip" href={filterPath({ season, diameter: d })}>{name.many} R{d}</Link>)}</div>}
       </section>
 
       <section className="section-tight prose">

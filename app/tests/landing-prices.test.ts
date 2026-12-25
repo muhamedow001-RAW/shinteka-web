@@ -18,6 +18,12 @@ describe("цена комплекта с монтажом на страница�
     expect(setWithMount(P, tire({ stock: two }))).toBeNull();
   });
 
+  it("весной летние модели выше зимних, даже если дороже", () => {
+    const items = [tire({ id: "1", price: 5000 }), tire({ id: "2", model: "Autograph Eco 3", season: "summer", studded: false, price: 9000 })];
+    expect(modelRows(P, items, new Date("2027-03-15T09:00:00Z")).map((r) => r.note)).toEqual(["летняя", "с шипами"]);
+    expect(modelRows(P, items, new Date("2026-12-15T09:00:00Z")).map((r) => r.note)).toEqual(["с шипами", "летняя"]);
+  });
+
   it("размер: строка на модель, дешёвый комплект первым, неполный — в конце; RunFlat отдельно", () => {
     const rows = modelRows(P, [
       tire({ id: "1" }), tire({ id: "2", model: "Ikon Autograph Ice 9 SUV", price: 8500 }),
