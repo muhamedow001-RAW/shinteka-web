@@ -8,6 +8,7 @@ import { setFull, type Prices } from "./prices";
 import { tsCatalog } from "./catalog-source";
 import type { Season, Tire } from "./types";
 import { MAX_API } from "./bot-max";
+import { articleArt, photoPool, renderArt, tirePhoto, type Art } from "./post-image";
 import { SITE, sitePublic } from "./site";
 
 /**
@@ -24,8 +25,8 @@ import { SITE, sitePublic } from "./site";
 export type Channel = "telegram" | "max" | "vk";
 export const CHANNEL_NAME: Record<Channel, string> = { telegram: "Telegram", max: "Макс", vk: "ВКонтакте" };
 export interface Posted { slug: string; channel: Channel; at: string }
-/** id: у статьи — её slug, «size:205-55-r16» — наличие по размеру, «price:…» — прайс на услугу. path — страница сайта */
-export interface Post { id: string; title: string; text: string; path: string }
+/** art — из чего рисовать картинку. id: у статьи — её slug, «size:205-55-r16» — наличие по размеру, «price:…» — прайс на услугу. path — страница сайта */
+export interface Post { id: string; title: string; text: string; path: string; art?: Art }
 export interface SocialData { articles: Article[]; tires: Tire[]; prices: Prices; zones: Zone[]; points: { name: string; hours: string }[]; phone: string }
 
 const HOUR_FROM = 10, HOUR_TO = 20; // по Москве: ночью не публикуем
@@ -79,7 +80,8 @@ export function sizePost(d: SocialData, size: { slug: string; width: number; pro
     `Шиномонтаж четырёх колёс R${size.diameter}: ${rub(setFull(d.prices, "car", size.diameter))}, для низкого профиля, RunFlat и больших машин ${rub(setFull(d.prices, "lp", size.diameter))}. Со склада привозим на точку за 1–2 дня, оплата при получении.`,
     `${where(d)} Телефон ${d.phone}`,
   ].filter(Boolean).join("\n\n");
-  return { id: `size:${size.slug}`, title: name, text, path: filterPath({ season, width: size.width, profile: size.profile, diameter: size.diameter }) };
+  const art: Art = { kind: "list", head: name, sub: "Цена за одну шину, все модели в наличии", foot: `Цены на ${dateRu(now)}`, rows: [...best].map(([n, t]) => ({ name: n, value: rub(t.price), photo: tirePhoto(t) })) };
+  return { id: `size:${size.slug}`, title: name, text, art, path: filterPath({ season, width: size.width, profile: size.profile, diameter: size.diameter }) };
 }
 
 /** Прайс на услуги и доставку — полными списками из админки */
@@ -87,11 +89,12 @@ export function pricePosts(d: SocialData, now: Date): Post[] {
   const p = d.prices, [car, lp] = p.mount, foot = `Цены на ${dateRu(now)}.\n\n${where(d)} Телефон ${d.phone}`;
   const x = (n: string) => p.extras.find((e) => e.name === n)?.price;
   const hole = [["жгут, колесо не снимаем", x("Установка жгута без снятия колеса")], ["грибок", x("Установка грибка")], ["заплатка", x("Установка заплатки")]].filter(([, v]) => v).map(([n, v]) => `• ${n}: ${v} ₽`);
+  const list = (head: string, sub: string, rows: { name: string; value: string; note?: string }[]): Art => ({ kind: "list", head, sub, rows, ...(rows.length <= 4 ? { photos: photoPool(d.tires, head) } : {}), foot: `Цены на ${dateRu(now)}` });
   return [
-    { id: "price:mount", title: "Сколько стоит шиномонтаж", path: "/shinomontazh/ceny/", text: `Сколько стоит шиномонтаж: четыре колеса\n\nЛегковая машина / низкий профиль, RunFlat и внедорожник\n${car.cols.map((c, i) => (lp.total1[i] ? `• ${c}: ${rub(car.total1[i] * 4)} / ${rub(lp.total1[i] * 4)}` : `• ${c}: ${rub(car.total1[i] * 4)}`)).join("\n")}\n\nСюда входит снятие и установка колеса, замена шины, балансировка и мойка. Со своими шинами цена та же.\n\n${foot}` },
-    { id: "price:rims", title: "Сколько стоит выправить диск", path: "/shinomontazh/remont-diskov/", text: `Сколько стоит выправить диск\n\nЛитой\n${p.rimsCast.cols.map((c, i) => `• ${c}: от ${rub(p.rimsCast.from[i])}`).join("\n")}\n\nСтальной, любой размер: от ${rub(p.rimsSteelFrom)}\n\nТочную сумму мастер называет после осмотра. Диск с трещиной надёжнее заменить.\n\n${foot}` },
-    ...(hole.length ? [{ id: "price:puncture", title: "Сколько стоит ремонт прокола", path: "/voprosy/mozhno-li-otremontirovat-prokol/", text: `Сколько стоит ремонт прокола\n\n${hole.join("\n")}\n\nРемонтируют проколы в протекторе. Порез или прокол на боковине обычно не чинят: повреждены нити, которые держат шину.\n\n${foot}` }] : []),
-    { id: "price:delivery", title: "Доставка шин: зоны и цены", path: "/dostavka/", text: `Доставка шин по Петербургу и ближайшим районам области\n\n${d.zones.map((z) => `• ${z.name}: ${rub(z.price)}`).join("\n")}\n\nЗабрать на точке можно бесплатно. Оплата при получении.\n\n${foot}` },
+    { id: "price:mount", title: "Сколько стоит шиномонтаж", art: list("Сколько стоит шиномонтаж", "Четыре колеса. Слева легковая, справа внедорожник, RunFlat или низкий профиль", car.cols.map((c, i) => ({ name: c, value: rub(car.total1[i] * 4), note: lp.total1[i] ? rub(lp.total1[i] * 4) : "" }))), path: "/shinomontazh/ceny/", text: `Сколько стоит шиномонтаж: четыре колеса\n\nЛегковая машина / низкий профиль, RunFlat и внедорожник\n${car.cols.map((c, i) => (lp.total1[i] ? `• ${c}: ${rub(car.total1[i] * 4)} / ${rub(lp.total1[i] * 4)}` : `• ${c}: ${rub(car.total1[i] * 4)}`)).join("\n")}\n\nСюда входит снятие и установка колеса, замена шины, балансировка и мойка. Со своими шинами цена та же.\n\n${foot}` },
+    { id: "price:rims", title: "Сколько стоит выправить диск", art: list("Сколько стоит выправить диск", "Литые по размеру, стальные любого размера", [...p.rimsCast.cols.map((c, i) => ({ name: `Литой ${c}`, value: `от ${rub(p.rimsCast.from[i])}` })), { name: "Стальной", value: `от ${rub(p.rimsSteelFrom)}` }]), path: "/shinomontazh/remont-diskov/", text: `Сколько стоит выправить диск\n\nЛитой\n${p.rimsCast.cols.map((c, i) => `• ${c}: от ${rub(p.rimsCast.from[i])}`).join("\n")}\n\nСтальной, любой размер: от ${rub(p.rimsSteelFrom)}\n\nТочную сумму мастер называет после осмотра. Диск с трещиной надёжнее заменить.\n\n${foot}` },
+    ...(hole.length ? [{ id: "price:puncture", title: "Сколько стоит ремонт прокола", art: list("Сколько стоит ремонт прокола", "Прокол в протекторе, цена за один", [["Жгут, колесо не снимаем", x("Установка жгута без снятия колеса")], ["Грибок", x("Установка грибка")], ["Заплатка", x("Установка заплатки")]].filter(([, v]) => v).map(([n, v]) => ({ name: `${n}`, value: `${v} ₽` }))), path: "/voprosy/mozhno-li-otremontirovat-prokol/", text: `Сколько стоит ремонт прокола\n\n${hole.join("\n")}\n\nРемонтируют проколы в протекторе. Порез или прокол на боковине обычно не чинят: повреждены нити, которые держат шину.\n\n${foot}` }] : []),
+    { id: "price:delivery", title: "Доставка шин: зоны и цены", art: list("Доставка шин по Петербургу", "И ближайшим районам области. На точке забрать бесплатно", d.zones.map((z) => ({ name: z.name, value: rub(z.price) }))), path: "/dostavka/", text: `Доставка шин по Петербургу и ближайшим районам области\n\n${d.zones.map((z) => `• ${z.name}: ${rub(z.price)}`).join("\n")}\n\nЗабрать на точке можно бесплатно. Оплата при получении.\n\n${foot}` },
   ];
 }
 
@@ -102,7 +105,7 @@ function articlePosts(d: SocialData, mine: Posted[], now: Date): Post[] {
   return d.articles
     .filter((a) => a.status === "published" && !done.has(a.slug) && !offSeason(a, now) && !oneBrand(a))
     .sort((a, b) => at(b).localeCompare(at(a)))
-    .map((a) => ({ id: a.slug, title: a.h1, text: postText(a), path: articlePath(a) }))
+    .map((a) => ({ id: a.slug, title: a.h1, text: postText(a), path: articlePath(a), art: articleArt(a, d.tires) }))
     .filter((p) => !risky(p.text));
 }
 
@@ -141,6 +144,9 @@ export function postTime(posted: Posted[], channel: Channel, now: Date): boolean
 
 const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(" ", n)).replace(/[,;:—–-]\s*$/, "") + "…");
 
+/** Подпись к картинке в Telegram — не длиннее 1024 знаков */
+const CAPTION = 1024;
+
 /**
  * Текст поста: вопрос, суть и список из первого раздела статьи со своим подзаголовком. Список берём целиком (шаги нельзя
  * обрывать на середине) и только из первого раздела: дальше речь уже о частностях, без контекста они вводят в заблуждение.
@@ -151,7 +157,10 @@ export function postText(a: Article): string {
   const list = first.find((b): b is Extract<Block, { type: "ul" | "ol" }> => b.type === "ul" || b.type === "ol");
   const head = first.find((b): b is Extract<Block, { type: "h2" }> => b.type === "h2")?.text;
   const points = (list?.items ?? []).map((x, i) => (list?.type === "ol" ? `${i + 1}. ${x}` : `• ${x}`)).join("\n");
-  return [a.h1, cut(a.answer || a.description, 500), points && points.length <= 1200 ? [head, points].filter(Boolean).join("\n") : ""].filter(Boolean).join("\n\n");
+  const more = points ? [head, points].filter(Boolean).join("\n") : "", room = CAPTION - a.h1.length - more.length - 4;
+  // список не помещается в подпись к картинке целиком — сокращаем ответ, а если и так тесно, оставляем только ответ
+  const answer = a.answer || a.description, keep = !!more && (answer.length <= room || room >= 160);
+  return [a.h1, cut(answer, keep ? Math.min(500, room - 1) : 500), keep ? more : ""].filter(Boolean).join("\n\n");
 }
 
 /** Метка источника — чтобы в Метрике было видно, какой канал приводит людей */
@@ -184,6 +193,23 @@ export function postBody(channel: Channel, a: Post): object {
     : { text: a.text, ...(links ? { attachments: [{ type: "inline_keyboard", payload: { buttons: [[{ type: "link", ...button }]] } }] } : {}) };
 }
 
+/** Та же запись, но картинка с подписью. null — картинка не нарисовалась или Telegram её не принял: отправляем текстом */
+async function sendPhoto(a: Post): Promise<boolean | null> {
+  const png = await renderArt(a.art!).catch((e) => { console.warn("social: картинка не нарисовалась:", e instanceof Error ? e.message : e); return null; });
+  if (!png) return null;
+  const { chat_id, text, reply_markup } = postBody("telegram", a) as { chat_id: string; text: string; reply_markup?: object };
+  const form = new FormData();
+  form.set("chat_id", chat_id);
+  form.set("caption", text);
+  if (reply_markup) form.set("reply_markup", JSON.stringify(reply_markup));
+  form.set("photo", new Blob([new Uint8Array(png)], { type: "image/png" }), "post.png");
+  // обрыв связи — ошибка, а не «отправить текстом»: пост мог дойти, и вышли бы два
+  const res = await fetch(`https://api.telegram.org/bot${channelToken()}/sendPhoto`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+  if (res.ok) return true;
+  console.warn(`social: Telegram не принял картинку (${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)})`);
+  return res.status === 400 || res.status === 413 ? null : false;
+}
+
 async function send(channel: Channel, a: Post): Promise<boolean> {
   if (channel === "vk") {
     // ключ — в заголовке, а не в адресе: адреса попадают в журналы. ВК отвечает 200 и на ошибку, смотрим тело
@@ -193,6 +219,10 @@ async function send(channel: Channel, a: Post): Promise<boolean> {
     return !!j?.response?.post_id;
   }
   const tg = channel === "telegram";
+  if (tg && a.art && a.text.length <= CAPTION) {
+    const done = await sendPhoto(a);
+    if (done !== null) return done;
+  }
   const res = await fetch(
     tg ? `https://api.telegram.org/bot${channelToken()}/sendMessage` : `${MAX_API}/messages?chat_id=${encodeURIComponent(process.env.MAX_CHANNEL_ID ?? "")}`,
     {

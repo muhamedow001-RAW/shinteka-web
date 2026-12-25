@@ -110,7 +110,8 @@ export default async function AdminIntegrations() {
           <dt>Ссылки на сайт</dt><dd>{socialLinks() ? "есть" : "пока без ссылок — включим, когда сайт откроется в интернете"}</dd>
           <dt>Вышло</dt><dd>{posted ? posted.length : <span className="err-text">журнал постов повреждён — публикация остановлена</span>}</dd>
         </dl>
-        {queue.length > 0 && <><b className="small">Следующие</b><ol className="small adm-posts" style={{ paddingLeft: 20 }}>{queue.map((a) => <li key={a.id}><details><summary>{a.title}</summary><p style={{ whiteSpace: "pre-line", margin: "8px 0" }}>{a.text}</p></details></li>)}</ol></>}
+        {/* eslint-disable-next-line @next/next/no-img-element -- картинка рисуется на лету, next/image её не уменьшает */}
+        {queue.length > 0 && <><b className="small">Следующие</b><ol className="small adm-posts" style={{ paddingLeft: 20 }}>{queue.map((a) => <li key={a.id}><details><summary>{a.title}</summary>{shown === "telegram" && a.art && <img src={`/admin/integracii/kartinka/?id=${encodeURIComponent(a.id)}`} alt={`Картинка к посту «${a.title}»`} width={320} height={400} loading="lazy" style={{ display: "block", marginTop: 8, border: "1px solid var(--line, #ddd)", borderRadius: 8 }} />}<p style={{ whiteSpace: "pre-line", margin: "8px 0" }}>{a.text}</p></details></li>)}</ol></>}
         {posted && posted.length > 0 && <details><summary><b>Уже вышли</b></summary><ul className="small">{posted.slice(-20).reverse().map((p) => <li key={`${p.channel}-${p.slug}`}>{msk(p.at)}, {CHANNEL_NAME[p.channel]} — {title.get(p.slug) ?? p.slug.replace("size:", "наличие ").replace("price:", "прайс ")}</li>)}</ul></details>}
       </section>
 
