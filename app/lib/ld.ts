@@ -14,9 +14,10 @@ export const RETURN_POLICY = {
   merchantReturnLink: `${SITE.url}/garantiya/`,
 };
 
-/** Доставка по зонам: границы зон в разметке не выразить, поэтому — верхняя цена (дороже в зоне доставки не бывает) */
+/** Доставка по зонам: границы зон в разметке не выразить, поэтому — верхняя цена (дороже в зоне доставки не бывает).
+ *  Регион не указываем: Google понимает его только для США, Австралии и Японии */
 export const shippingLd = (zones: { price: number }[]) => ({
   "@type": "OfferShippingDetails",
   shippingRate: { "@type": "MonetaryAmount", maxValue: Math.max(...zones.map((z) => z.price)), currency: "RUB" },
-  shippingDestination: { "@type": "DefinedRegion", addressCountry: "RU", addressRegion: ["RU-SPE", "RU-LEN"] },
+  shippingDestination: { "@type": "DefinedRegion", addressCountry: "RU" },
 });

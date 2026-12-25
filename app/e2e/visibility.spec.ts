@@ -34,3 +34,10 @@ test("галочка «большая машина» меняет сумму в 
   await box.check();
   await expect(btn).not.toHaveText(before!);
 });
+
+test("/sitemap.xml — общий список карт, каждая открывается", async ({ request }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const maps = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  expect(maps.length).toBeGreaterThanOrEqual(3);
+  for (const m of maps) expect((await request.get(m)).status(), m).toBe(200);
+});

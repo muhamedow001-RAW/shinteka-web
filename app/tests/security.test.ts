@@ -5,7 +5,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": `9.9.9.9, ${hdrs.ip}`, "x-real-ip": hdrs.ip }),
 }));
 
-import { clean, clientIp, normPhone, rateLimit } from "@/lib/security";
+import { clean, clientIp, ipKey, normPhone, rateLimit } from "@/lib/security";
 
 describe("normPhone", () => {
   it.each([
@@ -80,5 +80,27 @@ describe("rateLimit", () => {
     expect(await rateLimit("t3", 1, 60_000)).toBe(true);
     hdrs.ip = "4.4.4.4";
     expect(await rateLimit("t2", 1, 60_000)).toBe(true);
+  });
+});
+
+describe("ipKey — IPv6 считаем по сети /64", () => {
+  it.each([
+    ["5.5.5.5", "5.5.5.5"],
+    ["::ffff:5.5.5.5", "5.5.5.5"],
+    ["direct", "direct"],
+    ["2a02:6b8:1:2:aaaa::1", "2a02:6b8:1:2::/64"],
+    ["2A02:06b8:0001:0002:ffff:ffff:ffff:ffff", "2a02:6b8:1:2::/64"],
+    ["2001:db8::1", "2001:db8:0:0::/64"],
+    ["2001:db8::a:b:c:d", "2001:db8:0:0::/64"],
+    ["::1", "0:0:0:0::/64"],
+  ])("%s → %s", (ip, key) => expect(ipKey(ip)).toBe(key));
+
+  it("разные адреса одной сети попадают под общий предел", async () => {
+    hdrs.ip = "2a02:6b8:1:2::1";
+    expect(await rateLimit("v6", 1, 60_000)).toBe(true);
+    hdrs.ip = "2a02:6b8:1:2:9999::7";
+    expect(await rateLimit("v6", 1, 60_000)).toBe(false);
+    hdrs.ip = "2a02:6b8:1:3::1";
+    expect(await rateLimit("v6", 1, 60_000)).toBe(true);
   });
 });

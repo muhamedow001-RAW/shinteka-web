@@ -64,7 +64,7 @@ switch_site() {
   point_current "$target"
   say "Запускаю версию $(basename "$target")"
   systemctl start "$SERVICE"
-  if wait_http "http://127.0.0.1:$PORT/" 60 && revalidate && bash "$HERE/check.sh" --app "http://127.0.0.1:$PORT" >>"$LOG" 2>&1; then
+  if wait_http "http://127.0.0.1:$PORT/" 60 && revalidate && bash "$HERE/check.sh" --app "http://127.0.0.1:$PORT" "$(env_get NEXT_PUBLIC_SITE_URL)" >>"$LOG" 2>&1; then
     if [ -n "$merged" ]; then cp "$new" "$base.tmp" && mv "$base.tmp" "$base"; fi
     if [ -n "$prev" ] && [ "$prev" != "$target" ]; then basename "$prev" >"$STATE/previous"; fi
     say "Сайт работает: версия $(basename "$target")"
@@ -155,7 +155,7 @@ site_vars() {
 stop_trial() { systemctl stop shinteka-trial 2>/dev/null || true; }
 
 build_release() {
-  local dir=$1 f free v args=()
+  local dir=$1 f free v key args=()
   free=$(df --output=avail -BM "$SHK_ROOT" | tail -n1 | tr -dc 0-9)
   [ "$free" -ge 3000 ] || die "мало места на диске: $free МБ, нужно от 3000"
   say "Распаковываю код"
@@ -180,7 +180,9 @@ build_release() {
   (cd "$dir/app" && as_site "${VARS[@]}" NODE_ENV=development npm ci --no-audit --no-fund ${REGISTRY:+--registry "$REGISTRY"}) >>"$LOG" 2>&1 ||
     die "npm ci не прошёл, сайт не тронут. Причина — в конце $LOG. Нет связи с registry.npmjs.org — см. README, «Если что-то пошло не так»"
   say "Собираю сайт — 2–10 минут, прежняя версия в это время работает"
-  (cd "$dir/app" && as_site "${VARS[@]}" node node_modules/next/dist/bin/next build) >>"$LOG" 2>&1 ||
+  # ключ форм — один на все версии: корзина, открытая до обновления, продолжит оформлять заказ
+  key=$(env_get NEXT_SERVER_ACTIONS_ENCRYPTION_KEY)
+  (cd "$dir/app" && as_site "${VARS[@]}" ${key:+"NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$key"} node node_modules/next/dist/bin/next build) >>"$LOG" 2>&1 ||
     die "сборка не прошла, сайт не тронут. Причина — в конце $LOG"
 
   say "Пробный запуск на порту $TRIAL_PORT (снаружи не виден, на копии данных)"
@@ -189,7 +191,7 @@ build_release() {
   for v in "${VARS[@]}" TRUST_PROXY=1 "PORT=$TRIAL_PORT" TS_SYNC_MINUTES=0; do args+=("--setenv=$v"); done
   systemd-run --quiet --collect --unit=shinteka-trial --uid="$SHK_USER" --gid="$SHK_USER" --working-directory="$dir/app" \
     -p UMask=0027 "${args[@]}" "$(command -v node)" node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$TRIAL_PORT"
-  if ! wait_http "http://127.0.0.1:$TRIAL_PORT/" 60 || ! bash "$HERE/check.sh" --app "http://127.0.0.1:$TRIAL_PORT" 2>&1 | tee -a "$LOG"; then
+  if ! wait_http "http://127.0.0.1:$TRIAL_PORT/" 60 || ! bash "$HERE/check.sh" --app "http://127.0.0.1:$TRIAL_PORT" "$(env_get NEXT_PUBLIC_SITE_URL)" 2>&1 | tee -a "$LOG"; then
     journalctl -u shinteka-trial -n 40 --no-pager >>"$LOG" 2>&1 || true
     die "новая версия собралась, но не прошла проверку. Сайт не тронут, работает прежняя версия. Причина — в $LOG"
   fi
@@ -285,6 +287,8 @@ main() {
     bash "$HERE/backup.sh" --tag before-update >>"$LOG" 2>&1 || die "резервная копия не сделана — сайт не тронут, см. $LOG"
   fi
   rm -f "$RELEASES/$id/.building"
+  # обрыв SSH посреди переключения не должен удалить уже собранную новую версию
+  trap '' HUP INT TERM
   run_switch deploy "$RELEASES/$id" || exit 1
   FAILED=''
   cleanup_releases

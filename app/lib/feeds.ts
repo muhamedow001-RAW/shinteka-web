@@ -14,7 +14,8 @@ export const mskIso = (d: Date) => new Date(d.getTime() + 3 * 3600e3).toISOStrin
 
 const CATS: Record<Tire["season"], number> = { winter: 2, summer: 3, allseason: 4 } as Record<Tire["season"], number>;
 
-export function yandexFeed(tires: Tire[], site: string, company: string, now = new Date()): string {
+/** at — когда обновлялись цены и остатки, а не когда открыли фид: иначе старые данные выглядели бы свежими */
+export function yandexFeed(tires: Tire[], site: string, company: string, at = new Date()): string {
   // одно предложение на один id; в фид идёт только то, что можно купить прямо сейчас
   const list = tires.filter((t) => t.price > 0 && totalQty(t) > 0);
   const offers = list.map((t) => {
@@ -40,7 +41,7 @@ export function yandexFeed(tires: Tire[], site: string, company: string, now = n
     ].filter(Boolean).join("");
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
-<yml_catalog date="${mskIso(now)}"><shop><name>Шинтека</name><company>${xml(company)}</company><url>${xml(site)}/</url>
+<yml_catalog date="${mskIso(at)}"><shop><name>Шинтека</name><company>${xml(company)}</company><url>${xml(site)}/</url>
 <currencies><currency id="RUR" rate="1"/></currencies>
 <categories><category id="1">Шины</category><category id="2" parentId="1">Зимние шины</category><category id="3" parentId="1">Летние шины</category><category id="4" parentId="1">Всесезонные шины</category></categories>
 <offers>

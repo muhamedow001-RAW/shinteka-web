@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
-import Link from "next/link";
+import Link from "@/components/Link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import PartnerForm from "./PartnerForm";
 import { B2BBar, MoneyTable, serviceLd } from "./parts";
@@ -100,9 +100,9 @@ const FORMATS: Format[] = [
 ];
 
 const FOR = [
-  { title: "Шиномонтажам и СТО", text: "Клиент пришёл без шин — заказываете в кабинете, шины на точке через 1–2 дня, монтаж остаётся у вас.", href: "/partneram/shinomontazham/" },
-  { title: "Продавцам шин", text: "Продавайте наш каталог без закупки: партнёрская цена ниже розничной, свою цену для клиента ставите сами.", href: "/partneram/bez-sklada/" },
-  { title: "Точкам с потоком людей", text: "Выдавайте заказы наших покупателей у себя — доход с каждой шины и новые клиенты.", href: "/partneram/punkt-vydachi/" },
+  { title: "Шиномонтажам и СТО", text: "Клиент пришёл без шин — заказываете в кабинете, шины на точке через 1–2 дня, монтаж остаётся у вас.", href: "/partneram/shinomontazham/", more: "Шины для шиномонтажей" },
+  { title: "Продавцам шин", text: "Продавайте наш каталог без закупки: партнёрская цена ниже розничной, свою цену для клиента ставите сами.", href: "/partneram/bez-sklada/", more: "Продажа шин без склада" },
+  { title: "Точкам с потоком людей", text: "Выдавайте заказы наших покупателей у себя — доход с каждой шины и новые клиенты.", href: "/partneram/punkt-vydachi/", more: "Как стать пунктом выдачи" },
 ];
 
 const CABINET = [
@@ -133,7 +133,6 @@ export default function Partneram() {
           <Crumbs items={[{ name: "Партнёрам" }]} />
           <div className="partner-hero">
             <div>
-              <p className="eyebrow">Шинтека для бизнеса · СПб и Ленобласть</p>
               <h1>Шины оптом для шиномонтажей и сервисов в СПб</h1>
               <p className="lead">Подбирайте шины своим клиентам по партнёрской цене — без закупки на склад. Заказываете в личном кабинете, мы привозим на вашу точку за 1–2 дня.</p>
               <ul className="partner-stats" aria-label="Коротко об условиях">
@@ -163,7 +162,7 @@ export default function Partneram() {
         <section className="section-tight">
           <h2>Кому подходит</h2>
           <ul className="b2b-for">
-            {FOR.map((f) => <li key={f.href}><b>{f.title}</b><span>{f.text}</span><Link href={f.href}>Подробнее</Link></li>)}
+            {FOR.map((f) => <li key={f.href}><b>{f.title}</b><span>{f.text}</span><Link href={f.href}>{f.more}</Link></li>)}
           </ul>
         </section>
 

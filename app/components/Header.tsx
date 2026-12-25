@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import CallbackButton from "./CallbackButton";
 import { CartLink } from "./cart";
 import CatalogMenu from "./CatalogMenu";

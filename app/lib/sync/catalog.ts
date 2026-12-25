@@ -1,4 +1,5 @@
 import "server-only";
+import { notify } from "../notify";
 import { refreshCustomerStatus } from "../order-notify";
 import { revalidatePath } from "next/cache";
 import { catalog } from "../catalog";
@@ -79,17 +80,25 @@ export interface SyncResult {
 // Один синк за раз: вебхук и cron не запускают две загрузки параллельно.
 const syncLock = <T>(fn: () => Promise<T>) => withLock("ts-sync", fn);
 
+/** Позиции, которые не удалось прочитать: их на сайте нет, причину ищем в выгрузке */
+async function noteSkipped(ids: string[]) {
+  if (ids.length) await journal({ kind: "error", type: "catalog.item", result: "error", detail: `пропущено позиций: ${ids.length} (${ids.slice(0, 5).join(", ")})` });
+}
+
 /** Полная загрузка каталога и точек. Заменяет локальную копию целиком. */
 export function fullSync(): Promise<SyncResult> {
   return syncLock(async () => {
     try {
       const items: Record<string, TsTire> = {};
+      const skipped: string[] = [];
       let cursor: string | undefined;
       let rev = 0;
       for (let page = 0; page < MAX_PAGES; page++) {
         const r = await ts.catalog({ cursor, limit: LIMITS.pageMax });
         for (const t of r.items) items[t.id] = t;
-        rev = Math.max(rev, r.rev);
+        skipped.push(...(r.skipped ?? []));
+        // rev — самый ранний: что изменилось, пока грузились страницы, придёт следующей дельтой, а не пропадёт
+        rev = page === 0 ? r.rev : Math.min(rev, r.rev);
         if (!r.nextCursor) break;
         cursor = r.nextCursor;
       }
@@ -104,6 +113,12 @@ export function fullSync(): Promise<SyncResult> {
       revalidate(CATALOG_TAG);
       revalidate(POINTS_TAG);
       const total = Object.keys(items).length;
+      await noteSkipped(skipped);
+      // резкое сокращение принимаем (так бывало законно), но владелец должен об этом узнать
+      if (had >= 100 && total < had / 2) {
+        await journal({ kind: "error", type: "fullSync", result: "error", detail: `каталог сократился: было ${had}, стало ${total}` });
+        await notify(`Каталог на сайте резко сократился: было ${had} позиций, стало ${total}. Проверьте выгрузку на сайт в Tires Sync.`);
+      }
       await journal({ kind: "sync", type: "fullSync", result: "ok", detail: `rev ${rev}, позиций ${total}, точек ${points.length}` });
       return { mode: "full" as const, rev, changed: total, removed: 0, total };
     } catch (e) {
@@ -123,6 +138,7 @@ export async function deltaSync(): Promise<SyncResult> {
       const cur = await readCatalogFile();
       const changed: Record<string, TsTire> = {};
       const removed = new Set<string>();
+      const skipped: string[] = [];
       let cursor: string | undefined;
       let rev = cur.rev;
       for (let page = 0; page < MAX_PAGES; page++) {
@@ -131,11 +147,13 @@ export async function deltaSync(): Promise<SyncResult> {
           changed[t.id] = t;
           removed.delete(t.id);
         }
-        for (const id of r.removed) {
+        skipped.push(...(r.skipped ?? []));
+        // непонятную позицию снимаем: старая цена хуже, чем её отсутствие
+        for (const id of [...r.removed, ...(r.skipped ?? [])]) {
           removed.add(id);
           delete changed[id];
         }
-        rev = Math.max(rev, r.rev);
+        rev = page === 0 ? r.rev : Math.min(rev, r.rev);
         if (!r.nextCursor) break;
         cursor = r.nextCursor;
       }
@@ -152,6 +170,7 @@ export async function deltaSync(): Promise<SyncResult> {
         return f;
       });
       await remember();
+      await noteSkipped(skipped);
       revalidate(CATALOG_TAG);
       await journal({ kind: "sync", type: "deltaSync", result: "ok", detail: `rev ${cur.rev}→${rev}, изменено ${n}, снято ${removed.size}` });
       return { mode: "delta" as const, rev, changed: n, removed: removed.size, total };

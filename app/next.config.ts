@@ -48,7 +48,8 @@ const nextConfig: NextConfig = {
   images: {
     // SVG из /public next/image отдаёт как есть (unoptimized автоматически для .svg); dangerouslyAllowSVG не включаем
     qualities: [75],
-    localPatterns: [{ pathname: "/**" }],
+    // только папки с картинками: иначе по чужому запросу сайт ходил бы сам к себе на любой адрес
+    localPatterns: ["/foto/**", "/img/**", "/media/**", "/brand/**", "/brands/**"].map((pathname) => ({ pathname })),
     // сжатие и AVIF/WebP через /_next/image — только для своих файлов
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 7 * 24 * 3600,
@@ -62,9 +63,14 @@ const nextConfig: NextConfig = {
       { source: "/blog/zima-v-lenoblasti/", destination: "/blog/shiny-dlya-dachi-i-trassy/", permanent: true },
     ];
   },
+  // /sitemap.xml занят самим Next (app/sitemap.ts с несколькими картами) — общий список карт отдаём под привычным адресом
+  async rewrites() {
+    return { beforeFiles: [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }, // новый шрифт — новое имя файла
       // страница заказа: личная ссылка не уходит в Referer и в индекс
       { source: "/zakaz/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       // админку во фрейм нельзя никому

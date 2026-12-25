@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import TireCard from "@/components/TireCard";
 import SizePicker from "@/components/SizePicker";

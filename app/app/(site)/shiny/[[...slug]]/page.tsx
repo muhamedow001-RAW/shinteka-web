@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
 import { offerSeason, SEASON_CONTENT, seasonRank } from "@/lib/season";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { allBrands, brandsInStock, catalog, MIN_LANDING, SEASON_NAME, sizesList, applyFilter, canonicalPath, filterPath, rubberTitle, isLightTruck, listingTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, SEASON_NAME, sizesList, applyFilter, canonicalPath, filterPath, rubberTitle, isLightTruck, listingTitle, parseSegments, rub, sizeLabel, totalQty, type Filter } from "@/lib/catalog";
 import type { Tire } from "@/lib/types";
 import { SITE } from "@/lib/site";
 import { getActivePoints, getBrandTexts, getPrices } from "@/lib/store";
@@ -19,6 +19,7 @@ import BrandLogo from "@/components/BrandLogo";
 import { FRESH_TEXT } from "@/lib/stock";
 import { brandModels, findModel, lineOf, modelAtDiameter, modelPath, type ModelLine } from "@/lib/models";
 import { landingKept, otherSeason } from "@/lib/landings-seen";
+import { isSeasonRoot, landingIndexable, landingLink } from "@/lib/landing-link";
 import { goneModel } from "@/lib/models-seen";
 import { RU_BRANDS, ruBrand } from "@/lib/ru-names";
 import ModelView, { modelMetadata } from "./ModelView";
@@ -55,10 +56,14 @@ async function goneOf(props: Props) {
   return slug.length === 2 ? goneModel(slug[0], slug[1]) : null;
 }
 
+/** Такие размеры бывают. Остальное («999/99 R99») — 404, иначе адресов, отвечающих «нет в наличии», было бы бесконечно много */
+const realSize = (f: Filter) =>
+  (!f.width || (f.width >= 125 && f.width <= 395 && f.width % 5 === 0)) && (!f.profile || (f.profile >= 25 && f.profile <= 95 && f.profile % 5 === 0)) && (!f.diameter || (f.diameter >= 12 && f.diameter <= 24));
+
 async function resolve(props: Props) {
   const { slug = [] } = await props.params;
   const f = parseSegments(slug);
-  if (!f) notFound();
+  if (!f || !realSize(f)) notFound();
   // канонический порядок сегментов: /shiny/<сезон>/<бренд>/<шипы>/<размер>/
   const canonical = filterPath(f);
   const path = `/shiny/${slug.join("/")}${slug.length ? "/" : ""}`;
@@ -74,7 +79,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (gone) return goneMetadata(gone);
   const { f, canonical, items } = await resolve(props);
   const sp = await props.searchParams;
-  const title = listingTitle(f, items);
+  const title = titleOf(f, items);
   const min = items.length ? Math.min(...items.map((t) => t.price)) : 0;
   // тот же набор шин, что на другой странице, → canonical на неё (lib/catalog.ts, canonicalFilter)
   const canon = canonicalPath(f);
@@ -115,12 +120,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     alternates: { canonical: pageOf(sp.page) > 1 ? `${canonical}?page=${pageOf(sp.page)}` : canon }, openGraph: og(pageOf(sp.page) > 1 ? canonical : canon),
     // фильтры с параметрами, страницы 2+ и тонкие посадочные не индексируем (ссылки с них — обходим).
     // Корневые «Зимние шины» и «Летние шины» индексируем всегда, даже вне сезона: иначе к весне страница начинает с нуля.
-    robots: sp.sort || sp.tochka || sp.komplekt || pageOf(sp.page) > 1 || (items.length < MIN_LANDING && !isSeasonRoot(f) && !landingKept(f)) ? { index: false, follow: true } : undefined,
+    robots: sp.sort || sp.tochka || sp.komplekt || pageOf(sp.page) > 1 || (canon === canonical && !landingIndexable(f)) ? { index: false, follow: true } : undefined,
   };
 }
 
-/** «Зимние шины» / «Летние шины» без других фильтров — главные сезонные посадочные (всесезонные не продвигаем, решение 03.12) */
-const isSeasonRoot = (f: Filter) => (f.season === "winter" || f.season === "summer") && !f.brand && !f.width && !f.diameter && f.studded === undefined;
+/** «Липучка» — так ищут нешипованные; в заголовок — на общей странице, без бренда и размера */
+const titleOf = (f: Filter, items: Tire[]) => listingTitle(f, items) + (f.studded === false && f.season === "winter" && !f.brand && !f.width && !f.diameter ? " (липучка)" : "");
 
 /** Число разных моделей (одна модель в нескольких размерах — одна) */
 const modelsCount = (items: Tire[]) => new Set(items.map((t) => `${t.brand} ${lineOf(t.model)}`)).size;
@@ -201,7 +206,8 @@ export default async function Listing(props: Props) {
   const filtered = items.filter((t) => (tochka ? (t.stock.find((s) => s.pointId === tochka)?.qty ?? 0) >= need : komplekt ? totalQty(t) >= 4 : true));
   const list = sortItems(filtered, sp.sort);
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-  const pageN = Math.min(pageOf(sp.page), pages);
+  if (pageOf(sp.page) > pages) notFound();
+  const pageN = pageOf(sp.page);
   const shown = list.slice((pageN - 1) * PAGE_SIZE, pageN * PAGE_SIZE);
   const qs = (o: { sort?: string; tochka?: string; komplekt?: boolean; page?: number }) => {
     const q = new URLSearchParams();
@@ -212,7 +218,7 @@ export default async function Listing(props: Props) {
     const s = q.toString();
     return s ? `${canonical}?${s}` : canonical;
   };
-  const title = listingTitle(f, items);
+  const title = titleOf(f, items);
   // размер, где есть и легковые, и лёгкогрузовые (C), — подсказка, чтобы не перепутать
   const nC = items.filter(isLightTruck).length;
   const mixedC = f.width && nC > 0 && nC < items.length ? nC : 0;
@@ -221,7 +227,12 @@ export default async function Listing(props: Props) {
   if (f.season) crumbs.push({ name: SEASON_NAME[f.season].many, href: filterPath({ season: f.season }) });
   if (canonical !== "/shiny/" && canonical !== filterPath({ season: f.season })) crumbs.push({ name: title });
 
-  const chip = (label: string, nf: Filter, on: boolean) => <Link key={label} className={`chip${on ? " on" : ""}`} href={filterPath(nf)}>{label}</Link>;
+  // ссылка — сразу на главную из страниц-копий; пустые варианты не показываем
+  const chip = (label: string, nf: Filter, on: boolean) => {
+    if (on) return <span key={label} className="chip on" aria-current="page">{label}</span>;
+    const l = landingLink(nf);
+    return l && <Link key={label} className="chip" {...l}>{label}</Link>;
+  };
   const base: Filter = { ...f };
 
   // соседние размеры для перелинковки
@@ -285,7 +296,7 @@ export default async function Listing(props: Props) {
           if (!list.length) return null;
           const on = filterPath(nf) === canonical;
           return (
-            <Link key={label} href={filterPath(nf)} className={`brand-tile${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
+            <Link key={label} {...landingLink(nf)!} className={`brand-tile${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
               <b>{label}</b>
               <span className="small muted">{sub ?? `${list.length} ${plural(list.length, "шина", "шины", "шин")}`}</span>
               <span className="num">от {rub(Math.min(...list.map((t) => t.price)))}</span>
@@ -307,7 +318,7 @@ export default async function Listing(props: Props) {
                 <span className="small muted">По диаметру:</span>
                 {diams.map((d) => {
                   const n = own.filter((t) => t.diameter === d).length;
-                  return <Link key={d} className="brand-diam" href={filterPath({ brand: f.brand, diameter: d })}><b>R{d}</b><span className="small muted">{n}</span></Link>;
+                  return <Link key={d} className="brand-diam" {...landingLink({ brand: f.brand, diameter: d })!}><b>R{d}</b><span className="small muted">{n}</span></Link>;
                 })}
               </div>
             )}
@@ -383,7 +394,7 @@ export default async function Listing(props: Props) {
           </section>
           <section className="section-tight">
             <h2>Размеры шин {bs.name}</h2>
-            <div className="row">{bs.sizes.map((z) => <Link key={sizeLabel(z)} className="chip" href={filterPath({ brand: f.brand, width: z.width, profile: z.profile, diameter: z.diameter })}>{bs.name} {sizeLabel(z)}</Link>)}</div>
+            <div className="row">{bs.sizes.map((z) => <Link key={sizeLabel(z)} className="chip" {...landingLink({ brand: f.brand, width: z.width, profile: z.profile, diameter: z.diameter })!}>{bs.name} {sizeLabel(z)}</Link>)}</div>
           </section>
           <section className="section-tight prose">
             <h2>Вопросы о шинах {bs.name}</h2>

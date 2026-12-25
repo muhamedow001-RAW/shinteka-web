@@ -43,6 +43,8 @@ for (const s of sitemapsInRobots) {
   if (r.status !== 200 || !/xml/.test(r.type)) { add("error", path, "sitemap недоступен или не XML", `${r.status} ${r.type}`); continue; }
   const locs = [...r.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   if (!locs.length) add("warn", path, "пустой sitemap");
+  // общий список карт: сами карты тоже перечислены в robots.txt и проверяются отдельно
+  if (r.text.includes("<sitemapindex")) { for (const l of locs) if (!sitemapsInRobots.includes(l)) add("error", path, "карта из общего списка не указана в robots.txt", l); continue; }
   for (const l of locs) {
     if (!l.startsWith(PROD)) { add("error", path, "URL в sitemap не на боевом домене", l); continue; }
     sitemapUrls.add(l.replace(PROD, ""));

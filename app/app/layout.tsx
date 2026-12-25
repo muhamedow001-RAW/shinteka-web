@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Golos_Text } from "next/font/google";
+import { preload } from "react-dom";
+import "./fonts.css";
 import "./globals.css";
 import "./layout.css";
 import "./components.css";
@@ -7,7 +8,7 @@ import { SITE } from "@/lib/site";
 import { getIntegrations } from "@/lib/store";
 
 // latin-ext — в нём «₽» (U+20BD): без предзагрузки файл приходит последним и вызывает лишнюю перекладку страницы
-const golos = Golos_Text({ subsets: ["latin", "latin-ext", "cyrillic"], weight: ["400", "500", "600", "700"], variable: "--font-golos", display: "swap" });
+const FONTS = ["cyrillic", "latin", "latin-ext"].map((x) => `/fonts/golos-${x}.woff2`);
 
 const baseMeta: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -32,8 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Общий корень: html, шрифт, стили. Витрина — app/(site)/layout.tsx, админка — app/admin/layout.tsx. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  for (const f of FONTS) preload(f, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   return (
-    <html lang="ru" className={golos.variable}>
+    <html lang="ru">
       <body>{children}</body>
     </html>
   );

@@ -158,7 +158,8 @@ describe("createOrder", () => {
     expect(r.ok).toBe(true);
     const [o] = await ctx.store.getOrders();
     const mount = full(tire) * 4;
-    expect(o.lines).toEqual([{ tireId: tire.id, qty: 4, price: tire.price }]);
+    expect(o.lines).toEqual([{ tireId: tire.id, qty: 4, price: tire.price, name: expect.stringContaining(`${tire.brand} ${tire.model}`) }]);
+    expect(o.lines[0].name).toContain(`R${tire.diameter}`); // шина уйдёт из каталога — в заказе останется
     expect(o.mountingPrice).toBe(mount);
     expect(o.total).toBe(tire.price * 4 + mount);
     expect(o.phone).toBe("+79211234567");
@@ -282,6 +283,18 @@ describe("createOrder", () => {
     expect(await ctx.store.getOrders()).toEqual([]);
   });
 
+  it("больше 20 шин одной модели — называем предел и предлагаем позвонить", async () => {
+    const r = await actions.createOrder(okOrder({ lines: [{ tireId: tire.id, qty: 24 }] }));
+    expect(r.message).toMatch(/до 20 шин.*позвоните/);
+  });
+
+  it("корзина получает с сервера только свои шины, незнакомых номеров нет", async () => {
+    const list = await actions.cartTires([tire.id, tire.id, "netu"]);
+    expect(list.map((t) => t.id)).toEqual([tire.id]);
+    expect(list[0]).toMatchObject({ price: tire.price, mount: { replace: full(tire) } });
+    expect(await actions.cartTires("не список")).toEqual([]);
+  });
+
   it("qty вне 1..20 и дробное", async () => {
     for (const qty of [0, -1, 21, 1.5]) expect((await actions.createOrder(okOrder({ lines: [{ tireId: tire.id, qty }] }))).ok).toBe(false);
   });
@@ -304,6 +317,12 @@ describe("createOrder", () => {
   it("опечатки в полях не закрывают заказ", async () => {
     for (let i = 0; i < 12; i++) await actions.createOrder(okOrder({ phone: "123" }));
     expect((await actions.createOrder(okOrder())).ok).toBe(true);
+  });
+
+  it("пять отправок одного заказа разом — один заказ, и все ответы с его номером", async () => {
+    const reqId = "7b0c1d52-6a57-4c1e-9d53-0a3f0c1d526b";
+    const all = await Promise.all(Array.from({ length: 5 }, () => actions.createOrder(okOrder({ reqId }))));
+    expect(all.every((r) => r.ok && r.id === all[0].id)).toBe(true);
   });
 
   it("rate limit: 10 верных отправок за 10 минут с одного IP", async () => {

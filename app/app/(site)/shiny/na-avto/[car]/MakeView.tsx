@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { CARS_PATH, MAKES, bar, carPath, carTires, makeCars, makePath, makeRows, pressureText, type Make, type MakeSizeRow } from "@/lib/cars";

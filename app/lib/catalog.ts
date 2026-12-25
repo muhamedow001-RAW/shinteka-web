@@ -152,7 +152,16 @@ export function filterPath(f: Filter): string {
   return `/shiny/${parts.length ? parts.join("/") + "/" : ""}`;
 }
 
-export function applyFilter(f: Filter, list: Tire[] = catalog()): Tire[] {
+/** Самая узкая готовая выборка под фильтр: без неё карта сайта на 10 тыс. шин считалась бы 20 секунд и останавливала сайт */
+function pool(f: Filter): Tire[] {
+  const d = derived();
+  if (f.width && f.profile && f.diameter) return d.bySize.get(`${f.width}/${f.profile}/${f.diameter}`) ?? [];
+  if (f.brand) return d.byBrand.get(f.brand) ?? [];
+  if (f.diameter) return d.byDiameter.get(f.diameter) ?? [];
+  return catalog();
+}
+
+export function applyFilter(f: Filter, list: Tire[] = pool(f)): Tire[] {
   return list.filter(
     (t) =>
       (!f.season || t.season === f.season) &&
@@ -168,13 +177,18 @@ export function applyFilter(f: Filter, list: Tire[] = catalog()): Tire[] {
  * Каноническая страница фильтра. Пока в каталоге один сезон, «Шины 205/55 R16» и «Зимние шины 205/55 R16» показывают одно и то же:
  * для поиска оставляем сезонную (по «шины <размер> купить» в топе Яндекса — страницы «сезон + размер», 23.12), остальные ссылаются
  * на неё через canonical и не попадают в карту сайта. Появятся шины другого сезона — страница сама станет самостоятельной.
- * «Шипованные + размер» = «зимние + размер» → на неё же; «сезон + бренд» = весь бренд → на страницу бренда.
+ * «Шипованные + размер» = «зимние + размер» → на неё же; «сезон + бренд» и «бренд + шипы» = весь бренд → на страницу бренда.
  */
 export function canonicalFilter(f: Filter): Filter {
   const items = applyFilter(f);
   if (!items.length) return f;
   const same = (x: Filter) => applyFilter(x).length === items.length;
-  if (f.brand) return f.season && f.studded === undefined && same({ ...f, season: undefined }) ? { ...f, season: undefined } : f;
+  // «Шипованные» = «зимние шипованные»: шипов у других сезонов не бывает. Нешипованные — пока в наличии только зимние
+  if (f.studded !== undefined && !f.season && same({ ...f, season: "winter" })) f = { ...f, season: "winter" };
+  if (f.brand) {
+    if (f.studded !== undefined && same({ ...f, studded: undefined })) f = { ...f, studded: undefined };
+    return f.season && f.studded === undefined && same({ ...f, season: undefined }) ? { ...f, season: undefined } : f;
+  }
   if (!f.width && !f.diameter) return f;
   if (f.season && f.studded !== undefined && same({ ...f, studded: undefined })) return { ...f, studded: undefined };
   if (!f.season && f.studded === undefined) {
@@ -221,7 +235,16 @@ export function listingTitle(f: Filter, items: Pick<Tire, "lightTruck">[]): stri
 }
 
 // Производные списки пересчитываются, только когда сменился сам каталог
-type Derived = { brands: { slug: string; name: string }[]; all: { slug: string; name: string }[]; sizes: { slug: string; width: number; profile: number; diameter: number }[]; bySlug: Map<string, Tire>; byId: Map<string, Tire> };
+type Derived = { brands: { slug: string; name: string }[]; all: { slug: string; name: string }[]; sizes: { slug: string; width: number; profile: number; diameter: number }[]; bySlug: Map<string, Tire>; byId: Map<string, Tire>; bySize: Map<string, Tire[]>; byBrand: Map<string, Tire[]>; byDiameter: Map<number, Tire[]> };
+function groupBy<K>(list: Tire[], key: (t: Tire) => K): Map<K, Tire[]> {
+  const m = new Map<K, Tire[]>();
+  for (const t of list) {
+    const k = key(t), g = m.get(k);
+    if (g) g.push(t);
+    else m.set(k, [t]);
+  }
+  return m;
+}
 let memo: { list: Tire[]; d: Derived } | null = null;
 function derived(): Derived {
   const list = catalog();
@@ -236,6 +259,9 @@ function derived(): Derived {
     }),
     bySlug: new Map(list.map((t) => [t.slug, t])),
     byId: new Map(list.map((t) => [t.id, t])),
+    bySize: groupBy(list, (t) => `${t.width}/${t.profile}/${t.diameter}`),
+    byBrand: groupBy(list, (t) => t.brandSlug),
+    byDiameter: groupBy(list, (t) => t.diameter),
   };
   memo = { list, d };
   return d;

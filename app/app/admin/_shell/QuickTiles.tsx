@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Icon, type IconName } from "./icons";
 
 /** «Что хотите сделать?» — частые дела владельца обычными словами, одним нажатием (владелец 23.12: «не понимаю, где что нажать») */

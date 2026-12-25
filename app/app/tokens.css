@@ -9,7 +9,7 @@
   --c-winter: #1D5FA8; --c-winter-bg: #E8F0FA;
   --c-summer: #8A5A00; --c-summer-bg: #FFF4DB;
 
-  --font: var(--font-golos), 'Golos Text', system-ui, sans-serif; /* Golos Text — выбор владельца 01.12, свой хостинг через next/font */
+  --font: 'Golos Text', 'Golos Fallback', system-ui, sans-serif; /* Golos Text — выбор владельца 01.12, файлы в public/fonts */
   --t-display: 700 44px/52px var(--font); --t-h1: 700 34px/42px var(--font);
   --t-h2: 700 26px/34px var(--font); --t-h3: 600 20px/28px var(--font);
   --t-body: 400 16px/26px var(--font); --t-small: 400 14px/20px var(--font);

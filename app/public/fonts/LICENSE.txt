@@ -1,0 +1,3 @@
+Golos Text — SIL Open Font License 1.1
+Исходник: https://github.com/googlefonts/golos-text
+Текст лицензии: https://openfontlicense.org

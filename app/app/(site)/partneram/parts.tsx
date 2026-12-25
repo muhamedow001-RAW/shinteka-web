@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { B2B_PAGES, PICKUP_TIERS, SELL_TIERS, cabinetUrl, pctText, perSet, range, rub } from "@/lib/b2b";
 import { SITE } from "@/lib/site";
 import "./partner.css";

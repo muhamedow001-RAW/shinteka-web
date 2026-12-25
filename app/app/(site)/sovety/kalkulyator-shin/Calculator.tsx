@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useMemo, useState } from "react";
 import {
   CALC_DIAMS, CALC_PROFILES, CALC_WIDTHS, RIM_ET, RIM_J, US_DIAMS, US_OD, US_W,

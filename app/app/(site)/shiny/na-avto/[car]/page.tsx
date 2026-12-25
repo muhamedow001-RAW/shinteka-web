@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
@@ -124,7 +124,7 @@ export default async function CarPage({ params }: Props) {
               </tbody>
             </table>
           </div>
-          <p style={{ marginTop: 12 }}><Link href={canonicalPath({ width: v.x.width, profile: v.x.profile, diameter: v.x.diameter })}>Выбрать и заказать шины {v.label} →</Link></p>
+          <p style={{ marginTop: 12 }}><Link className="btn btn-secondary" href={canonicalPath({ width: v.x.width, profile: v.x.profile, diameter: v.x.diameter })}>Выбрать шины {v.label}</Link></p>
         </section>
       ))}
 

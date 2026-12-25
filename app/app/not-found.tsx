@@ -1,7 +1,7 @@
 import { ShMark } from "@/components/Logo";
 import CallButton from "@/components/CallButton";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import SiteChrome from "@/components/SiteChrome";
 import { sizesList, filterPath, sizeLabel } from "@/lib/catalog";
 

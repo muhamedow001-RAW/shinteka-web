@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { requireAdmin } from "@/lib/auth";
 import { legalReady } from "@/lib/legal";
 import { getLegal } from "@/lib/store";

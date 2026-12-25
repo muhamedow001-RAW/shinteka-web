@@ -79,6 +79,28 @@ export function setAdminPassword(pw: string, now = new Date()): number {
   return ver;
 }
 
+// ---------- Вышедшие сессии ----------
+// Кука подписана и сама по себе действует 12 часов; после «Выйти» её подпись попадает сюда и больше не принимается.
+const revokedFile = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "admin-revoked.json");
+function readRevoked(): Record<string, number> {
+  try {
+    const r = JSON.parse(fs.readFileSync(revokedFile(), "utf8")) as unknown;
+    return r && typeof r === "object" ? (r as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+export function revokeToken(token: string | undefined, now = Date.now()): void {
+  if (!token || !verifyToken(token, now)) return; // чужое и просроченное не записываем — файл не раздуть
+  const [, exp] = token.split(".");
+  const all = Object.fromEntries(Object.entries(readRevoked()).filter(([, e]) => e > now));
+  all[token.slice(token.lastIndexOf(".") + 1)] = Number(exp);
+  fs.mkdirSync(path.dirname(revokedFile()), { recursive: true });
+  const tmp = `${revokedFile()}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(all), { encoding: "utf8", mode: 0o600 });
+  fs.renameSync(tmp, revokedFile());
+}
+
 export function makeToken(now = Date.now()): string | null {
   const key = secret();
   if (!key || authVer() < 0) return null;
@@ -100,7 +122,7 @@ export function verifyToken(token: string | undefined, now = Date.now()): boolea
   // сессия выдана до последней смены пароля — недействительна
   const ver = authVer();
   if (ver < 0 || Number(verS ?? 0) !== ver) return false;
-  return Number.isFinite(exp) && exp > now;
+  return Number.isFinite(exp) && exp > now && !Object.hasOwn(readRevoked(), token.slice(i + 1));
 }
 
 export function checkPassword(input: string): boolean {

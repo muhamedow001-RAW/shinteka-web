@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import JsonLd from "@/components/JsonLd";
 import { applyFilter, filterPath, rub, type Filter } from "@/lib/catalog";
 import { setFull, type Prices } from "@/lib/prices";

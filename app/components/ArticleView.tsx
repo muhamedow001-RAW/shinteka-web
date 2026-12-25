@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import ArticleImage from "@/components/ArticleImage";
 import TireCard from "@/components/TireCard";
@@ -6,7 +6,7 @@ import Blocks, { faqItems } from "@/app/(site)/sovety/Blocks";
 import s from "@/app/(site)/sovety/sovety.module.css";
 import { applyFilter, canonicalPath, catalog, filterPath, pointQty, rub } from "@/lib/catalog";
 import { illustration, shareImage } from "@/lib/illustration";
-import { CATEGORIES, SECTIONS, articlePath, sectionOf, type Article } from "@/lib/content";
+import { CATEGORIES, SECTIONS, articlePath, listPublished, moreArticles, sectionOf, type Article } from "@/lib/content";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
@@ -23,7 +23,7 @@ export default async function ArticleView({ a }: { a: Article }) {
   const url = `${SITE.url}${articlePath(a)}`;
   const faq = faqItems(a.blocks);
   const pic = illustration(a, catalog()), share = shareImage(pic);
-  const points = await getActivePoints();
+  const [points, more] = await Promise.all([getActivePoints(), listPublished().then((l) => moreArticles(a, l))]);
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
   // подборка шин: по фильтру статьи, в наличии, дешёвые сверху
   const { label: shopLabel, ...shopFilter } = a.shop ?? { label: "" };
@@ -88,43 +88,31 @@ export default async function ArticleView({ a }: { a: Article }) {
             <ul>{a.relatedLinks.map((l) => <li key={l.href}><Link href={l.href}>{l.label} →</Link></li>)}</ul>
           </nav>
         )}
+        {more.length > 0 && (
+          <nav className={s.related} aria-label="Ещё по теме">
+            <h2>Ещё по теме</h2>
+            <ul>{more.map((x) => <li key={x.slug}><Link href={articlePath(x)}>{x.h1}</Link></li>)}</ul>
+          </nav>
+        )}
       </article>
 
-      {sec === "voprosy" && a.answer ? (
-        <JsonLd data={{
-          "@context": "https://schema.org",
-          "@type": "QAPage",
-          url,
-          inLanguage: "ru",
-          speakable: { "@type": "SpeakableSpecification", cssSelector: [".qa-answer p"] },
-          mainEntity: {
-            "@type": "Question",
-            name: a.h1,
-            text: a.h1,
-            answerCount: 1,
-            datePublished: a.publishedAt ?? a.createdAt,
-            author: org,
-            acceptedAnswer: { "@type": "Answer", text: a.answer, url, datePublished: a.publishedAt ?? a.createdAt, author: org, upvoteCount: 0 },
-          },
-        }} />
-      ) : (
-        <JsonLd data={{
-          "@context": "https://schema.org",
-          "@type": sec === "blog" ? "BlogPosting" : "Article",
-          headline: a.h1,
-          description: a.description,
-          inLanguage: "ru",
-          mainEntityOfPage: url,
-          url,
-          datePublished: a.publishedAt ?? a.createdAt,
-          dateModified: updated,
-          image: `${SITE.url}${share ? new URL(share, SITE.url).pathname : "/opengraph-image.png"}`,
-          author: org,
-          publisher: { ...org, logo: { "@type": "ImageObject", url: `${SITE.url}/brand/logo-512.png` } },
-          ...(a.answer ? { abstract: a.answer, speakable: { "@type": "SpeakableSpecification", cssSelector: [".qa-answer p"] } } : {}),
-          ...(a.sources?.length ? { citation: a.sources.map((x) => (x.url ? { "@type": "CreativeWork", name: x.title, url: x.url } : x.title)) } : {}),
-        }} />
-      )}
+      {/* не QAPage: Google разрешает её только страницам, где отвечают сами пользователи; ответ редакции — статья + FAQPage ниже */}
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": sec === "blog" ? "BlogPosting" : "Article",
+        headline: a.h1,
+        description: a.description,
+        inLanguage: "ru",
+        mainEntityOfPage: url,
+        url,
+        datePublished: a.publishedAt ?? a.createdAt,
+        dateModified: updated,
+        image: `${SITE.url}${share ? new URL(share, SITE.url).pathname : "/opengraph-image.png"}`,
+        author: org,
+        publisher: { ...org, logo: { "@type": "ImageObject", url: `${SITE.url}/brand/logo-512.png` } },
+        ...(a.answer ? { abstract: a.answer, speakable: { "@type": "SpeakableSpecification", cssSelector: [".qa-answer p"] } } : {}),
+        ...(a.sources?.length ? { citation: a.sources.map((x) => (x.url ? { "@type": "CreativeWork", name: x.title, url: x.url } : x.title)) } : {}),
+      }} />
       {faq.length > 0 && (
         <JsonLd data={{
           "@context": "https://schema.org",

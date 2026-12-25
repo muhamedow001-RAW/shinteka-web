@@ -5,6 +5,7 @@ import { allBrands, brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_
 import { getActivePoints } from "@/lib/store";
 import { CARS, CARS_PATH, MAKES, carPath, makePath } from "@/lib/cars";
 import { keptLandings } from "@/lib/landings-seen";
+import { landingIndexable } from "@/lib/landing-link";
 import { modelPages } from "@/lib/models-seen";
 import { brandModels, modelDiameters, modelDiamIndexable, modelDiamPath } from "@/lib/models";
 import { SITE } from "@/lib/site";
@@ -66,7 +67,15 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
 }
 
 /** Все посадочные /shiny/…, в которых не меньше MIN_LANDING товаров — те же, что индексирует листинг */
+let memo: { list: unknown; at: number; paths: string[] } | null = null;
 export function landingPaths(): string[] {
+  // тот же каталог — тот же список: карту сайта, IndexNow и аудит не заставляем считать его заново
+  const list = catalog();
+  if (!memo || memo.list !== list || Date.now() - memo.at > 5 * 60_000) memo = { list, at: Date.now(), paths: countLandingPaths() };
+  return memo.paths;
+}
+
+function countLandingPaths(): string[] {
   const seasons = Object.keys(SEASON_NAME) as Season[];
   const diameters = Array.from(new Set(catalog().map((t) => t.diameter))).sort((a, b) => a - b);
   const filters: Filter[] = [
@@ -82,10 +91,13 @@ export function landingPaths(): string[] {
     ...seasons.flatMap((season) => diameters.map((diameter) => ({ season, diameter }))),
     ...[true, false].flatMap((studded) => sizesList().map((s) => ({ season: "winter" as Season, studded, width: s.width, profile: s.profile, diameter: s.diameter }))),
     ...seasons.flatMap((season) => brandsInStock().map((b) => ({ season, brand: b.slug }))),
+    // на них ведут плитки бренда и меню: «Pirelli R18», «зимние шипованные R16», «зимние шипованные Ikon»
+    ...brandsInStock().flatMap((b) => diameters.map((diameter) => ({ brand: b.slug, diameter }))),
+    ...[true, false].flatMap((studded) => [...diameters.map((diameter) => ({ season: "winter" as Season, studded, diameter })), ...brandsInStock().map((b) => ({ season: "winter" as Season, studded, brand: b.slug }))]),
   ];
   const out = new Set<string>(["/shiny/"]);
   // страницы, чей canonical ведёт на другую (тот же набор шин), в карту не кладём
-  for (const f of filters) if (applyFilter(f).length >= MIN_LANDING && canonicalPath(f) === filterPath(f)) out.add(filterPath(f));
+  for (const f of filters) if (applyFilter(f).length >= MIN_LANDING && landingIndexable(f) && canonicalPath(f) === filterPath(f)) out.add(filterPath(f));
   // «сезон + размер/диаметр», которые недавно были полными: сезон кончился — страница остаётся в поиске
   for (const p of keptLandings()) out.add(p);
   // страницы моделей (/shiny/<бренд>/<модель>/) — с тем же порогом; модель временно ушла из каталога — страница остаётся

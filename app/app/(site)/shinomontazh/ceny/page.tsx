@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
-import Link from "next/link";
+import Link from "@/components/Link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import MountCalc from "@/components/MountCalc";
 import { rub } from "@/lib/catalog";

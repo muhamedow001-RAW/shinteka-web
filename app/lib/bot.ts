@@ -7,7 +7,7 @@
  */
 import { applyFilter, brandsInStock, filterPath, filterTitle, rub, sizeLabel, totalQty, pointQty, type Filter } from "./catalog";
 import { brandLandingFor, parseBrand, parseSize, renamed, searchText, words } from "@/app/(site)/poisk/parse";
-import { setFull } from "./prices";
+import { setFull, tireKind } from "./prices";
 import type { Prices } from "./prices";
 import type { Point, Season } from "./types";
 import { seasonByDate } from "./season";
@@ -126,11 +126,15 @@ function sizeReply(s: string, size: NonNullable<ReturnType<typeof parseSize>>, d
     const where = here > 0 ? `на точках ${here >= 4 ? "есть комплект" : `${here} шт`}` : "со склада — 1–2 дня";
     return `• ${fullModel(t)} ${t.loadIndex}${t.speedIndex}${t.lightTruck ? ", лёгкогрузовая (C)" : ""}${t.studded ? ", шипы" : ""} — ${rub(t.price)}/шт, комплект ${rub(t.price * 4)}; ${where}`;
   });
-  const mount = setFull(d.prices, "car", size.diameter!);
+  // цена монтажа — по найденным шинам, как в корзине; в размере разные виды — называем легковую
+  const kindOf = (t: (typeof top)[number]) => (t.lightTruck ? "c" : tireKind(t));
+  const one = top.every((t) => kindOf(t) === kindOf(top[0])) ? top[0] : null;
+  const mount = one ? setFull(d.prices, tireKind(one), size.diameter!, one.lightTruck) : setFull(d.prices, "car", size.diameter!);
+  const mountName = !one || kindOf(one) === "car" ? "легковой" : one.lightTruck ? "шины C" : "низкий профиль и RunFlat";
   const fromStock = top.some((t) => pointQty(t) === 0) ? "\nСо склада готовим к выдаче 1–2 дня и бесплатно привозим на выбранную точку; когда будет готово — сообщим." : "";
   const more = list.length > top.length ? d.sitePublic === false ? `\nВсего вариантов: ${list.length}. Чтобы сузить, добавьте «шипы», «липучка» или бренд.` : `\nВсего моделей: ${list.length} — остальные на сайте.` : "";
   return {
-    text: `${note}${title} в наличии, от дешёвых:\n${lines.join("\n")}${fromStock}${more}\n\nШиномонтаж R${size.diameter}, легковой, комплект: ${rub(mount)} — поставим в день покупки. Оплата при получении.`,
+    text: `${note}${title} в наличии, от дешёвых:\n${lines.join("\n")}${fromStock}${more}\n\nШиномонтаж R${size.diameter}, ${mountName}, комплект: ${rub(mount)} — поставим в день покупки. Оплата при получении.`,
     buttons: d.order ? [...top.map((t) => ({ text: `Заказать ${fullModel(t)}`, cb: orderCb(t.id) })), { text: `Все: ${title}`, url: landing }] : [
       { text: `Все: ${title}`, url: landing },
       ...top.slice(0, 2).map((t) => ({ text: fullModel(t), url: url(`/shina/${t.slug}/`) })),

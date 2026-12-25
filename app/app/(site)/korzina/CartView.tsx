@@ -1,12 +1,12 @@
 "use client";
-import { ShMark } from "@/components/Logo";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "@/components/Link";
+import SizePicker from "@/components/SizePicker";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useCart } from "@/components/cart";
-import { createOrder, type FormState } from "@/app/actions";
+import { cartTires, createOrder, type FormState } from "@/app/actions";
+import type { CartTire } from "@/lib/cart-tires";
 
-interface T { id: string; slug: string; name: string; size: string; price: number; diameter: number; max: number; dot: number; /** цена монтажа за 1 колесо (с сервера, из прайса) */ mount: { replace: number; assemble: number }; /** доплата за большую машину на колесо */ bigCar: { replace: number; assemble: number }; /** низкий профиль/RunFlat — доплата уже в цене */ lp: boolean }
+type T = CartTire;
 interface P { id: string; name: string; address: string; hours: string; lat: number; lng: number }
 interface Z { id: string; name: string; price: number }
 
@@ -36,7 +36,7 @@ const FIELD_ID: [string, string][] = [["address", "ca"], ["name", "cn"], ["phone
 
 type Svc = "replace" | "assemble" | "none";
 
-export default function CartView({ tires, points, zones }: { tires: T[]; points: P[]; zones: Z[] }) {
+export default function CartView({ points, zones }: { points: P[]; zones: Z[] }) {
   const [how, setHow] = useState<"pickup" | "delivery">("pickup");
   const [zoneId, setZone] = useState(zones[0]?.id ?? "");
   const { items, set, clear, ready } = useCart();
@@ -46,11 +46,32 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
   const [pointId, setPoint] = useState(points[0]?.id ?? "");
   const [state, setState] = useState<FormState>({ ok: false, message: "" });
   const [pending, start] = useTransition();
-  const router = useRouter();
+  // шины корзины с сервера: null — такой в продаже больше нет, нет ключа — ещё не спрашивали
+  const [known, setKnown] = useState<Record<string, T | null>>({});
+  const [loadErr, setLoadErr] = useState(false);
+  const fails = useRef(0);
+  const load = useCallback(async (ids: string[]) => {
+    try {
+      const list = await cartTires(ids);
+      setKnown((k) => ({ ...k, ...Object.fromEntries(ids.map((id) => [id, list.find((t) => t.id === id) ?? null])) }));
+      setLoadErr(false);
+      return list;
+    } catch {
+      setLoadErr(true);
+      return null;
+    }
+  }, []);
   const doneRef = useRef<HTMLDivElement>(null);
   const [confirmed, setConfirmed] = useState({ sig: "", total: 0 });
-  const rows = items.map((i) => ({ ...i, t: tires.find((t) => t.id === i.tireId) })).filter((r) => r.t) as { tireId: string; qty: number; t: T }[];
-  const gone = items.filter((i) => !tires.some((t) => t.id === i.tireId));
+  const missing = items.filter((i) => known[i.tireId] === undefined).map((i) => i.tireId).join(",");
+  useEffect(() => {
+    if (!ready || !missing) return;
+    const timer = setTimeout(() => void load(missing.split(",")));
+    return () => clearTimeout(timer);
+  }, [ready, missing, load]);
+  // пока шина лежала в корзине, остаток мог уменьшиться — предлагаем столько, сколько есть
+  const rows = items.flatMap((i) => { const t = known[i.tireId]; return t ? [{ tireId: i.tireId, qty: Math.min(i.qty, t.max), cut: i.qty > t.max, t }] : []; });
+  const gone = items.filter((i) => known[i.tireId] === null);
   const goods = rows.reduce((a, r) => a + r.qty * r.t.price, 0);
   const wheels = rows.reduce((a, r) => a + r.qty, 0);
   const mountOf = (s: "replace" | "assemble") => rows.reduce((a, r) => a + r.qty * (r.t.mount[s] + (bigCar ? r.t.bigCar[s] : 0)), 0);
@@ -80,11 +101,10 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
     fromBot.current = true;
     const m = /^([\w-]{1,20})\.(\d{1,2})\.([\w-]{1,30})\.([01])$/.exec(new URLSearchParams(window.location.search).get("zakaz") ?? "");
     if (!m) return;
-    const t = tires.find((x) => x.id === m[1]);
     window.history.replaceState(null, "", window.location.pathname); // обновление страницы не вернёт удалённое
-    if (t && +m[2] > 0) set(t.id, Math.min(+m[2], t.max));
+    void cartTires([m[1]]).then((list) => { const t = list[0]; if (t && +m[2] > 0) set(t.id, Math.min(+m[2], t.max)); }).catch(() => {});
     setTimeout(() => { if (points.some((p) => p.id === m[3])) setPoint(m[3]); setSvc(m[4] === "1" ? "replace" : "none"); });
-  }, [ready, tires, points, set]);
+  }, [ready, points, set]);
 
   const goneNote = gone.length > 0 && (
     <div className="panel row" role="status">
@@ -127,10 +147,15 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
       </div>
     );
   }
+  if (missing) return loadErr
+    ? <div className="panel stack" role="alert"><p>Не получилось загрузить корзину. Шины в ней сохранены.</p><button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Обновить страницу</button></div>
+    : <p className="muted" role="status">Загружаем корзину…</p>;
   if (!rows.length) return gone.length ? goneNote : (
-    <div className="panel row" style={{ gap: 24 }}>
-      <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
-      <div><h3>Корзина пуста</h3><p className="muted">Подберите шины по размеру — <Link href="/shiny/">в каталог</Link>.</p></div>
+    <div className="panel stack">
+      <h2>Корзина пуста</h2>
+      <p className="muted">Выберите размер — покажем шины в наличии с ценой за комплект и монтажом. Размер написан на боковине, например 205/55 R16.</p>
+      <SizePicker />
+      <p><Link href="/shiny/">Все шины в наличии</Link></p>
     </div>
   );
 
@@ -140,7 +165,7 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
         {goneNote}
         {rows.map((r) => (
           <div key={r.tireId} className="card cart-row">
-            <div><Link href={`/shina/${r.t.slug}/`}><b>{r.t.name}</b></Link><div className="small muted">{r.t.size} · {rub(r.t.price)} за шт</div></div>
+            <div><Link href={`/shina/${r.t.slug}/`}><b>{r.t.name}</b></Link><div className="small muted">{r.t.size} · {rub(r.t.price)} за шт</div>{r.cut && <div className="small" role="status">Доступно {r.t.max} шт</div>}</div>
             <div className="row" style={{ gap: 6 }}>
               <button className="btn btn-quiet btn-sm" aria-label="Меньше" onClick={() => set(r.tireId, r.qty - 1)}>−</button>
               <span className="num" style={{ minWidth: 24, textAlign: "center" }}>{r.qty}</span>
@@ -161,10 +186,12 @@ export default function CartView({ tires, points, zones }: { tires: T[]; points:
           try {
             res = await createOrder({ ...(reqId ? { reqId } : {}), expectedTotal: total, lines: rows.map((r) => ({ tireId: r.tireId, qty: r.qty })), pointId, withMounting: withMount && how === "pickup", ...(svc !== "none" && how === "pickup" ? { mountingService: svc, bigCar } : {}), ...(how === "delivery" ? { delivery: { zoneId, address: String(fd.get("address") ?? "") } } : {}), name: String(fd.get("name") ?? ""), phone: String(fd.get("phone") ?? ""), comment: String(fd.get("comment") ?? "") || undefined, consent: fd.get("consent") === "on" });
           } catch {
-            res = { ok: false, message: "Нет связи с сайтом. Всё, что вы ввели, на месте — нажмите кнопку ещё раз. Второй заказ не создастся." };
+            // второй сбой подряд — возможно, сайт обновился, пока корзина была открыта: старая страница заказ уже не отправит
+            fails.current += 1;
+            res = { ok: false, message: fails.current > 1 ? "Связи с сайтом всё ещё нет. Обновите страницу: корзина сохранится, второй заказ не создастся." : "Нет связи с сайтом. Всё, что вы ввели, на месте — нажмите кнопку ещё раз. Второй заказ не создастся." };
           }
           setState(res);
-          if (res.newTotal !== undefined) { setConfirmed({ sig, total: res.newTotal }); router.refresh(); }
+          if (res.newTotal !== undefined) { setConfirmed({ sig, total: res.newTotal }); void load(rows.map((r) => r.tireId)); }
           if (res.ok) { clear(); try { sessionStorage.removeItem(REQ_KEY); } catch {} }
         });
       }}>

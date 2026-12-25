@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { B2BBar, B2BCta, B2BSiblings, MoneyTable, serviceLd } from "../parts";

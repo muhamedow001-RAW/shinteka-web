@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 
 /** Фильтр списка: чипы статусов со счётчиками и поиск (GET — адрес можно сохранить в закладки) */
 export default function ListFilters({ base, status, q, options, counts, total, keep = {}, placeholder = "Номер, имя или телефон" }: { base: string; status?: string; q?: string; options: Record<string, string>; counts: Record<string, number>; total: number; /** другие параметры адреса, которые фильтр не трогает (рубрика) */ keep?: Record<string, string | undefined>; placeholder?: string }) {

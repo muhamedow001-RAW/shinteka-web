@@ -2,7 +2,7 @@ import "server-only";
 import { deltaSync, errText, fullSync, syncOrders } from "./catalog";
 import { journal } from "./events";
 import { warmPhotos } from "../photos";
-import { checkStock } from "./freshness";
+import { checkStock, trackSync } from "./freshness";
 import { flushOutbox } from "./outbox";
 import { requestSiteRevalidate } from "./site-revalidate";
 
@@ -25,6 +25,7 @@ export async function syncTick(state: TickState, now = Date.now()): Promise<{ re
     const full = now - state.lastFull > 24 * 3600e3;
     const res = await (full ? fullSync() : deltaSync());
     if (res.mode === "full") state.lastFull = now;
+    await trackSync(true).catch(() => {});
     if (res.changed > 0 || res.removed > 0) {
       const r = await requestSiteRevalidate();
       revalidated = r.ok;
@@ -32,6 +33,7 @@ export async function syncTick(state: TickState, now = Date.now()): Promise<{ re
     }
   } catch (e) {
     await journal({ kind: "error", type: "syncLoop", result: "error", detail: errText(e) }).catch(() => {});
+    await trackSync(false).catch(() => {});
   }
   await syncOrders().catch(() => {});
   await flushOutbox().catch(() => {});

@@ -1,4 +1,5 @@
 import { brandsInStock, catalog, isLightTruck, isRunflat, isSuv, MIN_LANDING, SEASON_NAME, applyFilter, canonicalPath, filterPath, popularSizes, sizeLabel, type Filter } from "@/lib/catalog";
+import { landingLink } from "@/lib/landing-link";
 import type { MenuData } from "./CatalogMenu";
 
 const count = (f: Filter) => applyFilter(f).length;
@@ -17,7 +18,8 @@ export function menuData(): MenuData {
   return {
     seasons: seasonLinks.map(({ f, label }) => ({ href: filterPath(f), label, count: count(f) })).filter((x) => x.count > 0),
     diameters: diameters.map((d) => ({ href: canonicalPath({ diameter: d }), label: `R${d}` })),
-    sizes: popularSizes().slice(0, 10).map((s) => ({ href: canonicalPath({ width: s.width, profile: s.profile, diameter: s.diameter }), label: sizeLabel(s) })),
+    // меню стоит на каждой странице: только размеры, которые есть в поиске
+    sizes: popularSizes().filter((s) => { const l = landingLink({ width: s.width, profile: s.profile, diameter: s.diameter }); return l && !l.rel; }).slice(0, 10).map((s) => ({ href: canonicalPath({ width: s.width, profile: s.profile, diameter: s.diameter }), label: sizeLabel(s) })),
     brands: brandCount.slice(0, 12).map((b) => ({ href: filterPath({ brand: b.slug }), label: b.name, count: b.n })),
     extra: [
       { href: "/shiny/", label: "Все шины" },

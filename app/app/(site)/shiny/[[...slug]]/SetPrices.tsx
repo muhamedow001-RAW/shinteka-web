@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { rub, type Filter } from "@/lib/catalog";
 import { modelRows, sizeRows } from "@/lib/landing-prices";
 import { bigCarExtra, tireKind, type Prices } from "@/lib/prices";

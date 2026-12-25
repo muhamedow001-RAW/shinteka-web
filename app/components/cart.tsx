@@ -1,4 +1,5 @@
 "use client";
+import { MAX_PER_LINE } from "@/lib/stock";
 import { createContext, useCallback, useContext, useState, useSyncExternalStore } from "react";
 
 export interface CartItem { tireId: string; qty: number }
@@ -13,7 +14,11 @@ let cache: CartItem[] | null = null;
 const EMPTY: CartItem[] = [];
 function readStore(): CartItem[] {
   if (cache) return cache;
-  try { cache = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { cache = []; }
+  // испорченная запись не должна ронять страницы: берём только то, что похоже на позиции корзины
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
+    cache = Array.isArray(v) ? v.filter((x): x is CartItem => typeof x?.tireId === "string" && Number.isInteger(x.qty) && x.qty > 0) : [];
+  } catch { cache = []; }
   return cache!;
 }
 function writeStore(next: CartItem[]) {
@@ -61,8 +66,9 @@ export function CartLink() {
 }
 
 /** Кнопка покупки со следующим шагом: выбор количества → «В корзину» → «Оформить заказ» */
-export function AddToCart({ tireId, max, defaultQty = 4, compact = false }: { tireId: string; max: number; defaultQty?: number; compact?: boolean }) {
+export function AddToCart({ tireId, max: stock, defaultQty = 4, compact = false }: { tireId: string; max: number; defaultQty?: number; compact?: boolean }) {
   const { add, items } = useCart();
+  const max = Math.min(stock, MAX_PER_LINE);
   const options = [...new Set([1, 2, Math.min(4, max)])].filter((n) => n <= max); // осталось 3 — предлагаем 3
   const [qty, setQty] = useState(Math.min(defaultQty, max));
   const inCart = items.find((x) => x.tireId === tireId)?.qty ?? 0;

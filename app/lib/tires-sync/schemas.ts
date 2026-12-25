@@ -193,18 +193,35 @@ export const HealthSchema: z.ZodType<HealthResponse> = z.object({
   outboxPending: z.number().int(),
 });
 
-const page = z.array(TsTireSchema).max(1000);
+/**
+ * Позиции проверяем по одной: одна непонятная (дюймовый размер, слишком длинное название) не должна останавливать
+ * цены и остатки остальных. Не прошла ни одна — значит, сменился сам формат: это ошибка всего ответа.
+ */
+const page = z.array(z.unknown()).max(1000);
+function goodItems<R extends { items: unknown[] }>(r: R, ctx: z.RefinementCtx): Omit<R, "items"> & { items: TsTire[]; skipped: string[] } {
+  const items: TsTire[] = [];
+  const skipped: string[] = [];
+  let first: { path: PropertyKey[]; message: string } | undefined;
+  for (const x of r.items) {
+    const p = TsTireSchema.safeParse(x);
+    if (p.success) { items.push(p.data); continue; }
+    first ??= p.error.issues[0];
+    skipped.push(String((x as { id?: unknown } | null)?.id ?? "?").slice(0, 80));
+  }
+  if (first && !items.length) ctx.addIssue({ code: "custom", path: ["items", 0, ...first.path], message: first.message });
+  return { ...r, items, skipped };
+}
 export const CatalogSchema: z.ZodType<CatalogResponse> = z.object({
   items: page,
   nextCursor: z.string().max(200).nullable(),
   rev: z.number().int().min(0),
-});
+}).transform(goodItems);
 export const CatalogChangesSchema: z.ZodType<CatalogChangesResponse> = z.object({
   items: page,
   removed: z.array(goodsId).max(100_000),
   nextCursor: z.string().max(200).nullable(),
   rev: z.number().int().min(0),
-});
+}).transform(goodItems);
 export const OffersSchema = z.array(TsOfferSchema).max(500);
 export const PointsSchema = z.array(TsPointSchema).max(1000);
 export const OrderChangesSchema: z.ZodType<OrderChangesResponse> = z.object({

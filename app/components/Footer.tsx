@@ -1,5 +1,5 @@
 import Logo from "./Logo";
-import Link from "next/link";
+import Link from "@/components/Link";
 import CallbackButton from "./CallbackButton";
 import { profileName } from "@/lib/integrations";
 import { getActivePoints, getIntegrations } from "@/lib/store";

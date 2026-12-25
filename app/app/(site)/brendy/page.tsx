@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
-import Link from "next/link";
+import Link from "@/components/Link";
 import BrandLogo, { hasBrandLogo } from "@/components/BrandLogo";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { allBrands, brandsInStock, catalog, filterPath, rub } from "@/lib/catalog";

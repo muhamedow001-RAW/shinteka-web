@@ -67,6 +67,8 @@ export interface OrderLine {
   tireId: string;
   qty: number;
   price: number;
+  /** марка, модель, размер на момент заказа: шина может уйти из каталога, а в заказе должна остаться */
+  name?: string;
 }
 
 export interface Order {

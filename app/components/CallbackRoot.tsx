@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createCallback, type CallbackState } from "@/app/callback-actions";
 import { CALLBACK_WHEN, WORK_HOURS, isNight } from "@/lib/callbacks";

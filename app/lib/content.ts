@@ -138,6 +138,19 @@ export const listArticles = () => read<Article[]>("articles.json", []);
 export const sectionOf = (a: Pick<Article, "section">): Section => a.section ?? "sovety";
 export const articlePath = (a: Pick<Article, "section" | "slug">) => `${SECTIONS[sectionOf(a)].path}${a.slug}/`;
 
+/**
+ * «Ещё по теме»: следующие материалы той же категории по кругу. Не «самые новые» — иначе старые статьи
+ * оставались бы с одной входящей ссылкой, а так на каждую ведут столько же, сколько с неё.
+ */
+export function moreArticles(a: Article, published: Article[], n = 4): Article[] {
+  const same = published.filter((x) => (a.category ? x.category === a.category : sectionOf(x) === sectionOf(a)));
+  const pool = same.length > n ? same : published.filter((x) => sectionOf(x) === sectionOf(a));
+  const ring = [...pool].sort((x, y) => x.slug.localeCompare(y.slug));
+  const i = ring.findIndex((x) => x.slug === a.slug);
+  const own = new Set([articlePath(a), ...a.relatedLinks.map((l) => l.href)]);
+  return [...ring.slice(i + 1), ...ring.slice(0, Math.max(0, i))].filter((x) => !own.has(articlePath(x))).slice(0, n);
+}
+
 export async function listPublished(section?: Section): Promise<Article[]> {
   return (await listArticles())
     .filter((a) => a.status === "published" && (!section || sectionOf(a) === section))

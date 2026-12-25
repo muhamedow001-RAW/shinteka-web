@@ -9,6 +9,8 @@ a { color: var(--c-ink); text-underline-offset: 3px; }
 a:hover { text-decoration-color: var(--c-accent); text-decoration-thickness: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--focus); border-radius: 4px; } /* прозрачный outline виден в режиме высокой контрастности Windows */
+/* на тёмном фоне графитовое кольцо не видно — внешнее кольцо жёлтое */
+.hdr :focus-visible, .ftr :focus-visible, .hero-side :focus-visible, .brand-card :focus-visible { box-shadow: 0 0 0 2px var(--c-ink), 0 0 0 5px var(--c-accent); }
 /* Меньше движения — по настройке системы: подъёмы карточек, анимации, плавная прокрутка */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -81,6 +83,12 @@ h3 { font: var(--t-h3); }
 .crumbs { font: var(--t-small); color: var(--c-muted); padding-top: var(--s-5); }
 .crumbs a { color: var(--c-muted); }
 .crumbs span + span::before { content: "›"; margin: 0 6px; }
+/* телефон: крошки одной строкой, ссылка — под палец */
+@media (max-width: 640px) {
+  .crumbs { display: flex; align-items: center; overflow-x: auto; white-space: nowrap; padding-top: var(--s-2); scrollbar-width: none; }
+  .crumbs::-webkit-scrollbar { display: none; }
+  .crumbs a { display: inline-block; padding: 12px 0; }
+}
 
 table.t { width: 100%; border-collapse: collapse; font: var(--t-small); background: #fff; }
 table.t th, table.t td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--c-border); vertical-align: top; }
@@ -88,7 +96,7 @@ table.t th { font-weight: 600; background: var(--c-bg); }
 
 .notice { background: var(--c-accent-soft); border-radius: var(--r-md); padding: var(--s-4); font: var(--t-small); color: var(--c-summer); }
 .ok-box { background: var(--c-success-bg); color: var(--c-success); border-radius: var(--r-md); padding: var(--s-4); }
-details.faq { border-bottom: 1px solid var(--c-border); padding: var(--s-4) 0; }
-details.faq summary { font-weight: 600; cursor: pointer; }
-details.faq p { margin-top: var(--s-2); color: var(--c-muted); }
+details.faq { border-bottom: 1px solid var(--c-border); }
+details.faq summary { font-weight: 600; cursor: pointer; padding: var(--s-3) 0; min-height: 48px; } /* вся строка вопроса — под палец */
+details.faq p { margin: 0 0 var(--s-4); color: var(--c-muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

@@ -5,13 +5,13 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { pushNoticesToTs, refreshCustomerStatus } from "@/lib/order-notify";
 import { z } from "zod";
-import { ADMIN_COOKIE, checkPassword, makeToken, passwordProblem, requireAdmin, setAdminPassword } from "@/lib/auth";
+import { ADMIN_COOKIE, checkPassword, makeToken, passwordProblem, requireAdmin, revokeToken, setAdminPassword } from "@/lib/auth";
 import { getBookings, getLeads, getOrders, getPoints, saveBookings, saveLeads, saveOrders, savePoints, transaction } from "@/lib/store";
 import { LEAD_STATUS, isLeadStatus } from "@/lib/partners";
 import { CALLBACK_STATUS, isCallbackStatus } from "@/lib/callbacks";
 import { ORDER_STATUS_LABEL, isOrderStatus } from "@/lib/admin-stats";
 import { getCallbacks, isBackupFile, restoreBackup, saveCallbacks } from "@/lib/store";
-import { clean, rateLimit } from "@/lib/security";
+import { clean, hitLimit, rateLimit } from "@/lib/security";
 import { cancelFromAdmin, catalogSource, flushOutbox, getTsOrderState } from "@/lib/sync";
 import type { Booking, Order, Point } from "@/lib/types";
 
@@ -19,6 +19,8 @@ export type AdminState = { ok: boolean; message: string; errors?: Record<string,
 
 export async function login(_: AdminState, fd: FormData): Promise<AdminState> {
   if (!(await rateLimit("admin-login", 5, 15 * 60_000))) return { ok: false, message: "Слишком много попыток. Подождите 15 минут." };
+  // общий предел на весь сайт: перебор с множества адресов. Высокий, чтобы чужие попытки не закрыли вход владельцу
+  if (!hitLimit("admin-login:all", 200, 15 * 60_000)) return { ok: false, message: "Слишком много попыток. Подождите 15 минут." };
   if (!checkPassword(String(fd.get("password") ?? ""))) return { ok: false, message: "Неверный пароль" };
   const token = makeToken();
   if (!token) return { ok: false, message: "Вход не настроен: задайте ADMIN_SECRET (≥32 символа) и ADMIN_PASSWORD" };
@@ -27,7 +29,9 @@ export async function login(_: AdminState, fd: FormData): Promise<AdminState> {
 }
 
 export async function logout() {
-  (await cookies()).delete(ADMIN_COOKIE);
+  const jar = await cookies();
+  revokeToken(jar.get(ADMIN_COOKIE)?.value);
+  jar.delete(ADMIN_COOKIE);
   redirect("/admin/vhod/");
 }
 

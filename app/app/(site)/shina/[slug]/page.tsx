@@ -1,7 +1,7 @@
 import { ShMark } from "@/components/Logo";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import CallbackButton from "@/components/CallbackButton";
 import { bigCarExtra, mountForWheel, setFull, tireKind } from "@/lib/prices";
 import { notFound, redirect } from "next/navigation";
@@ -9,7 +9,8 @@ import TireImage from "@/components/TireImage";
 import TireCard, { SeasonBadge, StockBadge } from "@/components/TireCard";
 import { AddToCart } from "@/components/cart";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { catalog, SEASON_NAME, filterPath, getTire, pointQty, rub, sizeFull, sizeLabel, sizeSlug, totalQty } from "@/lib/catalog";
+import { canonicalPath, catalog, SEASON_NAME, filterPath, getTire, pointQty, rub, sizeFull, sizeLabel, totalQty } from "@/lib/catalog";
+import { landingLink } from "@/lib/landing-link";
 import { lineName, modelPath } from "@/lib/models";
 import { modelPathOfCard } from "@/lib/models-seen";
 import { FRESH_TEXT, SUPPLIER_DAYS, stockWords } from "@/lib/stock";
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!t) return {};
   const name = `${t.brand} ${t.model} ${sizeFull(t)} ${t.loadIndex}${t.speedIndex}`;
   return {
-    title: fitTitle(`${name} — цена ${rub(t.price)}, ${SEASON_NAME[t.season].many.toLowerCase()}`),
+    title: fitTitle(`${name} купить в СПб — ${rub(t.price)}`),
     description: fitDesc(`Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт${totalQty(t) >= 4 ? `, ${rub(t.price * 4)} за комплект` : ""}.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`),
     alternates: { canonical: `/shina/${t.slug}/` }, // превью для соцсетей — фото шины через наш оптимизатор картинок (адрес на нашем домене, как требуют превью мессенджеров)
     openGraph: og(`/shina/${t.slug}/`, t.image ? { images: [{ url: `${SITE.url}/_next/image/?url=${encodeURIComponent(t.image.replace(SITE.url, ""))}&w=640&q=75`, width: 640, height: 640, alt: `${t.brand} ${t.model}` }] } : {}),
@@ -57,6 +58,16 @@ export default async function TirePage({ params }: Props) {
   const set = t.price * n;
   const others = catalog().filter((x) => x.id !== t.id && x.width === t.width && x.profile === t.profile && x.diameter === t.diameter && x.season === t.season).slice(0, 4);
   const sizes = catalog().filter((x) => x.brand === t.brand && x.model === t.model && x.id !== t.id);
+  // ссылки на подборки размера: сразу на главную страницу набора, без повторов одного адреса
+  const size = { width: t.width, profile: t.profile, diameter: t.diameter };
+  const many = SEASON_NAME[t.season].many;
+  const sameSize = [
+    { f: { season: t.season, ...size }, label: `${many} ${sizeLabel(t)}` },
+    ...(t.season === "winter" ? [{ f: { season: t.season, studded: t.studded, ...size }, label: `${t.studded ? "Шипованные" : "Нешипованные"} ${sizeLabel(t)}` }] : []),
+    { f: size, label: `Все шины ${sizeLabel(t)}` },
+    { f: { brand: t.brandSlug, ...size }, label: `${t.brand} ${sizeLabel(t)}` },
+    { f: { season: t.season, diameter: t.diameter }, label: `${many} R${t.diameter}` },
+  ].map(({ f, label }) => ({ ...landingLink(f)!, label })).filter((x, i, a) => a.findIndex((y) => y.href === x.href) === i);
   const pName = (id: string) => (id === "supplier" ? "Склад поставщика" : points.find((p) => p.id === id)?.name ?? id);
 
   return (
@@ -64,17 +75,17 @@ export default async function TirePage({ params }: Props) {
       <Crumbs items={[
         { name: "Шины", href: "/shiny/" },
         { name: SEASON_NAME[t.season].many, href: filterPath({ season: t.season }) },
-        { name: sizeLabel(t), href: filterPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter }) },
+        { name: sizeLabel(t), href: canonicalPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter }) },
         { name },
       ]} />
       <div className="pdp">
         <div className="pdp-img"><TireImage seed={t.id} season={t.season} size={340} src={t.image} alt={`Шина ${t.brand} ${t.model}`} /></div>
         <div className="stack">
-          <span className="muted">{t.brand}</span>
           <h1>{name} {sizeFull(t)} {t.loadIndex}{t.speedIndex}</h1>
           <div className="row" style={{ gap: 6 }}>
             <SeasonBadge t={t} />
             {t.studded && <span className="badge b-all">Шипы</span>}
+            {t.season === "winter" && !t.studded && <span className="badge b-all">Липучка</span>}
             {t.lightTruck && <span className="badge b-all">Лёгкогрузовая</span>}
             <StockBadge t={t} />
           </div>
@@ -124,11 +135,7 @@ export default async function TirePage({ params }: Props) {
         <div>
           <h2>В этом размере</h2>
           <div className="row" style={{ marginBottom: 24 }}>
-            <Link className="chip" href={filterPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter })}>{SEASON_NAME[t.season].many} {sizeLabel(t)}</Link>
-            {t.season === "winter" && <Link className="chip" href={filterPath({ season: "winter", studded: t.studded, width: t.width, profile: t.profile, diameter: t.diameter })}>{t.studded ? "Шипованные" : "Нешипованные"} {sizeLabel(t)}</Link>}
-            <Link className="chip" href={filterPath({ width: t.width, profile: t.profile, diameter: t.diameter })}>Все шины {sizeLabel(t)}</Link>
-            <Link className="chip" href={filterPath({ brand: t.brandSlug, width: t.width, profile: t.profile, diameter: t.diameter })}>{t.brand} {sizeLabel(t)}</Link>
-            <Link className="chip" href={filterPath({ season: t.season, diameter: t.diameter })}>{SEASON_NAME[t.season].many} R{t.diameter}</Link>
+            {sameSize.map((x) => <Link key={x.href} className="chip" href={x.href} rel={x.rel}>{x.label}</Link>)}
           </div>
           {sizes.length > 0 && (<>
             <h2>Другие размеры {name}</h2>
@@ -146,7 +153,7 @@ export default async function TirePage({ params }: Props) {
         <section className="section-tight">
           <h2>Похожие шины {sizeLabel(t)}</h2>
           <div className="grid-4">{others.map((x) => <TireCard key={x.id} t={x} names={Object.fromEntries(points.map((p) => [p.id, p.name]))} />)}</div>
-          <p style={{ marginTop: 16 }}><Link href={filterPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter })}>Все {SEASON_NAME[t.season].many.toLowerCase()} шины {sizeLabel(t)} →</Link></p>
+          <p style={{ marginTop: 16 }}><Link href={canonicalPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter })}>Все {SEASON_NAME[t.season].many.toLowerCase()} шины {sizeLabel(t)} →</Link></p>
         </section>
       )}
 
@@ -158,6 +165,7 @@ export default async function TirePage({ params }: Props) {
         ...(t.image ? { image: [t.image] } : {}), // фото из фида — для товарного сниппета Google и Яндекса
         sku: t.id,
         category: "Шины",
+        description: `${many} шина ${name} ${sizeFull(t)}, индексы ${t.loadIndex}${t.speedIndex}${t.season === "winter" ? (t.studded ? ", шипованная" : ", без шипов") : ""}${t.runflat ? ", RunFlat" : ""}. Самовывоз с точек в Санкт-Петербурге и Янино с монтажом в день покупки или доставка по городу и области.`,
         offers: {
           "@type": "Offer",
           url: `${SITE.url}/shina/${t.slug}/`,
@@ -170,7 +178,7 @@ export default async function TirePage({ params }: Props) {
           ...(zones.length ? { shippingDetails: shippingLd(zones) } : {}),
         },
         additionalProperty: [
-          { "@type": "PropertyValue", name: "Размер", value: sizeSlug(t.width, t.profile, t.diameter) },
+          { "@type": "PropertyValue", name: "Размер", value: sizeFull(t) },
         ],
       }} />
     </div>

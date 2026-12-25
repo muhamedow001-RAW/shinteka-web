@@ -3,7 +3,7 @@ import { og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
 import { Crumbs } from "@/components/JsonLd";

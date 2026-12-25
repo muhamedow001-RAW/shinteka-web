@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import CallButton from "@/components/CallButton";
-import { catalog, rub, sizeLabel } from "@/lib/catalog";
+import { catalog, rub, sizeFull } from "@/lib/catalog";
 import { getPoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 import { followLinks, currentStatus, orderByToken } from "@/lib/order-notify";
@@ -70,7 +70,7 @@ export default async function OrderPage({ params }: Props) {
             <tbody>
               {o.lines.map((l) => {
                 const t = tire(l.tireId);
-                return <tr key={l.tireId}><td>{t ? <Link href={`/shina/${t.slug}/`}>{t.brand} {t.model} {sizeLabel(t)}</Link> : "Шина"}</td><td>{l.qty} шт × {rub(l.price)}</td></tr>;
+                return <tr key={l.tireId}><td>{t ? <Link href={`/shina/${t.slug}/`}>{l.name ?? `${t.brand} ${t.model} ${sizeFull(t)}`}</Link> : l.name ?? "Шина"}</td><td>{l.qty} шт × {rub(l.price)}</td></tr>;
               })}
               {o.withMounting && <tr><td>Шиномонтаж{o.bigCar ? " (кроссовер, внедорожник, минивэн)" : ""}</td><td>{rub(o.mountingPrice)}</td></tr>}
               {o.delivery && <tr><td>Доставка ({o.delivery.zoneName})</td><td>{rub(o.delivery.price)}</td></tr>}

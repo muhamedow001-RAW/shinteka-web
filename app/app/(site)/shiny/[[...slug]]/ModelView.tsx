@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { catalog, filterPath, MIN_LANDING, rub, SEASON_NAME, sizeFull, totalQty } from "@/lib/catalog";

@@ -1,7 +1,9 @@
 "use server";
 import { after } from "next/server";
 import { z } from "zod";
-import { catalog } from "@/lib/catalog";
+import { getTireById, sizeFull } from "@/lib/catalog";
+import { cartTiresOf, type CartTire } from "@/lib/cart-tires";
+import { MAX_PER_LINE } from "@/lib/stock";
 import { bigCarExtra, mountForWheel, tireKind } from "@/lib/prices";
 import { SLOT_TIMES, bookingDays, busySlots, getBookings, getDelivery, getOrders, getPoints, getPrices, newId, saveBookings, saveOrders, transaction } from "@/lib/store";
 import { clean, hitLimit, normPhone, rateLimit } from "@/lib/security";
@@ -60,7 +62,7 @@ export async function createBooking(_: FormState, fd: FormData): Promise<FormSta
 }
 
 const OrderSchema = z.object({
-  lines: z.array(z.object({ tireId: z.string().max(20), qty: z.number().int().min(1).max(20) })).min(1).max(20),
+  lines: z.array(z.object({ tireId: z.string().max(20), qty: z.number().int().min(1).max(MAX_PER_LINE) })).min(1).max(20),
   pointId: z.string().max(40),
   withMounting: z.boolean(),
   mountingService: z.enum(["replace", "assemble"]).optional(),
@@ -74,6 +76,12 @@ const OrderSchema = z.object({
   consent: z.literal(true, { message: "Нужно согласие на обработку данных" }),
 });
 
+/** Позиции корзины по номерам шин — вместо всего каталога в браузере */
+export async function cartTires(ids: unknown): Promise<CartTire[]> {
+  const p = z.array(z.string().max(20)).max(50).safeParse(ids);
+  return p.success ? cartTiresOf(p.data, await getPrices()) : [];
+}
+
 export async function createOrder(input: unknown): Promise<FormState> {
   // опечатки в полях не закрывают заказ: строгий лимит — только на верно заполненные отправки (ниже)
   if (!(await rateLimit("order-try", 60, 10 * 60_000))) return { ok: false, message: "Слишком много попыток. Позвоните нам — оформим по телефону." };
@@ -82,6 +90,7 @@ export async function createOrder(input: unknown): Promise<FormState> {
   if (!p.success) for (const i of p.error.issues) errors[String(i.path[0])] ??= i.message.startsWith("Invalid") || i.message.startsWith("Too") ? "Проверьте поле" : i.message;
   const phone = normPhone(String((input as { phone?: string })?.phone ?? ""));
   if (!phone) errors.phone = "Проверьте номер — нужен российский телефон";
+  if (errors.lines) return { ok: false, message: `Через сайт — до ${MAX_PER_LINE} шин одной модели в заказе. Нужно больше — позвоните, оформим.` };
   if (!p.success || !phone) return { ok: false, message: "Проверьте поля формы", errors };
   const o = p.data;
   const done = (x: Order): FormState => ({ ok: true, id: x.id, message: `Заказ ${x.id} принят. Сумма ${x.total.toLocaleString("ru-RU")} ₽.`, url: orderPath(x), follow: followLinks(x) });
@@ -104,11 +113,11 @@ export async function createOrder(input: unknown): Promise<FormState> {
   for (const l of o.lines) merged.set(l.tireId, (merged.get(l.tireId) ?? 0) + l.qty);
   for (const [tireId, qty] of merged) {
     const l = { tireId, qty };
-    const t = catalog().find((x) => x.id === l.tireId);
+    const t = getTireById(l.tireId);
     if (!t) return { ok: false, message: "Товар из корзины больше не продаётся — обновите корзину" };
     const avail = t.stock.reduce((a, s) => a + s.qty, 0);
     if (l.qty > avail) return { ok: false, message: `${t.brand} ${t.model}: доступно только ${avail} шт` };
-    lines.push({ tireId: t.id, qty: l.qty, price: t.price });
+    lines.push({ tireId: t.id, qty: l.qty, price: t.price, name: `${t.brand} ${t.model} ${sizeFull(t)} ${t.loadIndex}${t.speedIndex}` });
     if (o.withMounting) {
       const extra = o.bigCar ? bigCarExtra(prices, service, t) : 0;
       if (extra > 0) bigCar = true;
@@ -134,16 +143,18 @@ export async function createOrder(input: unknown): Promise<FormState> {
     createdAt: new Date().toISOString(), status: "new",
     token: newOrderToken(), ...(o.reqId ? { reqId: o.reqId } : {}), history: [{ s: "accepted", at: new Date().toISOString() }],
   };
-  // не больше трёх заказов на номер за час: на чужой телефон не отправить поток SMS, сменой адреса не обойти
-  if (!hitLimit(`order-phone:${phone}`, 3, 3600_000)) return { ok: false, message: "На этот номер уже оформлено несколько заказов. Позвоните нам — поможем." };
   const same = await transaction(async () => {
     const all = await getOrders();
     const dup = o.reqId ? all.find((x) => x.reqId === o.reqId) : undefined;
     if (dup) return dup;
+    // не больше трёх заказов на номер за час: на чужой телефон не отправить поток SMS, сменой адреса не обойти.
+    // После поиска повтора: два нажатия подряд — это один заказ, а не попытки
+    if (!hitLimit(`order-phone:${phone}`, 3, 3600_000)) return "limit" as const;
     all.push(order);
     await saveOrders(all);
     return null;
   });
+  if (same === "limit") return { ok: false, message: "На этот номер уже оформлено несколько заказов. Позвоните нам — поможем." };
   if (same) return done(same);
   // Передача в Tires Sync (docs/integration-site-side.md): очередь с повторами, отправка после ответа клиенту.
   // Пока владелец не решил иначе, заказы уходят с меткой test (TS_ORDERS_LIVE не задан) — поставщику не передаются.

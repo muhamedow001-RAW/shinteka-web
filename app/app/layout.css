@@ -18,7 +18,7 @@
 .hdr-search input { flex: 1; min-width: 0; border: 0; padding: 0 var(--s-4); font: var(--t-small); height: 44px; color: var(--c-ink); }
 .hdr-search input:focus { outline: 0; }
 .hdr-search:focus-within { box-shadow: 0 0 0 3px rgba(242,183,5,.6); }
-.hdr-search button { border: 0; background: var(--c-accent); color: var(--c-ink); font: 600 14px var(--font); padding: 0 var(--s-4); cursor: pointer; }
+.hdr-search button { border: 0; background: var(--c-ink-2); color: #fff; font: 600 14px var(--font); padding: 0 var(--s-4); cursor: pointer; }
 .hdr .hdr-book { color: var(--c-ink); margin-left: auto; }
 .hdr .hdr-book:hover { text-decoration: none; }
 .hdr-call, .hdr-find { display: none; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: var(--r-md); }
@@ -44,7 +44,7 @@
 .mm-col ul.mm-chips { flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .mm-chips a { display: inline-block; padding: 4px 10px; border: 1px solid var(--c-border); border-radius: var(--r-pill); font: 500 14px var(--font); }
 .mm-chips a:hover { border-color: var(--c-ink); text-decoration: none; }
-.mm-n { color: var(--c-subtle, #9AA5B1); font-size: 13px; margin-left: 6px; }
+.mm-n { color: var(--c-muted); font-size: 13px; margin-left: 6px; }
 .mm-extra { display: flex; flex-wrap: wrap; gap: var(--s-5); margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--c-border); font-weight: 600; }
 
 /* ── Нижняя панель (только телефон) ── */
@@ -84,7 +84,7 @@
   .hdr-call { display: inline-flex; }
   .hdr-chips { display: flex; gap: 8px; overflow-x: auto; padding: 0 var(--s-4) 10px; scrollbar-width: none; }
   .hdr-chips::-webkit-scrollbar { display: none; }
-  .hdr-chips a { flex: none; padding: 6px 12px; border: 1px solid #52606D; border-radius: var(--r-pill); font: 500 14px var(--font); }
+  .hdr-chips a { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 1px solid #52606D; border-radius: var(--r-pill); font: 500 14px var(--font); }
 
   /* меню — на весь экран */
   .mm { position: fixed; inset: 0; top: 0; border-top: 0; overflow-y: auto; z-index: 50; }
@@ -98,7 +98,7 @@
   html.mm-lock { overflow: hidden; }
 
   .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #fff; border-top: 1px solid var(--c-border); padding-bottom: env(safe-area-inset-bottom); }
-  .tb { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font: 500 11px var(--font); color: var(--c-muted); text-decoration: none; background: none; border: 0; cursor: pointer; position: relative; }
+  .tb { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font: 500 12px var(--font); color: var(--c-muted); text-decoration: none; background: none; border: 0; cursor: pointer; position: relative; }
   .tb.on { color: var(--c-ink); }
   .tb-n { position: absolute; top: 4px; left: 54%; background: var(--c-accent); color: var(--c-ink); border-radius: var(--r-pill); min-width: 18px; height: 18px; font: 700 11px/18px var(--font); text-align: center; padding: 0 4px; }
   body { padding-bottom: 64px; }

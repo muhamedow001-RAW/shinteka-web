@@ -51,7 +51,7 @@ if [ "$ADMIN" = root ] || [ "$ADMIN" = "$SHK_USER" ]; then die "это имя з
 [ "$HERE" = "$REPO/deploy" ] || die "код должен лежать в $REPO (README, шаг 3)"
 # shellcheck source=/dev/null
 . /etc/os-release
-[ "${VERSION_ID:-}" = 24.04 ] || echo "! Скрипт рассчитан на Ubuntu 24.04, а здесь ${PRETTY_NAME:-неизвестная система}"
+[ "${VERSION_ID:-}" = 24.04 ] || die "нужна Ubuntu 24.04, а здесь ${PRETTY_NAME:-неизвестная система}: более старый nginx не примет настройку сайта"
 
 step "Обновления системы и программы"
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
@@ -143,6 +143,9 @@ if [ ! -f "$SHK_ENV" ]; then
     v=$(openssl rand -hex 32)
     printf '%s\n' "s/^$k=\$/$k=$v/" | sed -i -f - "$SHK_ENV"
   done
+  # ключ форм сайта: Next.js ждёт ровно 32 байта в base64
+  v=$(openssl rand -base64 32)
+  printf '%s\n' "s|^NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=\$|NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$v|" | sed -i -f - "$SHK_ENV"
   unset v
   echo "Создан $SHK_ENV — его нужно заполнить (README, шаг 5)"
 else

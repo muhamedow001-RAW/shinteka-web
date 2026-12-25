@@ -2,7 +2,9 @@ import { Fragment } from "react";
 import { og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
-import Link from "next/link";
+import Link from "@/components/Link";
+import JsonLd from "@/components/JsonLd";
+import { ORG_ID } from "@/lib/ld";
 import BrandLogo, { hasBrandLogo } from "@/components/BrandLogo";
 import SizePicker from "@/components/SizePicker";
 import TireCard from "@/components/TireCard";
@@ -90,13 +92,13 @@ export default async function Home({ searchParams }: Props) {
                     <li><span className="buy-ic" aria-hidden="true">→</span><span><b>Доставка по СПб и ЛО от {rubs(shipFrom)}</b><Link href="/dostavka/">зоны и цена на карте</Link></span></li>
                     <li><span className="buy-ic" aria-hidden="true">●</span><span><b>Оплата при получении</b>сообщим о готовности — уведомление или звонок</span></li>
                   </ul>
-                  <div className="row" style={{ gap: 12, flexWrap: "wrap" }}><CallButton variant="primary" /><CallbackButton variant="link" className="cb-on-dark" /></div>
+                  <div className="row" style={{ gap: 12, flexWrap: "wrap" }}><CallButton /><CallbackButton variant="link" className="cb-on-dark" /></div>
                 </aside>
               ) : (
               <aside className="hero-side" aria-label="Коротко о Шинтеке">
                 <div className="hero-side-head"><span className="logo-sh"><ShMark size={22} /></span><b>Не знаете размер?</b></div>
                 <p>Он написан на боковине шины — например, 205/55 R16. Не нашли — спросите мастера.</p>
-                <div className="row" style={{ gap: 12, flexWrap: "wrap" }}><CallButton variant="primary" /><CallbackButton variant="link" className="cb-on-dark" /></div>
+                <div className="row" style={{ gap: 12, flexWrap: "wrap" }}><CallButton /><CallbackButton variant="link" className="cb-on-dark" /></div>
                 <div className="hero-facts">
                   {mountR16 > 0 && <Link href="/shinomontazh/ceny/"><b className="num">{rubs(mountR16)}</b>шиномонтаж R16, 4 колеса</Link>}
                   <Link href="/dostavka/"><b className="num">от {rubs(shipFrom)}</b>доставка по СПб</Link>
@@ -184,7 +186,7 @@ export default async function Home({ searchParams }: Props) {
               <Link href="/brendy/">Все бренды →</Link>
             </div>
             <div className="brand-row">
-              {brandsInStock().map((x) => <Link key={x.slug} href={filterPath({ brand: x.slug })} aria-label={x.name}>{hasBrandLogo(x.slug) ? <BrandLogo slug={x.slug} name={x.name} height={24} /> : <b>{x.name}</b>}<span className="small muted">{applyFilter({ brand: x.slug }).length} шин</span></Link>)}
+              {brandsInStock().map((x) => <Link key={x.slug} href={filterPath({ brand: x.slug })} aria-label={x.name}>{hasBrandLogo(x.slug) ? <BrandLogo slug={x.slug} name={x.name} height={24} /> : null}<b>{x.name}</b><span className="small muted">{plural(applyFilter({ brand: x.slug }).length, "шина", "шины", "шин")}</span></Link>)}
             </div>
           </section>
         );
@@ -251,5 +253,7 @@ export default async function Home({ searchParams }: Props) {
     }
   };
 
-  return <>{blocks.filter((b) => b.visible).map((b) => <Fragment key={b.id}>{render(b)}</Fragment>)}</>;
+  // имя сайта для выдачи Google берёт из WebSite на главной
+  const site = { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, alternateName: ["Shinteka", new URL(SITE.url).hostname], url: `${SITE.url}/`, inLanguage: "ru", publisher: { "@id": ORG_ID } };
+  return <>{blocks.filter((b) => b.visible).map((b) => <Fragment key={b.id}>{render(b)}</Fragment>)}<JsonLd data={site} /></>;
 }

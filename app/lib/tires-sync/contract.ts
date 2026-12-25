@@ -151,6 +151,8 @@ export interface CatalogQuery {
 }
 export interface CatalogResponse {
   items: TsTire[];
+  /** номера позиций, не прошедших проверку схемой (считает сайт, в ответе TS их нет) */
+  skipped?: string[];
   nextCursor: string | null;
   rev: number;
 }
@@ -164,6 +166,7 @@ export interface CatalogChangesQuery {
 }
 export interface CatalogChangesResponse {
   items: TsTire[];
+  skipped?: string[];
   removed: TsGoodsId[];
   nextCursor: string | null;
   rev: number;

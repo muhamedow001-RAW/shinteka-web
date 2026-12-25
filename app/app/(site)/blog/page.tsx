@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { og } from "@/lib/seo";
-import Link from "next/link";
+import Link from "@/components/Link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import ArticleImage from "@/components/ArticleImage";
 import { catalog } from "@/lib/catalog";

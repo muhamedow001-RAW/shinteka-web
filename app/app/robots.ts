@@ -2,17 +2,19 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { SITEMAP_IDS } from "./sitemap";
 
-// иконки, превью и статика Next идут с параметром «?…» — разрешаем явно: длинное правило Allow сильнее «/*?»
-const ALLOW = ["/", "/*?page=", "/_next/", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/opengraph-image.png", "/brand/"];
-const DISALLOW = ["/korzina", "/zakaz", "/oformlenie", "/zapis", "/admin", "/api", "/poisk", "/*?sort=", "/*?"];
+const DISALLOW = ["/korzina", "/zakaz", "/oformlenie", "/zapis", "/admin", "/api", "/poisk"];
+// Адреса с параметрами целиком («/*?») не закрываем. Для Яндекса Disallow сильнее Clean-param: ссылки с метками (utm, ysclid)
+// были бы запрещёнными страницами и не передавали вес чистому адресу. Google по меткам ведёт canonical — его надо увидеть.
+const FILTERS = ["/*?*sort=", "/*?*tochka=", "/*?*komplekt="];
+const CLEAN = "sort&tochka&komplekt&season&utm_source&utm_medium&utm_campaign&utm_content&utm_term&utm_referrer&yclid&ysclid&gclid&fbclid&from&erid";
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       // Яндекс: Clean-param склеивает URL с сортировкой и UTM-метками с чистым адресом
-      { userAgent: "Yandex", allow: ALLOW, disallow: DISALLOW, other: { "Clean-param": "sort&utm_source&utm_medium&utm_campaign&utm_content&utm_term /" } },
-      { userAgent: "*", allow: ALLOW, disallow: DISALLOW },
+      { userAgent: "Yandex", allow: "/", disallow: DISALLOW, other: { "Clean-param": `${CLEAN} /` } },
+      { userAgent: "*", allow: "/", disallow: [...DISALLOW, ...FILTERS] },
     ],
-    sitemap: SITEMAP_IDS.map((id) => `${SITE.url}/sitemap/${id}.xml`),
+    sitemap: [`${SITE.url}/sitemap.xml`, ...SITEMAP_IDS.map((id) => `${SITE.url}/sitemap/${id}.xml`)],
   };
 }

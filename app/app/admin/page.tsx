@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { requireAdmin } from "@/lib/auth";
 import { getCallbacks, getLeads, getOrders, getPoints, getSections } from "@/lib/store";
 import { ORDER_STATUS_LABEL, attention, lastNotice, revenue, rubShort } from "@/lib/admin-stats";

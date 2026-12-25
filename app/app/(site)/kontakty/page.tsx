@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { og } from "@/lib/seo";
-import Link from "next/link";
+import Link from "@/components/Link";
 import CallbackButton from "@/components/CallbackButton";
 import YandexMap from "@/components/YandexMap";
 import { Crumbs } from "@/components/JsonLd";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import type { Tire } from "@/lib/types";
 import { SEASON_NAME, pointQty, rub, sizeFull, totalQty } from "@/lib/catalog";
 import { SUPPLIER_DAYS, stockWords } from "@/lib/stock";

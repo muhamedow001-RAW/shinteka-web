@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import CallbackButton from "@/components/CallbackButton";
 import { Crumbs } from "@/components/JsonLd";
 import SizePicker from "@/components/SizePicker";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { setFull } from "@/lib/prices";
 import { notFound } from "next/navigation";
 import BookingForm from "@/components/BookingForm";

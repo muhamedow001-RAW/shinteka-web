@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { requireAdmin } from "@/lib/auth";
 import { SECTIONS, STATUS_LABEL, articlePath, getSettings, listArticles, sectionOf, trialPassed, type ArticleStatus, type Section } from "@/lib/content";
 import { countBy } from "@/lib/admin-stats";

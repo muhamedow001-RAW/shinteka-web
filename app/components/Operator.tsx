@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import type { Legal } from "@/lib/legal";
 
 /** Реквизиты оператора персональных данных; не заполнены — честно пишем, что уточняются */

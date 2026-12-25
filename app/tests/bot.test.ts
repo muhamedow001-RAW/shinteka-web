@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { botReply, cleanInput, type BotData } from "@/lib/bot";
-import { SEED_PRICES, setFull } from "@/lib/prices";
-import { rub } from "@/lib/catalog";
+import { SEED_PRICES, setFull, tireKind } from "@/lib/prices";
+import { catalog, rub } from "@/lib/catalog";
 
 const D: BotData = {
   points: [{ name: "Юнона", address: "ул. Маршала Казакова, 35А", hours: "Ежедневно 9:00–20:00", lat: 59.85, lng: 30.2 }],
@@ -56,4 +56,11 @@ describe("бот: справка", () => {
   it("не обещает онлайн-запись и неподтверждённое", () => {
     for (const q of ["/start", "205/55 R16", "монтаж", "адрес"]) expect(botReply(q, D).text).not.toMatch(/запис|без очеред|бесплатн(?!о привозим на выбранную точку)|гаранти/i);
   });
+});
+
+it("цена монтажа — по найденным шинам: низкий профиль не называем легковым", () => {
+  const t = catalog().find((x) => x.season === "winter" && tireKind(x) === "lp" && !x.lightTruck && catalog().filter((y) => y.season === "winter" && y.width === x.width && y.profile === x.profile && y.diameter === x.diameter).every((y) => tireKind(y) === "lp"));
+  if (!t) return; // в демо-каталоге такого размера может не быть
+  const r = botReply(`${t.width}/${t.profile} R${t.diameter} зима`, D);
+  expect(r.text).toContain(`низкий профиль и RunFlat, комплект: ${rub(setFull(SEED_PRICES, "lp", t.diameter))}`);
 });

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { og } from "@/lib/seo";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Crumbs } from "@/components/JsonLd";
 import Operator, { PdContact } from "@/components/Operator";
 import CookieReset from "@/components/CookieReset";

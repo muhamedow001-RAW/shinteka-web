@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import type { Tile } from "@/lib/sections";
 
 // Крупные разделы под шапкой — жалоба владельца 01.12: «разделы мелко в шапке, не видно».

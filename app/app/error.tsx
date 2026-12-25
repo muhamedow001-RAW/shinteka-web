@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect } from "react";
 
 /** Код ошибки (digest) для поиска в логах сервера; текст ошибки пользователю не показываем */

@@ -8,7 +8,7 @@
 @media (max-width: 900px) { .picker { grid-template-columns: 1fr 1fr; } .picker .btn { grid-column: 1 / -1; } }
 
 .usp { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
-.usp div { display: flex; flex-direction: column; gap: 4px; padding: var(--s-4); border-left: 3px solid var(--c-accent); background: #fff; }
+.usp div { display: flex; flex-direction: column; gap: 4px; padding: var(--s-4); background: #fff; }
 .usp span { font: var(--t-small); color: var(--c-muted); }
 @media (max-width: 900px) { .usp { grid-template-columns: 1fr 1fr; } }
 
@@ -26,7 +26,7 @@
 .tc:hover { box-shadow: var(--shadow-2); }
 .tc-link { text-decoration: none; display: flex; flex-direction: column; gap: 2px; }
 .tc-link .tire-img { margin: 0 auto var(--s-3); }
-.tc-title { font: var(--t-h3); }
+.tc-title { font: var(--t-h3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .tc-link:hover .tc-title { text-decoration: underline; text-decoration-color: var(--c-accent); }
 .tc-size { font: 600 16px var(--font); }
 .tc-price { font: var(--t-price); margin-top: var(--s-1); }
@@ -60,7 +60,7 @@
 .cart-row { display: grid; grid-template-columns: 1fr auto auto; gap: var(--s-4); align-items: center; }
 .total-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; background: var(--c-bg); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
 .total-line b { font: var(--t-price); }
-@media (max-width: 860px) { .cart { grid-template-columns: 1fr; } .cart-row { grid-template-columns: 1fr auto; } }
+@media (max-width: 860px) { .cart { grid-template-columns: 1fr; } .cart-row { grid-template-columns: 1fr auto; } .cart-row > :first-child { grid-column: 1 / -1; } }
 
 @media (max-width: 560px) {
   .hero { padding: var(--s-5) 0 var(--s-5); }
@@ -80,6 +80,7 @@
 
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll .t { min-width: 640px; }
+@media (min-width: 961px) { .table-scroll .t-fit { max-width: 760px; } } /* между размером и ценой не должно быть полуметра пустоты */
 .table-scroll .t-fit { min-width: 0; } /* короткая таблица: на телефоне цена видна без прокрутки */
 @media (max-width: 480px) { .t-fit th, .t-fit td { padding: 10px 6px; } .t-fit .num, .t-fit a { white-space: nowrap; } }
 @media (pointer: coarse) { .t-fit td a { display: inline-block; padding: 12px 0; margin: -12px 0; } }
@@ -93,7 +94,7 @@
 #davlenie { scroll-margin-top: 140px; }
 
 /* главная: плитки категорий */
-.cat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
+.cat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-4); }
 .cat-tile { display: flex; flex-direction: column; gap: 4px; padding: var(--s-4) var(--s-5); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); text-decoration: none; color: var(--c-ink); transition: border-color .15s, box-shadow .15s; }
 .cat-tile:hover { border-color: var(--c-ink); box-shadow: var(--shadow-1); }
 .cat-tile b { font-size: 17px; }
@@ -144,6 +145,8 @@
 /* пока фото грузится, виден светлый контур колеса, а не пустой квадрат */
 .tire-photo { object-fit: contain; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23E4E7EB'%3E%3Ccircle cx='60' cy='60' r='48' stroke-width='16'/%3E%3Ccircle cx='60' cy='60' r='26' stroke-width='3'/%3E%3C/svg%3E") center / 60% no-repeat; }
 
+.tc-link .tire-photo { border-radius: var(--r-sm); }
+
 /* ── Редизайн v1 (01.12): первый экран и глубина ── */
 .hero { background: radial-gradient(1100px 380px at 85% -10%, #FFF1BF, transparent 60%), linear-gradient(180deg, #EEF1F4, var(--c-bg)); border-bottom: 0; padding: var(--s-6) 0 var(--s-6); }
 .hero-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: var(--s-5); align-items: stretch; }
@@ -161,6 +164,7 @@
 .hero-facts a { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.06); border-radius: var(--r-md); padding: 10px 12px; font: var(--t-small); color: #CBD2D9; text-decoration: none; display: grid; gap: 2px; transition: background .15s; }
 .hero-facts a:hover { background: rgba(255,255,255,.12); }
 .hero-facts b { color: var(--c-accent); font: 700 18px/1.2 var(--font); }
+@media (min-width: 961px) { .hero-side { align-content: space-between; } }
 @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .hero-card, .hero-side { padding: var(--s-4); border-radius: 14px; } .hero-facts b { font-size: 16px; } }
 
@@ -175,7 +179,7 @@
 .cat-tile { transition: transform .15s, box-shadow .15s, border-color .15s; background: linear-gradient(135deg, #fff, #F1F4F7); }
 .cat-tile:nth-child(1), .cat-tile:nth-child(2) { background: linear-gradient(135deg, #EEF5FC, #D6E6F6); }
 .cat-tile:nth-child(3) { background: linear-gradient(135deg, #FFF8E1, #FFE6A0); }
-.usp div { border-radius: 0 var(--r-md) var(--r-md) 0; }
+.usp div { border-radius: var(--r-md); }
 .btn-primary { background: linear-gradient(180deg, #FFC81F, #F2B705); box-shadow: 0 2px 0 #C99600, 0 6px 14px rgba(242,183,5,.3); }
 .btn-primary:hover { filter: brightness(1.04); }
 .panel { box-shadow: var(--shadow-1); }
@@ -263,7 +267,7 @@
 
 /* Кнопка «Позвонить» — значок трубки в кружке с мягкой «волной» */
 .call-btn, .call-link { display: inline-flex; align-items: center; gap: 8px; }
-.call-link { font-weight: 600; color: var(--c-ink); text-decoration: none; }
+.call-link { min-height: 44px; font-weight: 600; color: var(--c-ink); text-decoration: none; }
 .call-link:hover { text-decoration: underline; }
 .call-ic { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--c-accent); color: var(--c-ink); position: relative; flex: none; }
 .btn-primary .call-ic { background: var(--c-ink); color: var(--c-accent); }
@@ -329,7 +333,7 @@ h2.h3 { font: var(--t-h3); margin-bottom: var(--s-2); }
 .pager b { background: var(--c-ink); color: #fff; border-color: var(--c-ink); }
 
 /* «Перезвоните мне» и ночной режим звонков (владелец 07.12) */
-.cb-link { background: none; border: 0; padding: 0; font: inherit; color: var(--c-ink); text-decoration: underline; text-decoration-color: rgba(31, 41, 51, .35); text-underline-offset: 3px; cursor: pointer; }
+.cb-link { background: none; border: 0; padding: 10px 0; font: inherit; color: var(--c-ink); text-decoration: underline; text-decoration-color: rgba(31, 41, 51, .35); text-underline-offset: 3px; cursor: pointer; }
 .cb-link:hover { text-decoration-color: currentColor; }
 .cb-on-dark { color: #fff; text-decoration-color: rgba(255, 255, 255, .45); align-self: center; }
 .hdr-cb { color: #FFD95A; font-size: 13px; text-decoration-color: rgba(255, 217, 90, .45); white-space: nowrap; }

@@ -78,14 +78,14 @@ test("без настроек в админке счётчиков на сайт
   expect(adm.headers()["x-frame-options"]).toBe("DENY");
 });
 
-test("вопросы и ответы: короткий ответ, разметка QAPage, источники, подборка шин; блог; редакция", async ({ page }) => {
+test("вопросы и ответы: короткий ответ, разметка Article, источники, подборка шин; блог; редакция", async ({ page }) => {
   await page.goto("/voprosy/");
   await expect(page.locator("h1")).toHaveText("Вопросы и ответы");
   await page.locator(".qa-item", { hasText: "Какая минимальная глубина протектора" }).click();
   await expect(page).toHaveURL(/\/voprosy\/minimalnaya-glubina-protektora\/$/);
   await expect(page.locator(".qa-answer")).toContainText("1,6 мм");
   const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t)["@type"]);
-  expect(types).toContain("QAPage");
+  expect(types).toContain("Article");
   expect(await page.locator(".qa-sources li").count()).toBeGreaterThan(0);
   expect(await page.locator(".qa-shop article.tc").count()).toBeGreaterThan(0);
 
