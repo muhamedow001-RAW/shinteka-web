@@ -161,8 +161,13 @@ export const postUrl = (p: Post, channel: Channel) => `${SITE.url}${p.path}?utm_
 export const socialLinks = sitePublic;
 /** В канал пишет бот уведомлений (@shinteka_bot — администратор канала), покупателям отвечает отдельный бот продаж */
 const channelToken = () => process.env.TELEGRAM_BOT_TOKEN ?? "";
-/** Кнопка под постом Telegram: бот продаж; у поста о размере бот сразу покажет этот размер */
+/**
+ * Кнопка под постом Telegram — в бота продаж. TELEGRAM_SHOP_BOT_NAME — бот ведётся в панели Tires Sync, просто открываем его;
+ * иначе отвечает сайт (TELEGRAM_SHOP_BOT_TOKEN), и у поста о размере бот сразу покажет этот размер.
+ */
 export function shopBotButton(p: Post): { text: string; url: string } | null {
+  const panel = process.env.TELEGRAM_SHOP_BOT_NAME;
+  if (panel) return { text: "Подбор шин в боте", url: `https://t.me/${panel}` };
   const user = process.env.TELEGRAM_BOT_USERNAME;
   if (!process.env.TELEGRAM_SHOP_BOT_TOKEN || !user) return null;
   const size = /^size:(\d{3}-\d{2}-r\d{2})$/.exec(p.id)?.[1];

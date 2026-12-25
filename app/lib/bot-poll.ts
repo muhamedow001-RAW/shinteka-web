@@ -27,6 +27,9 @@ export function startBotPolling() {
   if (state.started || !pollingOn()) return;
   state.started = true;
   void (async () => {
+    // бот уже подключён в другом месте (вебхук панели Tires Sync) — не отбираем его и не меняем меню
+    const hook = await tgCall<{ url?: string }>("getWebhookInfo", {});
+    if (hook?.url) { console.warn("bot: у бота продаж уже есть вебхук, сайт его не опрашивает"); return; }
     await tgCall("setMyCommands", { commands: [{ command: "start", description: "Подобрать шины" }, { command: "adres", description: "Адреса и часы" }, { command: "montazh", description: "Цены на шиномонтаж" }, { command: "dostavka", description: "Доставка" }] });
     let offset = 0;
     for (;;) {
