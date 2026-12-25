@@ -18,7 +18,7 @@ import { SITE, sitePublic } from "./site";
  * Это не «сетка ссылок»: каналы ведутся от имени Шинтеки и нужны читателям. Сателлиты и копии статей на чужих блогах не делаем —
  * Яндекс и Google за это понижают сайт (docs/research/backlinks-plan.md).
  * Включить: SOCIAL=1 + TELEGRAM_CHANNEL (@имя, бот — администратор канала), MAX_CHANNEL_ID, VK_GROUP_ID + VK_TOKEN (ключ сообщества
- * с правами «стена» и «документы»: фото им загрузить нельзя, поэтому картинка уходит файлом GIF, см. vkPicture). Ключи вписывает владелец: scripts/set-channels.ps1.
+ * с правами «стена» и «фотографии»; картинка — см. vkPicture). Ключи вписывает владелец: scripts/set-channels.ps1.
  * Сайта в интернете ещё нет — посты без ссылок; после запуска добавить SOCIAL_LINKS=1.
  * Закон о рекламе (скилл post-publishing). Реклама в Telegram с 01.01.2027 запрещена (38-ФЗ, ст. 5 ч. 10.7). Рекламой не считается
  * информация продавца на своей странице об ассортименте, условиях покупки и ценах; считается — когда один товар выделяют среди
@@ -239,28 +239,28 @@ async function sendPhoto(a: Post): Promise<boolean | null> {
 }
 
 /**
- * Картинка для ВКонтакте. Загрузка фото на стену ключу сообщества закрыта (dev.vk.ru, photos.getWallUploadServer, 25.12.2026),
- * а документов — открыта; GIF с пропорциями от 0,66 до 2,5 лента показывает картинкой. Не вышло — пост уходит текстом.
+ * Картинка для ВКонтакте. Загрузка фото на стену ключу сообщества закрыта (dev.vk.ru, photos.getWallUploadServer, проверено 25.12.2026:
+ * ошибка 27), а фото для сообщений — открыта (без peer_id: с ним сервер отвечает пустотой): загружаем там и прикрепляем к записи. Не вышло — пост уходит текстом.
  */
 async function vkPicture(a: Post): Promise<string | null> {
   if (!a.art) return null;
-  const api = async (method: string, params: Record<string, string>) => {
+  const api = async <T>(method: string, params: Record<string, string>): Promise<T> => {
     const r = await fetch(`https://api.vk.com/method/${method}`, { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams({ ...params, v: "5.199" }), signal: AbortSignal.timeout(15_000) });
-    const j = (await r.json()) as { response?: Record<string, unknown>; error?: { error_code?: number; error_msg?: string } };
+    const j = (await r.json()) as { response?: T; error?: { error_code?: number; error_msg?: string } };
     if (!j.response) throw new Error(`${method}: ${j.error?.error_code} ${j.error?.error_msg}`);
     return j.response;
   };
   try {
     const { default: sharp } = await import("sharp");
-    const gif = await sharp(await renderArt(a.art)).gif({ colours: 256, dither: 0.8 }).toBuffer();
-    const url = String((await api("docs.getWallUploadServer", { group_id: String(process.env.VK_GROUP_ID) })).upload_url);
-    if (!/^https:\/\/([\w-]+\.)+(vk\.com|vk\.ru|vkuserdocs\.ru|userapi\.com)\//.test(url)) throw new Error("незнакомый адрес загрузки");
+    const jpg = await sharp(await renderArt(a.art)).jpeg({ quality: 90 }).toBuffer();
+    const url = String((await api<{ upload_url: string }>("photos.getMessagesUploadServer", {})).upload_url);
+    if (!/^https:\/\/([\w-]+\.)+(vk\.com|vk\.ru|userapi\.com|vkuserphoto\.ru)\//.test(url)) throw new Error("незнакомый адрес загрузки");
     const form = new FormData();
-    form.set("file", new Blob([new Uint8Array(gif)], { type: "image/gif" }), "shinteka.gif");
-    const up = (await (await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) })).json()) as { file?: string; error?: string };
-    if (!up.file) throw new Error(`загрузка: ${up.error ?? "нет файла в ответе"}`);
-    const doc = (await api("docs.save", { file: up.file, title: a.title.slice(0, 120) })).doc as { id?: number; owner_id?: number } | undefined;
-    return doc?.id && doc.owner_id ? `doc${doc.owner_id}_${doc.id}` : null;
+    form.set("photo", new Blob([new Uint8Array(jpg)], { type: "image/jpeg" }), "shinteka.jpg");
+    const up = (await (await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) })).json()) as { server?: number; photo?: string; hash?: string };
+    if (!up.photo || up.photo === "[]" || !up.hash) throw new Error("загрузка: фото не принято");
+    const [ph] = await api<{ id: number; owner_id: number; access_key?: string }[]>("photos.saveMessagesPhoto", { server: String(up.server), photo: up.photo, hash: up.hash });
+    return ph ? `photo${ph.owner_id}_${ph.id}${ph.access_key ? `_${ph.access_key}` : ""}` : null;
   } catch (e) {
     console.warn("social: картинка для ВКонтакте не загрузилась:", e instanceof Error ? e.message : e);
     return null;
@@ -319,13 +319,57 @@ export async function socialTick(data: SocialData, now = new Date(), post = send
     const a = postTime(posted, channel, now) ? nextPost(data, posted, channel, now) : null;
     if (!a || !(await post(channel, a).catch(() => false))) continue;
     const row = { slug: a.id, channel, at: now.toISOString() };
-    const tmp = `${file()}.tmp`;
-    await fs.mkdir(path.dirname(tmp), { recursive: true });
-    await fs.writeFile(tmp, JSON.stringify([...posted, row], null, 1), "utf8");
-    await fs.rename(tmp, file());
+    await saveJson(file(), [...posted, row]);
     out.push(row);
   }
   return out;
+}
+
+async function saveJson(to: string, data: unknown) {
+  await fs.mkdir(path.dirname(to), { recursive: true });
+  await fs.writeFile(`${to}.tmp`, JSON.stringify(data, null, 1), "utf8");
+  await fs.rename(`${to}.tmp`, to);
+}
+
+/**
+ * Серия: уже готовые статьи выходят в новой группе пачкой, а не по одной в день (владелец 25.12). Задаётся файлом
+ * data/social-series.json, сама заканчивается в until или когда статьи кончились; потом канал живёт по обычному расписанию.
+ * Компьютер спал — пропущенное не вываливается разом: выходит один пост и снова случайный промежуток.
+ */
+export interface Series { channel: Channel; until: string; perDay: number; gapMin: [number, number]; nextAt: string; fails?: number; done?: string }
+const seriesFile = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "social-series.json");
+const artKey = (p?: Post) => (p?.art?.kind === "scheme" ? p.art.scheme : p?.art?.kind === "photo" ? p.art.photos[0] : p?.id);
+
+/** Следующая статья серии: та же очередь, но без картинки, которая была в последних пяти постах */
+export function seriesPost(d: SocialData, posted: Posted[], channel: Channel, now: Date): Post | null {
+  const mine = posted.filter((p) => p.channel === channel);
+  const recent = new Set(articlePosts({ ...d }, [], now).filter((p) => mine.slice(-5).some((x) => x.slug === p.id)).map(artKey));
+  const queue = articlePosts(d, mine, now), from = mine.length % 2 ? [...queue].reverse() : queue;
+  return from.find((p) => !recent.has(artKey(p))) ?? from[0] ?? null;
+}
+
+export async function seriesTick(data: SocialData, now = new Date(), post = send, random = Math.random): Promise<Posted | null> {
+  const s = JSON.parse(await fs.readFile(seriesFile(), "utf8").catch(() => "null")) as Series | null;
+  if (!s || s.done || !socialChannels().includes(s.channel)) return null;
+  const end = (done: string) => saveJson(seriesFile(), { ...s, done }).then(() => null);
+  if (now >= new Date(s.until)) return end("время вышло");
+  if (now < new Date(s.nextAt)) return null;
+  const nextAt = new Date(now.getTime() + (s.gapMin[0] + random() * (s.gapMin[1] - s.gapMin[0])) * 60_000).toISOString();
+  const posted = await readPosted(), day = (at: string | Date) => msk(new Date(at)).toISOString().slice(0, 10);
+  if (posted.filter((p) => p.channel === s.channel && day(p.at) === day(now)).length >= s.perDay) return null;
+  const a = seriesPost(data, posted, s.channel, now);
+  if (!a) return end("статьи кончились");
+  // промежуток записываем до отправки: оборвётся сайт — не выйдет второй такой же пост сразу
+  await saveJson(seriesFile(), { ...s, nextAt });
+  if (!(await post(s.channel, a).catch(() => false))) {
+    const fails = (s.fails ?? 0) + 1;
+    await saveJson(seriesFile(), { ...s, nextAt, fails, ...(fails >= 5 ? { done: "пять отказов подряд" } : {}) });
+    return null;
+  }
+  const row = { slug: a.id, channel: s.channel, at: now.toISOString() };
+  await saveJson(file(), [...posted, row]);
+  await saveJson(seriesFile(), { ...s, nextAt, fails: 0 });
+  return row;
 }
 
 /** Число подписчиков нужно, только пока пост партнёрам не вышел */
@@ -352,7 +396,13 @@ export async function socialData(): Promise<SocialData> {
 export function startSocial(load = socialData) {
   if (started || !socialChannels().length) return;
   started = true;
-  const tick = () => void load().then(async (d) => socialTick({ ...d, subscribers: await telegramSubscribers() })).catch((e) => console.warn("social:", e instanceof Error ? e.message : e));
+  // очередь одна: обычный пост и серия пишут один журнал
+  let turn: Promise<unknown> = Promise.resolve();
+  const run = (job: () => Promise<unknown>) => { turn = turn.then(job).catch((e) => console.warn("social:", e instanceof Error ? e.message : e)); };
+  const tick = () => run(async () => socialTick({ ...(await load()), subscribers: await telegramSubscribers() }));
+  const series = () => run(async () => { if (await fs.access(seriesFile()).then(() => true, () => false)) await seriesTick(await load()); });
+  setTimeout(series, 60_000).unref?.();
+  setInterval(series, 60_000).unref?.();
   setTimeout(tick, 90_000).unref?.();
   setInterval(tick, 30 * 60_000).unref?.();
 }

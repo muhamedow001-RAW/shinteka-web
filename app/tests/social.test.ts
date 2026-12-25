@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Article } from "@/lib/content";
 import { SEED_DELIVERY } from "@/lib/delivery";
 import { SEED_PRICES } from "@/lib/prices";
-import { dzenFeed, freshTires, nextPost, offSeason, partnersPost, postBody, postText, postTime, pricePosts, risky, sizePost, socialChannels, socialQueue, socialTick, type Post, type Posted, type SocialData } from "@/lib/social";
+import { dzenFeed, freshTires, nextPost, offSeason, partnersPost, postBody, postText, postTime, pricePosts, risky, seriesTick, sizePost, socialChannels, socialQueue, socialTick, type Post, type Posted, type SocialData } from "@/lib/social";
 import type { Tire } from "@/lib/types";
 
 const art = (slug: string, h1: string, at: string, p: Partial<Article> = {}): Article => ({
@@ -173,5 +173,41 @@ describe("пост партнёрам на 500 подписчиков", () => {
     expect(p.text).toMatch(/820–1\s650\s₽/);
     vi.stubEnv("TELEGRAM_SHOP_BOT_NAME", "panel_bot");
     expect(JSON.stringify(postBody("telegram", p))).toContain("https://t.me/panel_bot?start=partner");
+  });
+});
+
+describe("серия постов в новой группе", () => {
+  let dir = "";
+  const read = () => JSON.parse(readFileSync(path.join(dir, "social-series.json"), "utf8"));
+  const start = (p = {}) => writeFileSync(path.join(dir, "social-series.json"), JSON.stringify({ channel: "vk", until: "2026-12-27T02:00:00Z", perDay: 15, gapMin: [27, 142], nextAt: "2026-12-23T09:00:00Z", ...p }));
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), "series-"));
+    for (const [k, v] of Object.entries({ SHINTEKA_DATA_DIR: dir, SOCIAL: "1", TELEGRAM_CHANNEL: "", MAX_CHANNEL_ID: "", VK_GROUP_ID: "1", VK_TOKEN: "t" })) vi.stubEnv(k, v);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+  const ok = async () => true;
+  it("промежуток случайный от 27 до 142 минут, раньше срока не выходит, без повторов", async () => {
+    start();
+    expect((await seriesTick(data(), NOON, ok, () => 0))?.slug).toBe("novaya");
+    expect(read().nextAt).toBe("2026-12-23T09:27:00.000Z");
+    expect(await seriesTick(data(), new Date("2026-12-23T09:26:00Z"), ok)).toBeNull();
+    expect((await seriesTick(data(), new Date("2026-12-23T09:27:00Z"), ok, () => 1))?.slug).toBe("staraya");
+    expect(read().nextAt).toBe("2026-12-23T11:49:00.000Z");
+    expect(await seriesTick(data(), new Date("2026-12-23T12:00:00Z"), ok)).toBeNull();
+    expect(read().done).toBe("статьи кончились");
+  });
+  it("не больше perDay в день и не позже срока; после сна — один пост, а не все сразу", async () => {
+    start({ perDay: 1 });
+    expect(await seriesTick(data(), new Date("2026-12-23T18:00:00Z"), ok)).not.toBeNull();
+    expect(await seriesTick(data(), new Date("2026-12-23T20:59:00Z"), ok)).toBeNull();
+    expect(await seriesTick(data(), new Date("2026-12-23T21:01:00Z"), ok)).not.toBeNull();
+    start();
+    expect(await seriesTick(data(), new Date("2026-12-27T02:00:00Z"), ok)).toBeNull();
+    expect(read().done).toBe("время вышло");
+  });
+  it("отказ ВКонтакте: в журнал не пишем, пять подряд — останавливаемся", async () => {
+    start({ fails: 4 });
+    expect(await seriesTick(data(), NOON, async () => false)).toBeNull();
+    expect(read()).toMatchObject({ fails: 5, done: "пять отказов подряд" });
   });
 });
