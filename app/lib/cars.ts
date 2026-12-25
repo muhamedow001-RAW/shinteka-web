@@ -176,8 +176,8 @@ export const CARS: Car[] = [
     note: "X50 выпускают на 16-, 17- и 18-дюймовых дисках, X50+ на 17- и 18-дюймовых. Свой размер посмотрите на боковине шины или на табличке в проёме двери.",
     source: { title: "Belgee: комплектации X50 и X50+", url: "https://belgee.ru/model/belgee-x50-plus/" }, checked: "2026-12-25",
     pressure: {
-      rows: [{ label: "X50, R17 и R18", front: 2.2, rear: 2.2 }, { label: "X50+, R17 и R18", front: 2.3, rear: 2.3, fullFront: 2.5, fullRear: 2.5 }],
-      note: "У X50 и X50+ нормы разные, поэтому сначала посмотрите в документах, какая у вас версия. Для X50 отдельной цифры на полную загрузку завод не даёт. Если шины R16, сверьтесь с табличкой на машине.",
+      rows: [{ label: "X50, 215/65 R16", front: 2.3, rear: 2.3, fullFront: 2.5, fullRear: 2.5 }, { label: "X50, R17 и R18", front: 2.2, rear: 2.2 }, { label: "X50+, R17 и R18", front: 2.3, rear: 2.3, fullFront: 2.5, fullRear: 2.5 }],
+      note: "У X50 и X50+ нормы разные, поэтому сначала посмотрите в документах, какая у вас версия. Для X50 на R17 и R18 отдельной цифры на полную загрузку в руководстве нет.",
       source: { title: "Belgee: руководства по эксплуатации X50 и X50+", url: "https://belgee.ru/for-owners/service/technical-maintenance-usermanual/" }, checked: "2026-12-25",
     },
   },
