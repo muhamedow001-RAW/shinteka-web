@@ -208,8 +208,8 @@ test("посты в канал: выключено, очередь видна", 
   await expect(box.locator("ol > li")).toHaveCount(7);
   await box.locator("ol > li summary").nth(1).click();
   await expect(box.locator("ol > li").nth(1)).toContainText("₽");
-  // картинка к посту рисуется и в собранном сайте: шрифты и фото на месте
-  const src = await box.locator("ol > li img").nth(1).getAttribute("src");
+  // картинка к посту рисуется и в собранном сайте: шрифты на месте
+  const src = await box.locator("ol > li").nth(1).locator("img").first().getAttribute("src");
   const img = await page.request.get(src!);
   expect(img.status()).toBe(200);
   expect(img.headers()["content-type"]).toBe("image/png");
