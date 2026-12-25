@@ -19,7 +19,7 @@ import { SITE, sitePublic } from "./site";
  * Это не «сетка ссылок»: каналы ведутся от имени Шинтеки и нужны читателям. Сателлиты и копии статей на чужих блогах не делаем —
  * Яндекс и Google за это понижают сайт (docs/research/backlinks-plan.md).
  * Включить: SOCIAL=1 + TELEGRAM_CHANNEL (@имя, бот — администратор канала), MAX_CHANNEL_ID, VK_GROUP_ID + VK_TOKEN (ключ сообщества
- * с правами «стена» и «фотографии»; картинка — см. vkPicture). Ключи вписывает владелец: scripts/set-channels.ps1.
+ * с правами «стена» и «файлы»; в группе включён раздел «Файлы»; картинка — см. vkPicture). Ключи вписывает владелец: scripts/set-channels.ps1.
  * Сайта в интернете ещё нет — посты без ссылок; после запуска добавить SOCIAL_LINKS=1.
  * Закон о рекламе (скилл post-publishing). Реклама в Telegram с 01.01.2027 запрещена (38-ФЗ, ст. 5 ч. 10.7). Рекламой не считается
  * информация продавца на своей странице об ассортименте, условиях покупки и ценах; считается — когда один товар выделяют среди
@@ -261,12 +261,10 @@ async function sendPhoto(a: Post): Promise<boolean | null> {
 }
 
 /**
- * Картинка для ВКонтакте. Загрузка фото на стену ключу сообщества закрыта (dev.vk.ru, photos.getWallUploadServer, проверено 25.12.2026:
- * ошибка 27), а фото для сообщений — открыта (без peer_id: с ним сервер отвечает пустотой): загружаем там и прикрепляем к записи.
- * Сервер загрузки через раз отвечает пустым photo на тот же файл (проверено 26.12), поэтому до пяти попыток. Не вышло — пост ждёт
- * следующего раза: без медиа не публикуем (владелец).
+ * Кадры для ВКонтакте — одним файлом GIF: они сменяют друг друга в ленте. Фото ключу сообщества недоступны (dev.vk.ru): загрузка на
+ * стену — ошибка 27, а фото, загруженное как для сообщения, ВК молча убирает из записи (проверено 26.12.2026). Файлы разрешены,
+ * если в группе включён раздел «Файлы» (Управление → Разделы), иначе ошибка 15. Не вышло — пост ждёт: без медиа не публикуем.
  */
-const RETRY_MS = process.env.NODE_ENV === "test" ? 1 : 1500;
 async function vkPicture(a: Post): Promise<string | null> {
   const api = async <T>(method: string, params: Record<string, string>): Promise<T> => {
     const r = await fetch(`https://api.vk.com/method/${method}`, { method: "POST", headers: { Authorization: `Bearer ${process.env.VK_TOKEN}` }, body: new URLSearchParams({ ...params, v: "5.199" }), signal: AbortSignal.timeout(15_000) });
@@ -274,31 +272,39 @@ async function vkPicture(a: Post): Promise<string | null> {
     if (!j.response) throw new Error(`${method}: ${j.error?.error_code} ${j.error?.error_msg}`);
     return j.response;
   };
-  const upload = async (jpg: Buffer) => {
-    const url = String((await api<{ upload_url: string }>("photos.getMessagesUploadServer", {})).upload_url);
-    if (!/^https:\/\/([\w-]+\.)+(vk\.com|vk\.ru|userapi\.com|vkuserphoto\.ru)\//.test(url)) throw new Error("незнакомый адрес загрузки");
-    const form = new FormData();
-    form.set("photo", new Blob([new Uint8Array(jpg)], { type: "image/jpeg" }), "shinteka.jpg");
-    const up = (await (await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) })).json()) as { server?: number; photo?: string; hash?: string };
-    if (!up.photo || up.photo === "[]" || !up.hash) throw new Error("загрузка: фото не принято");
-    const [ph] = await api<{ id: number; owner_id: number; access_key?: string }[]>("photos.saveMessagesPhoto", { server: String(up.server), photo: up.photo, hash: up.hash });
-    return ph ? `photo${ph.owner_id}_${ph.id}${ph.access_key ? `_${ph.access_key}` : ""}` : "";
-  };
   try {
-    const ids: string[] = [];
-    for (const jpg of await shots(a)) {
-      for (let n = 1; ; n++) {
-        const id = await upload(jpg).catch((e) => { if (n >= 5) throw e; return ""; });
-        if (id) { ids.push(id); break; }
-        if (n >= 5) throw new Error("фото не принято с пяти попыток");
-        await new Promise((ok) => setTimeout(ok, RETRY_MS * n));
-      }
-    }
-    return ids.filter(Boolean).join(",") || null;
+    // адрес — первым: раздел «Файлы» выключен — рисовать незачем
+    const url = String((await api<{ upload_url: string }>("docs.getWallUploadServer", { group_id: String(process.env.VK_GROUP_ID) })).upload_url);
+    if (!/^https:\/\/([\w-]+\.)+(vk\.com|vk\.ru|vkuserdocs\.ru|userapi\.com)\//.test(url)) throw new Error("незнакомый адрес загрузки");
+    const pics = await shots(a);
+    if (!pics.length) return null;
+    const form = new FormData();
+    form.set("file", new Blob([new Uint8Array(await slides(pics))], { type: "image/gif" }), "shinteka.gif");
+    const up = (await (await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(90_000) })).json()) as { file?: string; error?: string };
+    if (!up.file) throw new Error(`загрузка: ${up.error ?? "нет файла в ответе"}`);
+    const { doc } = await api<{ doc?: { id?: number; owner_id?: number } }>("docs.save", { file: up.file, title: a.title.slice(0, 120) });
+    return doc?.id && doc.owner_id ? `doc${doc.owner_id}_${doc.id}` : null;
   } catch (e) {
     console.warn("social: картинка для ВКонтакте не загрузилась:", e instanceof Error ? e.message : e);
     return null;
   }
+}
+
+/** Кадры в GIF: каждый стоит 3,5 с, между ними короткое растворение */
+async function slides(pics: Buffer[]): Promise<Buffer> {
+  const { default: sharp } = await import("sharp"), W = 720, H = 900, frames: Buffer[] = [], delay: number[] = [];
+  const small = await Promise.all(pics.map((p) => sharp(p).resize(W, H).png().toBuffer()));
+  for (let i = 0; i < small.length; i++) {
+    frames.push(small[i]); delay.push(3500);
+    if (small.length < 2) break;
+    const next = await sharp(small[(i + 1) % small.length]).ensureAlpha().raw().toBuffer();
+    for (const k of [0.25, 0.5, 0.75]) {
+      const veil = Buffer.from(next);
+      for (let x = 3; x < veil.length; x += 4) veil[x] = Math.round(255 * k);
+      frames.push(await sharp(small[i]).composite([{ input: veil, raw: { width: W, height: H, channels: 4 } }]).png().toBuffer()); delay.push(80);
+    }
+  }
+  return frames.length < 2 ? sharp(frames[0]).gif({ dither: 0.8 }).toBuffer() : sharp(frames, { join: { animated: true } }).gif({ delay, loop: 0, dither: 0.8 }).toBuffer();
 }
 
 async function send(channel: Channel, a: Post): Promise<boolean> {
@@ -406,7 +412,8 @@ export async function seriesTick(data: SocialData, now = new Date(), post = send
   await saveJson(seriesFile(), { ...s, nextAt });
   if (!(await post(s.channel, a).catch(() => false))) {
     const fails = (s.fails ?? 0) + 1;
-    await saveJson(seriesFile(), { ...s, nextAt, fails, ...(fails >= 5 ? { done: "пять отказов подряд" } : {}) });
+    // площадка отказывает подряд — пробуем раз в час, а не бросаем серию: владелец может исправить настройку группы
+    await saveJson(seriesFile(), { ...s, nextAt: fails >= 5 ? new Date(now.getTime() + 3600e3).toISOString() : nextAt, fails });
     return null;
   }
   const row = { slug: a.id, channel: s.channel, at: now.toISOString() };

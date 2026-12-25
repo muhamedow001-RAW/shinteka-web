@@ -205,9 +205,9 @@ describe("серия постов в новой группе", () => {
     expect(await seriesTick(data(), new Date("2026-12-27T02:00:00Z"), ok)).toBeNull();
     expect(read().done).toBe("время вышло");
   });
-  it("отказ ВКонтакте: в журнал не пишем, пять подряд — останавливаемся", async () => {
+  it("отказ ВКонтакте: в журнал не пишем, после пяти подряд пробуем раз в час", async () => {
     start({ fails: 4 });
     expect(await seriesTick(data(), NOON, async () => false)).toBeNull();
-    expect(read()).toMatchObject({ fails: 5, done: "пять отказов подряд" });
+    expect(read()).toMatchObject({ fails: 5, nextAt: new Date(NOON.getTime() + 3600e3).toISOString() });
   });
 });
