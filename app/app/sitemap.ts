@@ -46,6 +46,7 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
     { url: abs("/"), changeFrequency: "daily", priority: 1 },
     { url: abs("/shinomontazh/"), changeFrequency: "weekly", priority: 0.8 },
     { url: abs("/shinomontazh/ceny/"), changeFrequency: "monthly", priority: 0.7 },
+    { url: abs("/shinomontazh/remont-shin/"), changeFrequency: "monthly", priority: 0.7 },
     { url: abs("/shinomontazh/remont-diskov/"), changeFrequency: "monthly", priority: 0.7 },
     { url: abs("/shiny-s-ustanovkoy/"), changeFrequency: "weekly", priority: 0.8 },
     ...(catalog().filter(isSuv).length >= MIN_LANDING ? [{ url: abs("/shiny/dlya-krossoverov/"), changeFrequency: "daily" as const, priority: 0.8 }] : []),

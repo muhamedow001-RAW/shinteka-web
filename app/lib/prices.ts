@@ -29,6 +29,9 @@ export interface Prices {
   footnote: string;
 }
 
+/** Цена доп. работы из прайса текстом («400», «от 1 000»); нет строки — undefined */
+export const extraPrice = (p: Pick<Prices, "extras">, name: string) => p.extras.find((x) => x.name === name)?.price.replace(/\d{4,}/g, (n) => Number(n).toLocaleString("ru-RU"));
+
 export const ROW_NAMES: Record<RowId, string> = {
   wheel: "Снятие и установка колеса",
   demount: "Демонтаж шины с диска",

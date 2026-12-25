@@ -55,7 +55,7 @@ export default async function Shinomontazh() {
         <p>Снятие и установка колеса, замена шины на диске, балансировка и мойка колеса. Цена зависит от диаметра и профиля шины.</p>
         <h2>Ремонт дисков и проколов</h2>
         <p>Правка литых дисков — от {rub(Math.min(...prices.rimsCast.from))}, стальных — от {rub(prices.rimsSteelFrom)}. <Link href="/shinomontazh/remont-diskov/">Цены на ремонт дисков →</Link></p>
-        {puncture.length > 0 && <p>Прокол: {puncture.join(", ")}. <Link href="/voprosy/mozhno-li-otremontirovat-prokol/">Какой прокол можно отремонтировать →</Link></p>}
+        {puncture.length > 0 && <p>Прокол: {puncture.join(", ")}. <Link href="/shinomontazh/remont-shin/">Цены на ремонт шин →</Link></p>}
       </section>
       <section className="section-tight prose">
         <h2>Частые вопросы</h2>

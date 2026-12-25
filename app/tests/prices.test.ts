@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { SEED_PRICES as P, bigCarExtra, colIndex, mountForWheel, setFull, tireKind, totalsMismatch, wheelAssemble, wheelFull } from "@/lib/prices";
+import { SEED_PRICES as P, bigCarExtra, colIndex, extraPrice, mountForWheel, setFull, tireKind, totalsMismatch, wheelAssemble, wheelFull } from "@/lib/prices";
 
 describe("прайс шиномонтажа", () => {
+  it("доп. работа по названию: цена текстом, нет строки — undefined", () => {
+    expect(extraPrice(P, "Установка жгута без снятия колеса")).toBe("400");
+    expect(extraPrice(P, "Аргонная сварка")).toMatch(/^от 2\s000$/);
+    expect(extraPrice(P, "Нет такой работы")).toBeUndefined();
+  });
   it("диаметр → колонка прайса", () => {
     expect([13, 14, 15, 16, 20, 21, 22, 23, 24].map(colIndex)).toEqual([0, 0, 1, 2, 6, 7, 7, 8, 8]);
   });

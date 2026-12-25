@@ -3,6 +3,7 @@ import Link from "next/link";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { rub } from "@/lib/catalog";
+import { extraPrice } from "@/lib/prices";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 import { getActivePoints, getPrices } from "@/lib/store";
@@ -10,7 +11,6 @@ import { getActivePoints, getPrices } from "@/lib/store";
 // Правка и ремонт дисков: спрос СПб (Вордстат, 23.12) — «правка дисков в спб» 119, «ремонт литых дисков в спб» 95 в месяц;
 // в топе — страницы услуги с ценами. Все цены — из прайса админки «Цены».
 const PATH = "/shinomontazh/remont-diskov/";
-const extra = (list: { name: string; price: string }[], name: string) => list.find((x) => x.name === name)?.price.replace(/\d{4,}/g, (n) => Number(n).toLocaleString("ru-RU"));
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getPrices();
@@ -24,8 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RimRepair() {
   const [p, points] = await Promise.all([getPrices(), getActivePoints()]);
-  const weld = extra(p.extras, "Аргонная сварка");
-  const check = extra(p.extras, "Проверка дисков на геометрию");
+  const weld = extraPrice(p, "Аргонная сварка");
+  const check = extraPrice(p, "Проверка дисков на геометрию");
   const FAQ: [string, string][] = [
     ["Сколько стоит правка литого диска?", `Цена зависит от диаметра и повреждения: ${p.rimsCast.cols.map((c, i) => `${c} — от ${rub(p.rimsCast.from[i])}`).join(", ")}. Точную сумму мастер назовёт после осмотра.`],
     ["Как понять, что диск погнут?", "Чаще всего на скорости дрожит руль или кузов, колесо понемногу спускает, а балансировка помогает ненадолго. Точно покажет проверка на станке."],
@@ -59,7 +59,7 @@ export default async function RimRepair() {
               {check && <tr><td>Проверка геометрии</td><td style={{ whiteSpace: "nowrap" }}><b>{check} ₽</b></td></tr>}
             </tbody>
           </table>
-          <p className="small muted" style={{ marginTop: 8 }}>Снятие и монтаж шины, балансировка — по <Link href="/shinomontazh/ceny/">прайсу шиномонтажа</Link>.</p>
+          <p className="small muted" style={{ marginTop: 8 }}>Снятие и монтаж шины, балансировка — по <Link href="/shinomontazh/ceny/">прайсу шиномонтажа</Link>. Прокол или спускает — <Link href="/shinomontazh/remont-shin/">ремонт шин</Link>.</p>
         </div>
       </section>
 

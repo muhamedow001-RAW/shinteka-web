@@ -106,7 +106,7 @@ export default async function PointPage({ params }: Props) {
       )}
       <section className="section-tight prose">
         <h2>Что ещё делаем</h2>
-        <p><Link href="/shinomontazh/remont-diskov/">Правка дисков</Link> — литые от {rub(Math.min(...prices.rimsCast.from))}, стальные от {rub(prices.rimsSteelFrom)}.{p.id === prices.storage.pointId && <> <Link href="/shinomontazh/ceny/#hranenie">Хранение шин</Link> — только на этой точке.</>}</p>
+        <p><Link href="/shinomontazh/remont-shin/">Ремонт шин и проколов</Link>. <Link href="/shinomontazh/remont-diskov/">Правка дисков</Link> — литые от {rub(Math.min(...prices.rimsCast.from))}, стальные от {rub(prices.rimsSteelFrom)}.{p.id === prices.storage.pointId && <> <Link href="/shinomontazh/ceny/#hranenie">Хранение шин</Link> — только на этой точке.</>}</p>
         {others.length > 0 && <p>Другие точки: {others.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/shinomontazh/${x.slug}/`}>{x.name}</Link></span>)}.</p>}
       </section>
       <JsonLd data={{

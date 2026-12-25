@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Технический SEO на ключевых шаблонах страниц (полный обход — node ../tools/seo-audit.mjs)
-const PAGES = ["/", "/shiny/", "/shiny/zimnie/205-55-r16/", "/shinomontazh/ceny/", "/voprosy/pochemu-vibriruet-rul/", "/shiny/ikon/", "/brendy/", "/tochki/"];
+const PAGES = ["/", "/shiny/", "/shiny/zimnie/205-55-r16/", "/shinomontazh/ceny/", "/shinomontazh/remont-shin/", "/voprosy/pochemu-vibriruet-rul/", "/shiny/ikon/", "/brendy/", "/tochki/"];
 
 for (const path of PAGES) {
   test(`SEO ${path}: один h1, canonical, og:image, без noindex, все img с alt`, async ({ page }) => {

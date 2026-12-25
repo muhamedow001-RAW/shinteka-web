@@ -31,7 +31,8 @@ export default async function ArticleView({ a }: { a: Article }) {
   // короткий переход к делу сразу после ответа: не все дочитывают до подборки внизу
   const fit = a.shop ? applyFilter(shopFilter) : [];
   const cta =
-    a.category === "shinomontazh" ? { href: "/shinomontazh/ceny/", text: "Цены на шиномонтаж по вашему размеру" }
+    /prokol|probilo|spuskaet|spushchen|vulkaniz/.test(a.slug) ? { href: "/shinomontazh/remont-shin/", text: "Ремонт шин и проколов: цены и адреса" }
+    : a.category === "shinomontazh" ? { href: "/shinomontazh/ceny/", text: "Цены на шиномонтаж по вашему размеру" }
     : a.category === "diski" ? { href: "/shinomontazh/remont-diskov/", text: "Ремонт дисков: цены и адреса" }
     : a.shop ? { href: canonicalPath(shopFilter), text: fit.length ? `${shopLabel || "Шины в наличии"}: ${fit.length}, от ${rub(Math.min(...fit.map((t) => t.price)))}` : shopLabel || "Каталог шин" }
     : null;

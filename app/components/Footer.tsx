@@ -30,6 +30,7 @@ export default async function Footer() {
           <p className="ftr-h">Шиномонтаж</p>
           <ul>
             <li><Link href="/shinomontazh/ceny/">Цены</Link></li>
+            <li><Link href="/shinomontazh/remont-shin/">Ремонт шин</Link></li>
             <li><Link href="/shinomontazh/remont-diskov/">Ремонт дисков</Link></li>
             {points.map((p) => <li key={p.id}><Link href={`/shinomontazh/${p.slug}/`}>{p.name}</Link></li>)}
             <li><Link href="/tochki/">Точки на карте</Link></li>

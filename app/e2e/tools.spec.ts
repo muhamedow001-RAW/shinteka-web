@@ -48,12 +48,23 @@ test("прайс монтажа: калькулятор по размеру, т�
   await expect(page.locator(".pr-list")).toContainText("Утилизация шины");
 });
 
+test("ремонт шин: цены из прайса, что чинят, ссылка с шиномонтажа", async ({ page }) => {
+  await page.goto("/shinomontazh/");
+  await page.getByRole("link", { name: "Цены на ремонт шин →" }).click();
+  await expect(page.locator("h1")).toHaveText("Ремонт шин и проколов в Санкт-Петербурге");
+  await expect(page.locator("tr", { hasText: "Установка жгута" })).toContainText("400 ₽");
+  await expect(page.locator("tr", { hasText: "Установка грибка" })).toContainText("от 700 ₽");
+  await expect(page.locator("tr", { hasText: "грыжа" })).toContainText("ездить нельзя");
+});
+
 test.describe("мобильный 375px", () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   test("калькулятор и прайс без горизонтальной прокрутки", async ({ page }) => {
     await page.goto("/sovety/kalkulyator-shin/");
     await noHorizontalScroll(page);
     await page.goto("/shinomontazh/ceny/");
+    await noHorizontalScroll(page);
+    await page.goto("/shinomontazh/remont-shin/");
     await noHorizontalScroll(page);
   });
 });

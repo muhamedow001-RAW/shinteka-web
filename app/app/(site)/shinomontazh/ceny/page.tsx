@@ -86,6 +86,7 @@ export default async function MountPrices() {
           <h3 className="pr-sub">Правка стальных дисков</h3>
           <div className="pr-tiles"><div className="pr-tile"><span className="small muted">Любой диаметр</span><b className="num">от {rub(p.rimsSteelFrom)}</b></div></div>
           <p style={{ marginTop: 12 }}><Link href="/shinomontazh/remont-diskov/">О ремонте дисков →</Link></p>
+          <p><Link href="/shinomontazh/remont-shin/">Ремонт шин и проколов →</Link></p>
         </div>
         <div>
           <h2 id="hranenie">Хранение шин</h2>
