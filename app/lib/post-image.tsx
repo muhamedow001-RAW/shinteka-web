@@ -3,6 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { Article, Block } from "./content";
+import { schemeFor } from "./illustration";
 import { getPhoto, imageType } from "./photos";
 import type { Tire } from "./types";
 
@@ -15,6 +16,8 @@ export interface ArtRow { name: string; note?: string; value: string; photo?: st
 export type Art =
   | { kind: "list"; head: string; sub: string; rows: ArtRow[]; foot: string; photos?: string[] }
   | { kind: "table"; head: string; cols: string[]; rows: string[][] }
+  /** scheme — схема из public/img/stati, та же, что в статье на сайте */
+  | { kind: "scheme"; head: string; scheme: string }
   /** photos — кандидаты по порядку; rim — нужен снимок колеса с диском */
   | { kind: "photo"; head: string; photos: string[]; rim?: boolean }
   /** photos — только затемнённый фон */
@@ -44,6 +47,8 @@ export function articleArt(a: Article, tires: Tire[]): Art {
   // зимняя шина на картинке к летней теме обманывает: лучше без фото
   const photos = photoPool(tires.filter((t) => (summer ? t.season === "summer" : true) && (studs === null || t.studded === studs)), a.slug);
   const table = a.blocks.find((b): b is Extract<Block, { type: "table" }> => b.type === "table" && fits(b));
+  const scheme = schemeFor(a);
+  if (scheme) return { kind: "scheme", head, scheme };
   if (table) return { kind: "table", head, cols: table.head, rows: table.rows };
   // «Самые тихие шины» над снимком одной модели — уже похвала этой модели (реклама) и часто неправда: там только суть
   const praise = /сам(?:ые|ая|ый|ое) |лучш|тих|дешёв|дешев|надёжн|надежн|рейтинг|как(?:ие|ую|ая) .*(?:выбрать|купить)/i.test(a.h1);
@@ -167,6 +172,14 @@ function Photo({ head, pic: p }: { head: string; pic: Pic }) {
   );
 }
 
+/** Схема на светлом фоне, заголовок сверху на графите */
+const Scheme = ({ head, src }: { head: string; src: string }) => (
+  <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: "#F5F7FA" }}>
+    <div style={{ display: "flex", alignItems: "center", background: GRAPHITE, color: "#fff", padding: "52px 56px", minHeight: 330, fontSize: headSize(head, 84), fontWeight: 700, lineHeight: 1.12 }}>{head}</div>
+    <div style={{ display: "flex", flex: 1, alignItems: "center" }}><img alt="" src={src} width={ART_W} height={608} /></div>
+    <Foot />
+  </div>
+);
 /** Фон — правый край складского снимка: стопки шин, без самой модели */
 const Text = ({ art, back }: { art: { head: string; text: string }; back: Pic | null }) => (
   <div style={{ display: "flex", position: "relative", width: "100%", height: "100%", background: GRAPHITE, color: "#fff", overflow: "hidden" }}>
@@ -186,7 +199,8 @@ export async function renderArt(art: Art): Promise<Buffer> {
   const [regular, bold] = await Promise.all([font(400), font(700)]);
   const pics = art.kind === "list" ? await Promise.all(art.rows.map((r) => pic(r.photo))) : [];
   const one = art.kind === "photo" ? await firstPic(art.photos, !!art.rim) : (art.kind === "list" || art.kind === "text") && art.photos ? await firstPic(art.photos, false) : null;
-  const body = art.kind === "list" ? <List art={art} pics={pics} back={one && !one.white ? one : null} /> : art.kind === "table" ? <Table art={art} /> : art.kind === "photo" && one ? <Photo head={art.head} pic={one} /> : <Text art={{ head: art.head, text: art.kind === "text" ? art.text : "" }} back={one && !one.white ? one : null} />;
+  const scheme = art.kind === "scheme" && /^[a-z-]+$/.test(art.scheme) ? `data:image/jpeg;base64,${(await fs.readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "img", "stati", `${art.scheme}.jpg`))).toString("base64")}` : "";
+  const body = scheme ? <Scheme head={art.head} src={scheme} /> : art.kind === "list" ? <List art={art} pics={pics} back={one && !one.white ? one : null} /> : art.kind === "table" ? <Table art={art} /> : art.kind === "photo" && one ? <Photo head={art.head} pic={one} /> : <Text art={{ head: art.head, text: art.kind === "text" ? art.text : "" }} back={one && !one.white ? one : null} />;
   const res = new ImageResponse(<div style={{ display: "flex", width: "100%", height: "100%", fontFamily: "Golos" }}>{body}</div>, {
     width: ART_W, height: ART_H,
     fonts: [{ name: "Golos", data: regular, weight: 400, style: "normal" }, { name: "Golos", data: bold, weight: 700, style: "normal" }],

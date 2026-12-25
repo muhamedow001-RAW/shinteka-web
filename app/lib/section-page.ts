@@ -1,5 +1,7 @@
 import { OG_BASE, OG_IMAGE, fitDesc, fitTitle } from "./seo";
 import type { Metadata } from "next";
+import { catalog } from "./catalog";
+import { illustration, shareImage } from "./illustration";
 import { getArticle, listPublished, articlePath, sectionOf, type Article, type Section } from "@/lib/content";
 
 /** Общие функции страниц рубрик: опубликованная статья своей рубрики или null (→ 404) */
@@ -12,11 +14,12 @@ export const staticParams = async (section: Section) => (await listPublished(sec
 
 export function articleMeta(a: Article | null): Metadata {
   if (!a) return {};
+  const pic = illustration(a, catalog()), share = shareImage(pic);
   return {
     title: fitTitle(a.title),
     description: fitDesc(a.description),
     keywords: a.keywords,
     alternates: { canonical: articlePath(a) },
-    openGraph: { ...OG_BASE, url: articlePath(a), images: [OG_IMAGE], type: "article", title: a.title, description: a.description, publishedTime: a.publishedAt ?? undefined, modifiedTime: a.updatedAt ?? undefined },
+    openGraph: { ...OG_BASE, url: articlePath(a), images: [share && pic ? { url: share, alt: pic.alt, ...(pic.kind === "scheme" ? { width: 1200, height: 675 } : {}) } : OG_IMAGE], type: "article", title: a.title, description: a.description, publishedTime: a.publishedAt ?? undefined, modifiedTime: a.updatedAt ?? undefined },
   };
 }

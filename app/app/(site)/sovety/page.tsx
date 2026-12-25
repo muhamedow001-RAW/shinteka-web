@@ -4,6 +4,9 @@ import type { Metadata } from "next";
 import { og } from "@/lib/seo";
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
+import ArticleImage from "@/components/ArticleImage";
+import { catalog } from "@/lib/catalog";
+import { illustration } from "@/lib/illustration";
 import { SITE } from "@/lib/site";
 import { publishedArticles } from "./data";
 import s from "./sovety.module.css";
@@ -35,12 +38,13 @@ export default async function SovetyPage() {
         <p className={s.empty}>Статьи скоро появятся.</p>
       ) : (
         <div className={s.list}>
-          {list.map((a) => (
+          {list.map((a) => { const pic = illustration(a, catalog()); return (
             <article key={a.slug} className={s.card}>
+              {pic && pic.kind !== "video" && <ArticleImage src={pic.src} alt="" sizes="(max-width: 760px) 100vw, 560px" />}
               <Link href={`/sovety/${a.slug}/`}>{a.h1}</Link>
               <p>{a.description}</p>
             </article>
-          ))}
+          ); })}
         </div>
       )}
       <JsonLd data={{

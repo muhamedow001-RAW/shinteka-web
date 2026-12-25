@@ -224,6 +224,12 @@
 .qa-sources ol { padding-left: 20px; display: grid; gap: 4px; }
 .qa-checked { margin-top: var(--s-4); }
 .qa-list { display: grid; gap: var(--s-3); }
+/* Картинка материала: схема, фото или видео — одна рамка и пропорции 16:9 (lib/illustration.ts) */
+.art-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #F5F7FA; border-radius: var(--r-md); }
+.art-fig { margin: var(--s-6) 0; border: 1px solid #E6E9ED; border-radius: var(--r-md); overflow: hidden; }
+.art-fig .art-img { border-radius: 0; }
+.art-fig video { display: block; width: 100%; max-height: 80dvh; background: var(--c-ink); }
+.blog-card .art-img { margin-bottom: 6px; }
 .qa-item { display: grid; gap: 4px; padding: var(--s-4); border: 1px solid #E6E9ED; border-radius: var(--r-md); background: #fff; color: var(--c-ink); text-decoration: none; box-shadow: var(--shadow-1); transition: transform .15s, box-shadow .15s; }
 .qa-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
 .qa-item b { font-size: 17px; }

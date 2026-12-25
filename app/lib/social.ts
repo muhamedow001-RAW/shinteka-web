@@ -8,6 +8,7 @@ import { setFull, type Prices } from "./prices";
 import { tsCatalog } from "./catalog-source";
 import type { Season, Tire } from "./types";
 import { MAX_API } from "./bot-max";
+import { illustration, shareImage } from "./illustration";
 import { articleArt, photoPool, renderArt, tirePhoto, type Art } from "./post-image";
 import { SITE, sitePublic } from "./site";
 
@@ -307,12 +308,12 @@ const block = (b: Block): string => {
   }
 };
 
-export function dzenFeed(list: Article[], site: string): string {
+export function dzenFeed(list: Article[], site: string, tires: Tire[] = []): string {
   const items = list.map((a) => {
-    const url = `${site}${articlePath(a)}`;
+    const url = `${site}${articlePath(a)}`, share = new URL(shareImage(illustration(a, tires)) ?? "/opengraph-image.png", site).pathname;
     const body = [a.answer ? `<p>${esc(a.answer)}</p>` : "", ...a.blocks.map(block), `<p>Источники и ответы на другие вопросы — <a href="${url}">на сайте Шинтеки</a>.</p>`].join("").replace(/]]>/g, "");
     // noindex: копия в Дзене не соревнуется в поиске с нашей же статьёй — молодой домен проиграл бы
-    return `<item><title>${esc(a.h1)}</title><link>${url}</link><pdalink>${url}</pdalink><guid>${url}</guid><pubDate>${new Date(a.publishedAt ?? a.createdAt).toUTCString().replace("GMT", "+0000")}</pubDate><media:rating scheme="urn:simple">nonadult</media:rating><category>format-article</category><category>noindex</category><category>comment-all</category><enclosure url="${site}/opengraph-image.png" type="image/png"/><description>${esc(a.description)}</description><content:encoded><![CDATA[${body}]]></content:encoded></item>`;
+    return `<item><title>${esc(a.h1)}</title><link>${url}</link><pdalink>${url}</pdalink><guid>${url}</guid><pubDate>${new Date(a.publishedAt ?? a.createdAt).toUTCString().replace("GMT", "+0000")}</pubDate><media:rating scheme="urn:simple">nonadult</media:rating><category>format-article</category><category>noindex</category><category>comment-all</category><enclosure url="${site}${share}" type="image/${share.endsWith(".png") ? "png" : "jpeg"}"/><description>${esc(a.description)}</description><content:encoded><![CDATA[${body}]]></content:encoded></item>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Шинтека: шины без лишних слов</title><link>${site}/</link><language>ru</language>

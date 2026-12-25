@@ -1,9 +1,11 @@
 import Link from "next/link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
+import ArticleImage from "@/components/ArticleImage";
 import TireCard from "@/components/TireCard";
 import Blocks, { faqItems } from "@/app/(site)/sovety/Blocks";
 import s from "@/app/(site)/sovety/sovety.module.css";
-import { applyFilter, canonicalPath, filterPath, pointQty, rub } from "@/lib/catalog";
+import { applyFilter, canonicalPath, catalog, filterPath, pointQty, rub } from "@/lib/catalog";
+import { illustration, shareImage } from "@/lib/illustration";
 import { CATEGORIES, SECTIONS, articlePath, sectionOf, type Article } from "@/lib/content";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
@@ -20,6 +22,7 @@ export default async function ArticleView({ a }: { a: Article }) {
   const meta = SECTIONS[sec];
   const url = `${SITE.url}${articlePath(a)}`;
   const faq = faqItems(a.blocks);
+  const pic = illustration(a, catalog()), share = shareImage(pic);
   const points = await getActivePoints();
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
   // подборка шин: по фильтру статьи, в наличии, дешёвые сверху
@@ -51,6 +54,11 @@ export default async function ArticleView({ a }: { a: Article }) {
           </div>
         )}
         {cta && <p className="qa-cta"><Link href={cta.href}>{cta.text} →</Link></p>}
+        {pic && (
+          <figure className="art-fig">
+            {pic.kind === "video" ? <video src={pic.src} controls playsInline preload="metadata" aria-label={pic.alt} /> : <ArticleImage src={pic.src} alt={pic.alt} sizes="(max-width: 760px) 100vw, 720px" eager />}
+          </figure>
+        )}
         <Blocks blocks={a.blocks} />
 
         {shop.length > 0 && (
@@ -109,7 +117,7 @@ export default async function ArticleView({ a }: { a: Article }) {
           url,
           datePublished: a.publishedAt ?? a.createdAt,
           dateModified: updated,
-          image: `${SITE.url}/opengraph-image.png`,
+          image: `${SITE.url}${share ? new URL(share, SITE.url).pathname : "/opengraph-image.png"}`,
           author: org,
           publisher: { ...org, logo: { "@type": "ImageObject", url: `${SITE.url}/brand/logo-512.png` } },
           ...(a.answer ? { abstract: a.answer, speakable: { "@type": "SpeakableSpecification", cssSelector: [".qa-answer p"] } } : {}),

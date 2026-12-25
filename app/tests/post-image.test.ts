@@ -29,14 +29,12 @@ describe("картинка к посту: что рисуем", () => {
     for (const p of pricePosts(data, NOON)) expect(risky(JSON.stringify(p.art))).toBe(false);
   });
   it("статья: короткая таблица, иначе фото по теме; к летней теме зимнюю шину не ставим", () => {
-    expect(articleArt(article("Глубина протектора", { blocks: [table([["Лето", "1,6 мм"], ["Зима", "4 мм"]])] }), TIRES).kind).toBe("table");
-    expect(articleArt(article("Глубина протектора", { blocks: [table([["Лето", "очень длинное пояснение, которое не поместится на картинку"], ["Зима", "4 мм"]])] }), TIRES).kind).toBe("photo");
-    expect(articleArt(article("Как выбрать летние шины"), TIRES)).toMatchObject({ kind: "text", text: "Короткий ответ на вопрос читателя." });
-    const friction = articleArt(article("Шины-липучка"), TIRES);
-    expect(friction.kind === "photo" && friction.photos).toEqual(["4-4444444444.jpg"]);
-    expect(articleArt(article("Что означают ET и PCD на диске?"), TIRES)).toMatchObject({ rim: true });
+    expect(articleArt(article("Что взять в дорогу", { blocks: [table([["Лето", "1,6 мм"], ["Зима", "4 мм"]])] }), TIRES).kind).toBe("table");
+    expect(articleArt(article("Что взять в дорогу", { blocks: [table([["Лето", "очень длинное пояснение, которое не поместится на картинку"], ["Зима", "4 мм"]])] }), TIRES).kind).toBe("photo");
+    expect(articleArt(article("Летние шины для дачи"), TIRES)).toMatchObject({ kind: "text", text: "Короткий ответ на вопрос читателя." });
+    expect(articleArt(article("Какая минимальная глубина протектора?"), TIRES)).toMatchObject({ kind: "scheme", scheme: "glubina" });
     // оценка в заголовке — без снимка конкретной модели
-    for (const h of ["Самые тихие шины: как выбрать", "Дешёвые шины в Петербурге", "Какие зимние шины выбрать"]) expect(articleArt(article(h), TIRES).kind).toBe("text");
+    for (const h of ["Самые надёжные шины", "Рейтинг шин", "Какие зимние шины выбрать"]) expect(articleArt(article(h), TIRES).kind).toBe("text");
   });
   it("заголовок короче, если мысль закончена до двоеточия", () => {
     expect(artHead("Самые тихие шины: как выбрать без гула")).toBe("Самые тихие шины");
