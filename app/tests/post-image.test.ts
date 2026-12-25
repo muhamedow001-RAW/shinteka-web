@@ -35,6 +35,8 @@ describe("картинка к посту: что рисуем", () => {
     const friction = articleArt(article("Шины-липучка"), TIRES);
     expect(friction.kind === "photo" && friction.photos).toEqual(["4-4444444444.jpg"]);
     expect(articleArt(article("Что означают ET и PCD на диске?"), TIRES)).toMatchObject({ rim: true });
+    // оценка в заголовке — без снимка конкретной модели
+    for (const h of ["Самые тихие шины: как выбрать", "Дешёвые шины в Петербурге", "Какие зимние шины выбрать"]) expect(articleArt(article(h), TIRES).kind).toBe("text");
   });
   it("заголовок короче, если мысль закончена до двоеточия", () => {
     expect(artHead("Самые тихие шины: как выбрать без гула")).toBe("Самые тихие шины");

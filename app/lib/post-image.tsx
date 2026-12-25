@@ -17,7 +17,8 @@ export type Art =
   | { kind: "table"; head: string; cols: string[]; rows: string[][] }
   /** photos — кандидаты по порядку; rim — нужен снимок колеса с диском */
   | { kind: "photo"; head: string; photos: string[]; rim?: boolean }
-  | { kind: "text"; head: string; text: string };
+  /** photos — только затемнённый фон */
+  | { kind: "text"; head: string; text: string; photos?: string[] };
 
 export const ART_W = 1080, ART_H = 1350;
 const GRAPHITE = "#1F2933", YELLOW = "#F2B705", LINE = "#E4E7EB", MUTED = "#52606D";
@@ -32,6 +33,7 @@ export function artHead(h1: string): string {
   return head.length >= 14 ? head : h1;
 }
 
+const cutText = (t: string) => t.match(/^.{20,260}?[.!?](?=\s|$)/)?.[0] ?? t.slice(0, 260);
 const fits = (b: Extract<Block, { type: "table" }>) => b.head.length <= 3 && b.rows.length >= 2 && b.rows.length <= 7 && [b.head, ...b.rows].every((r) => r.every((c, i) => c.length <= (i ? 34 : 38)));
 
 /** Что нарисовать к статье: короткая таблица из неё, иначе фото шины по теме, иначе сама суть крупно */
@@ -43,7 +45,9 @@ export function articleArt(a: Article, tires: Tire[]): Art {
   const photos = photoPool(tires.filter((t) => (summer ? t.season === "summer" : true) && (studs === null || t.studded === studs)), a.slug);
   const table = a.blocks.find((b): b is Extract<Block, { type: "table" }> => b.type === "table" && fits(b));
   if (table) return { kind: "table", head, cols: table.head, rows: table.rows };
-  return photos.length ? { kind: "photo", head, photos, rim: /диск|болт|гаек|гайк|кольц/i.test(a.h1) } : { kind: "text", head, text: (a.answer || a.description).match(/^.{20,260}?[.!?](?=\s|$)/)?.[0] ?? a.description };
+  // «Самые тихие шины» над снимком одной модели — уже похвала этой модели (реклама) и часто неправда: там только суть
+  const praise = /сам(?:ые|ая|ый|ое) |лучш|тих|дешёв|дешев|надёжн|надежн|рейтинг|как(?:ие|ую|ая) .*(?:выбрать|купить)/i.test(a.h1);
+  return photos.length && !praise ? { kind: "photo", head, photos, rim: /диск|болт|гаек|гайк|кольц/i.test(a.h1) } : { kind: "text", head, ...(photos.length ? { photos } : {}), text: (a.answer || a.description).match(/^.{90,260}?[.!?](?=\s|$)/)?.[0] ?? cutText(a.answer || a.description) };
 }
 
 /** Фото легковых шин каталога в порядке, который зависит от поста: у разных постов разные снимки, у одного — всегда тот же */
@@ -163,11 +167,16 @@ function Photo({ head, pic: p }: { head: string; pic: Pic }) {
   );
 }
 
-const Text = ({ art }: { art: { head: string; text: string } }) => (
-  <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", background: GRAPHITE, padding: "64px 56px 56px", color: "#fff" }}>
-    <div style={{ display: "flex", fontSize: headSize(art.head, 88), fontWeight: 700, lineHeight: 1.1 }}>{art.head}</div>
-    <div style={{ display: "flex", fontSize: 46, lineHeight: 1.4, borderLeft: `8px solid ${YELLOW}`, paddingLeft: 36 }}>{art.text}</div>
-    <Logo dark />
+/** Фон — правый край складского снимка: стопки шин, без самой модели */
+const Text = ({ art, back }: { art: { head: string; text: string }; back: Pic | null }) => (
+  <div style={{ display: "flex", position: "relative", width: "100%", height: "100%", background: GRAPHITE, color: "#fff", overflow: "hidden" }}>
+    {back ? <img alt="" src={back.src} width={4320} height={6480} style={{ position: "absolute", left: ART_W - 4320, top: -1500 }} /> : null}
+    <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: ART_W, height: ART_H, background: "rgba(31,41,51,0.74)" }} />
+    <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: ART_W, height: ART_H, flexDirection: "column", justifyContent: "space-between", padding: "64px 56px 48px" }}>
+      <div style={{ display: "flex", fontSize: headSize(art.head, 96), fontWeight: 700, lineHeight: 1.1 }}>{art.head}</div>
+      <div style={{ display: "flex", fontSize: art.text.length > 170 ? 46 : 54, lineHeight: 1.38, borderLeft: `8px solid ${YELLOW}`, paddingLeft: 36 }}>{art.text}</div>
+      <Logo dark />
+    </div>
   </div>
 );
 /* eslint-enable @next/next/no-img-element */
@@ -176,8 +185,8 @@ const Text = ({ art }: { art: { head: string; text: string } }) => (
 export async function renderArt(art: Art): Promise<Buffer> {
   const [regular, bold] = await Promise.all([font(400), font(700)]);
   const pics = art.kind === "list" ? await Promise.all(art.rows.map((r) => pic(r.photo))) : [];
-  const one = art.kind === "photo" ? await firstPic(art.photos, !!art.rim) : art.kind === "list" && art.photos ? await firstPic(art.photos, false) : null;
-  const body = art.kind === "list" ? <List art={art} pics={pics} back={one && !one.white ? one : null} /> : art.kind === "table" ? <Table art={art} /> : art.kind === "photo" && one ? <Photo head={art.head} pic={one} /> : <Text art={{ head: art.head, text: art.kind === "text" ? art.text : "" }} />;
+  const one = art.kind === "photo" ? await firstPic(art.photos, !!art.rim) : (art.kind === "list" || art.kind === "text") && art.photos ? await firstPic(art.photos, false) : null;
+  const body = art.kind === "list" ? <List art={art} pics={pics} back={one && !one.white ? one : null} /> : art.kind === "table" ? <Table art={art} /> : art.kind === "photo" && one ? <Photo head={art.head} pic={one} /> : <Text art={{ head: art.head, text: art.kind === "text" ? art.text : "" }} back={one && !one.white ? one : null} />;
   const res = new ImageResponse(<div style={{ display: "flex", width: "100%", height: "100%", fontFamily: "Golos" }}>{body}</div>, {
     width: ART_W, height: ART_H,
     fonts: [{ name: "Golos", data: regular, weight: 400, style: "normal" }, { name: "Golos", data: bold, weight: 700, style: "normal" }],
