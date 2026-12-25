@@ -12,7 +12,9 @@ import type { Tire } from "./types";
 
 export const orderCb = (tireId: string) => `q:${tireId}`;
 const RE = /^([qpms]):([\w-]{1,20})(?::(\d{1,2}))?(?::([\w-]{1,30}))?(?::([01]))?$/;
-export const tireName = (t: Tire) => `${t.brand} ${t.model} ${sizeFull(t)} ${t.loadIndex}${t.speedIndex}`;
+/** В фиде модель иногда уже с брендом: «Ikon Tyres» + «Ikon Character Ice 5» — бренд дважды не пишем */
+export const fullModel = (t: Pick<Tire, "brand" | "model">) => (t.model.toLowerCase().startsWith(t.brand.split(" ")[0].toLowerCase()) ? t.model : `${t.brand} ${t.model}`);
+export const tireName = (t: Tire) => `${fullModel(t)} ${sizeFull(t)} ${t.loadIndex}${t.speedIndex}`;
 
 /** Ссылка на корзину с готовым составом: разбирает CartView */
 export const cartPath = (id: string, qty: number, pointId: string, mount: boolean) => `/korzina/?zakaz=${id}.${qty}.${pointId}.${mount ? 1 : 0}`;

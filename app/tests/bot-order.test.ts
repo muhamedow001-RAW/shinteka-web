@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { botReply, type BotData } from "@/lib/bot";
-import { cartPath, orderStep } from "@/lib/bot-order";
+import { cartPath, fullModel, orderStep } from "@/lib/bot-order";
 import { rub } from "@/lib/catalog";
 import { SEED_PRICES } from "@/lib/prices";
 import { postBody, shopBotButton, type Post } from "@/lib/social";
@@ -37,6 +37,10 @@ describe("заказ в боте", () => {
       expect(r.reply.text).toBeTruthy();
       expect(r.reply.text).not.toMatch(/NaN|undefined/);
     }
+  });
+  it("бренд в названии один раз", () => {
+    expect(fullModel({ brand: "Ikon Tyres", model: "Ikon Character Ice 5" })).toBe("Ikon Character Ice 5");
+    expect(fullModel({ brand: "Gislaved", model: "Nord Frost" })).toBe("Gislaved Nord Frost");
   });
   it("Макс кнопок заказа не получает", () => expect(botReply("205/55 R16 зима", { ...D, order: false }).buttons.every((b) => b.url && !b.cb)).toBe(true));
   it("сумма — по прайсу и цене каталога", () => {

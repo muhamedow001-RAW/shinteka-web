@@ -12,7 +12,7 @@ import type { Prices } from "./prices";
 import type { Point, Season } from "./types";
 import { seasonByDate } from "./season";
 import { brandModels } from "./models";
-import { orderCb } from "./bot-order";
+import { fullModel, orderCb } from "./bot-order";
 
 export interface BotData {
   points: (Pick<Point, "name" | "address" | "hours" | "lat" | "lng"> & { id?: string })[];
@@ -124,16 +124,16 @@ function sizeReply(s: string, size: NonNullable<ReturnType<typeof parseSize>>, d
   const lines = top.map((t) => {
     const here = pointQty(t);
     const where = here > 0 ? `на точках ${here >= 4 ? "есть комплект" : `${here} шт`}` : "со склада — 1–2 дня";
-    return `• ${t.brand} ${t.model} ${t.loadIndex}${t.speedIndex}${t.lightTruck ? ", лёгкогрузовая (C)" : ""}${t.studded ? ", шипы" : ""} — ${rub(t.price)}/шт, комплект ${rub(t.price * 4)}; ${where}`;
+    return `• ${fullModel(t)} ${t.loadIndex}${t.speedIndex}${t.lightTruck ? ", лёгкогрузовая (C)" : ""}${t.studded ? ", шипы" : ""} — ${rub(t.price)}/шт, комплект ${rub(t.price * 4)}; ${where}`;
   });
   const mount = setFull(d.prices, "car", size.diameter!);
   const fromStock = top.some((t) => pointQty(t) === 0) ? "\nСо склада готовим к выдаче 1–2 дня и бесплатно привозим на выбранную точку; когда будет готово — сообщим." : "";
   const more = list.length > top.length ? d.sitePublic === false ? `\nВсего вариантов: ${list.length}. Чтобы сузить, добавьте «шипы», «липучка» или бренд.` : `\nВсего моделей: ${list.length} — остальные на сайте.` : "";
   return {
     text: `${note}${title} в наличии, от дешёвых:\n${lines.join("\n")}${fromStock}${more}\n\nШиномонтаж R${size.diameter}, легковой, комплект: ${rub(mount)} — поставим в день покупки. Оплата при получении.`,
-    buttons: d.order ? [...top.map((t) => ({ text: `Заказать ${t.brand} ${t.model}`, cb: orderCb(t.id) })), { text: `Все: ${title}`, url: landing }] : [
+    buttons: d.order ? [...top.map((t) => ({ text: `Заказать ${fullModel(t)}`, cb: orderCb(t.id) })), { text: `Все: ${title}`, url: landing }] : [
       { text: `Все: ${title}`, url: landing },
-      ...top.slice(0, 2).map((t) => ({ text: `${t.brand} ${t.model}`, url: url(`/shina/${t.slug}/`) })),
+      ...top.slice(0, 2).map((t) => ({ text: fullModel(t), url: url(`/shina/${t.slug}/`) })),
     ],
   };
 }
