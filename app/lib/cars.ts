@@ -130,12 +130,22 @@ export const CARS: Car[] = [
     sizes: [s(225, 60, 18, 100)],
     note: "Размер указан для H3, которую продают сейчас. У Hover H3 прежних лет он может быть другим.",
     source: { title: "Haval: характеристики H3", url: "https://haval.ru/models/haval-h3/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве к H3 цифр нет: завод отсылает к табличке на средней стойке кузова. Давление проверяйте на остывших шинах.",
+      source: { title: "Haval: руководство по эксплуатации H3, раздел «Спецификация шин»", url: "https://haval.ru/owners/instructions/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "haval-h9", name: "Haval H9", acc: "Haval H9", ru: "Хавал Н9", big: true, match: [["хавал", "н9"], ["хавал", "h9"], ["haval", "h9"]],
     sizes: [s(265, 60, 18, 114), s(265, 55, 19, 113)],
     note: "Машина тяжёлая, поэтому индекс нагрузки здесь особенно важен: шина того же размера с меньшим индексом не подойдёт.",
     source: { title: "Haval: характеристики H9", url: "https://haval.ru/models/haval-h9/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве к H9 цифр нет: завод отсылает к табличке в нижней части стойки левой передней двери.",
+      source: { title: "Haval: руководство по эксплуатации H9, раздел «Технические характеристики шин»", url: "https://haval.ru/owners/instructions/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "haval-f7", name: "Haval F7", acc: "Haval F7", ru: "Хавал Ф7", big: true, match: [["f7"]],
@@ -186,6 +196,11 @@ export const CARS: Car[] = [
     sizes: [s(225, 65, 17), s(225, 60, 18)],
     note: "Какой размер стоит на вашей машине, зависит от комплектации: младшие идут на 17-дюймовых дисках, старшие на 18-дюймовых.",
     source: { title: "Belgee: комплектации X70", url: "https://belgee.ru/model/belgee-x70-facelift/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "225/65 R17 и 225/60 R18", front: 2.2, rear: 2.2 }],
+      note: "Норма одна для обоих размеров. Отдельных цифр для полной загрузки в руководстве нет. Докатку качают сильнее, до 4,2 бар.",
+      source: { title: "Belgee: руководство по эксплуатации X70, раздел «Технические данные»", url: "https://belgee.ru/for-owners/service/technical-maintenance-usermanual/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "geely-monjaro", name: "Geely Monjaro", acc: "Geely Monjaro", ru: "Джили Монжаро", big: true, match: [["монжаро"], ["манжаро"], ["monjaro"]],
@@ -227,21 +242,48 @@ export const CARS: Car[] = [
     source: { title: "Официальный дилер Changan: характеристики UNI-S", url: "https://mag-motors.changanauto.ru/models/uni-s-gen4/" }, checked: "2026-12-24",
   },
   {
+    slug: "chery-tiggo-7-pro-max", name: "Chery Tiggo 7 Pro Max", acc: "Chery Tiggo 7 Pro Max", ru: "Чери Тигго 7 Про Макс", big: true, match: [["тигго", "7", "макс"], ["тиго", "7", "макс"], ["tiggo", "7", "max"]],
+    sizes: [s(225, 60, 18), s(225, 55, 19)],
+    note: "На 18-дюймовых дисках размер тот же, что у Tiggo 7 Pro. Размер 225/55 R19 есть только у Max.",
+    source: { title: "Chery: руководство по эксплуатации Tiggo 7 Pro Max, раздел «Диски колёс и шины»", url: "https://www.chery.ru/owners/support/manuals/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [{ label: "225/60 R18 и 225/55 R19", front: 2.2, rear: 2.2 }],
+      note: "Завод допускает отклонение в 0,1 бара. Норма указана для машины без груза, цифр для полной загрузки в руководстве нет.",
+      source: { title: "Chery: руководство по эксплуатации Tiggo 7 Pro Max", url: "https://www.chery.ru/owners/support/manuals/" }, checked: "2026-12-25",
+    },
+  },
+  {
+    slug: "chery-tiggo-4-pro", name: "Chery Tiggo 4 Pro", acc: "Chery Tiggo 4 Pro", ru: "Чери Тигго 4 Про", big: true, match: [["тигго", "4"], ["тиго", "4"], ["tiggo", "4"]],
+    sizes: [s(215, 65, 16), s(215, 60, 17), s(215, 55, 18)],
+    note: "Размеры указаны для Tiggo 4 Pro. У обычного Tiggo 4 прежних лет сверьтесь с табличкой в проёме двери водителя.",
+    source: { title: "Chery: руководство по эксплуатации Tiggo 4 Pro, раздел «Диски колёс и шины»", url: "https://www.chery.ru/owners/support/manuals/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [{ label: "215/65 R16, 215/60 R17 и 215/55 R18", front: 2.2, rear: 2.2 }],
+      note: "Норма указана для машины без груза, цифр для полной загрузки в руководстве нет. Докатку качают сильнее, до 4,2 бар.",
+      source: { title: "Chery: руководство по эксплуатации Tiggo 4 Pro", url: "https://www.chery.ru/owners/support/manuals/" }, checked: "2026-12-25",
+    },
+  },
+  {
     slug: "chery-tiggo-7-pro", name: "Chery Tiggo 7 Pro", acc: "Chery Tiggo 7 Pro", ru: "Чери Тигго 7 Про", big: true, match: [["тигго", "7"], ["тиго", "7"], ["tiggo", "7"]],
     sizes: [s(225, 65, 17), s(225, 60, 18)],
-    note: "Размеры указаны для Tiggo 7 Pro. Tiggo 7 Pro Max выпускают на 18- и 19-дюймовых дисках, поэтому владельцам Max нужно свериться с табличкой на стойке двери.",
+    note: "Размеры указаны для Tiggo 7 Pro. У Tiggo 7 Pro Max есть 19-дюймовая версия, для него своя страница.",
     source: { title: "Chery: характеристики Tiggo 7 Pro", url: "https://7pro.chery.ru/" }, checked: "2026-12-24",
     pressure: {
       rows: [{ label: "225/65 R17 и 225/60 R18", front: 2.2, rear: 2.2 }],
-      note: "У Tiggo 7 Pro Max норма такая же, в том числе на 19-дюймовых колёсах. Отдельных цифр для полной загрузки в руководстве нет.",
+      note: "Отдельных цифр для полной загрузки в руководстве нет.",
       source: { title: "Максимум, официальный дилер Chery: давление по моделям; руководство по эксплуатации Tiggo 7 Pro", url: "https://maximum-chery.ru/articles/davenie-shin/" }, checked: "2026-12-24",
     },
   },
   {
     slug: "chery-tiggo-8", name: "Chery Tiggo 8", acc: "Chery Tiggo 8", ru: "Чери Тигго 8", big: true, match: [["тигго", "8"], ["тиго", "8"], ["tiggo", "8"]],
-    sizes: [s(235, 55, 18), s(235, 50, 19)],
-    note: "Размер R19 относится к Tiggo 8 Pro Max. Обычный Tiggo 8 идёт на 235/55 R18.",
-    source: { title: "Chery: характеристики Tiggo 8 и Tiggo 8 Pro Max", url: "https://www.chery.ru/models/newtiggo8promax/" }, checked: "2026-12-24",
+    sizes: [s(225, 65, 17, undefined, "Tiggo 8"), s(235, 55, 18, undefined, "Tiggo 8 и Tiggo 8 Pro Max"), s(235, 50, 19, undefined, "Tiggo 8 Pro Max")],
+    note: "Размер зависит от версии: 17-дюймовые шины указаны в руководстве к обычному Tiggo 8, 19-дюймовые ставят на Tiggo 8 Pro Max.",
+    source: { title: "Chery: руководства по эксплуатации Tiggo 8 и Tiggo 8 Pro Max", url: "https://www.chery.ru/owners/support/manuals/" }, checked: "2026-12-25",
+    pressure: {
+      rows: [{ label: "все размеры Tiggo 8 и Tiggo 8 Pro Max", front: 2.3, rear: 2.3 }],
+      note: "Норма одна для обеих версий и указана для машины без груза. Докатку качают сильнее, до 4,2 бар.",
+      source: { title: "Chery: руководства по эксплуатации Tiggo 8 и Tiggo 8 Pro Max", url: "https://www.chery.ru/owners/support/manuals/" }, checked: "2026-12-25",
+    },
   },
   {
     slug: "voyah-free", name: "Voyah Free", acc: "Voyah Free", ru: "Воя Фри", big: true, match: [["voyah"], ["воях"], ["войя"], ["воя"]],
@@ -469,7 +511,7 @@ export const MAKES: Make[] = [
   },
   {
     slug: "chery", name: "Chery", acc: "Чери", ru: "Чери", prefix: "chery-", match: /^(чери|chery)$/,
-    about: "У Tiggo 7 Pro и Tiggo 8 на 18-дюймовых дисках разные шины: 225/60 R18 и 235/55 R18. У версий Pro Max размеры свои, поэтому сверяйтесь с полным названием машины.",
+    about: "У Tiggo 7 Pro и Tiggo 8 на 18-дюймовых дисках разные шины: 225/60 R18 и 235/55 R18. У Pro Max есть и 19-дюймовые версии, поэтому сверяйтесь с полным названием машины. Самый маленький из них Tiggo 4 Pro: у него шины шириной 215.",
   },
   {
     slug: "renault", name: "Renault", acc: "Рено", ru: "Рено", prefix: "renault-", match: /^(рено|renault)$/,
