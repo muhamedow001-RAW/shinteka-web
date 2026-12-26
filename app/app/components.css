@@ -554,3 +554,8 @@ a.get-card:hover { box-shadow: var(--shadow-1); }
 /* «К содержимому» видно, когда на ссылку пришли клавишей Tab */
 a.sr-only:focus-visible { position: fixed; top: 8px; left: 8px; z-index: 1000; width: auto; height: auto; clip: auto; padding: 12px 16px; background: #fff; color: var(--c-ink); border-radius: var(--r-md); }
 .mount-opt .num { white-space: nowrap; }
+
+/* строка для шиномонтажей внизу каталога и карточки шины */
+.trade-line { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; margin: var(--s-7) 0 var(--s-6); padding: 16px 20px; border: 1px solid #E6E9ED; border-radius: var(--r-md); background: #fff; }
+.trade-line p { margin: 0; max-width: 65ch; }
+.trade-line a { font-weight: 600; padding: 10px 0; }

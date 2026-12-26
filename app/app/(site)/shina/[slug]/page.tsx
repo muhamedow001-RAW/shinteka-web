@@ -1,6 +1,7 @@
 import { ShMark } from "@/components/Logo";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import type { Metadata } from "next";
+import TradeLine from "@/components/TradeLine";
 import Link from "@/components/Link";
 import CallbackButton from "@/components/CallbackButton";
 import { bigCarExtra, mountForWheel, setFull, tireKind } from "@/lib/prices";
@@ -156,6 +157,8 @@ export default async function TirePage({ params }: Props) {
           <p style={{ marginTop: 16 }}><Link href={canonicalPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter })}>Все {SEASON_NAME[t.season].many.toLowerCase()} шины {sizeLabel(t)} →</Link></p>
         </section>
       )}
+
+      <TradeLine />
 
       <JsonLd data={{
         "@context": "https://schema.org",
