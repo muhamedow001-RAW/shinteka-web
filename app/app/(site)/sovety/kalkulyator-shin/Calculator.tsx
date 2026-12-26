@@ -1,100 +1,236 @@
 "use client";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/Link";
-import { useMemo, useState } from "react";
+import TirePhoto from "@/components/TirePhoto";
 import {
   CALC_DIAMS, CALC_PROFILES, CALC_WIDTHS, RIM_ET, RIM_J, US_DIAMS, US_OD, US_W,
-  alternatives, bulge, compare, defaultRim, geometry, realSpeed, rimShift, seat, similarity, sizeName, sizeParam, sizeSlug, tireShift, usSize,
-  type CatalogSize, type Geometry, type Rim, type Size, type Verdict,
+  alternatives, compare, defaultRim, geometry, realSpeed, rimShift, seat, similarity, sizeName, sizeParam, sizeSlug, tireShift, usSize,
+  type CatalogSize, type Comparison, type Rim, type Size, type Verdict,
 } from "@/lib/tirecalc";
-import { Scene, type Tab } from "./Scene";
+import { Scene, useMobile, type Tab } from "./Scene";
 import s from "./calc.module.css";
+
+/** Шина из наличия для блока «Шины нового размера»: самая недорогая позиция модели */
+export interface Offer { slug: string; name: string; kind: string; price: number; photo?: string }
+export interface CalcSize extends CatalogSize { offers: Offer[]; /** цена комплекта «от» — только если четыре шины действительно есть */ set?: number }
 
 const n1 = (x: number) => x.toLocaleString("ru-RU", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const n0 = (x: number) => Math.round(x).toLocaleString("ru-RU");
 const nd = (x: number) => x.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
 const signed = (x: number, f = n1) => (Math.abs(x) < 0.05 ? "0" : (x > 0 ? "+" : "−") + f(Math.abs(x)));
 const rub = (x: number) => x.toLocaleString("ru-RU") + " ₽";
+const plural = (n: number, a: string, b: string, c: string) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
+const models = (n: number) => `${n} ${plural(n, "модель", "модели", "моделей")}`;
+const shift = (x: number) => (Math.abs(x) < 0.05 ? "без изменений" : `${x > 0 ? "ближе" : "дальше"} на ${n1(Math.abs(x))} мм`);
+const keyOf = (z: Size) => `${z.width}-${z.profile}-${z.diameter}`;
+const near = (list: number[], x: number) => list.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
 
-export const VERDICT: Record<Verdict, { cls: string; title: string; text: string }> = {
-  ok: { cls: s.ok, title: "Оптимально", text: "Оптимально: разница в пределах 1,5%" },
-  acceptable: { cls: s.warn, title: "Допустимо", text: "Допустимо: 1,5–3%, проверьте зазоры в арках" },
-  bad: { cls: s.bad, title: "Не рекомендуется", text: "Не рекомендуется: больше 3% — спидометр, ABS и ESP будут ошибаться" },
+const Icon = ({ d, size = 16, w = 2 }: { d: string; size?: number; w?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const RING = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18";
+const VERDICT: Record<Verdict, { cls: string; icon: string; title: string; text: string }> = {
+  ok: { cls: "", icon: `${RING}M8.5 12.2l2.4 2.4 4.6-4.9`, title: "Подходит", text: "Разница в пределах 1,5 % — оптимально." },
+  acceptable: { cls: s.warn, icon: "M12 4l9 15.5H3zM12 10v4.5M12 17.2v.1", title: "Допустимо, проверьте арки", text: "Разница от 1,5 до 3 % допустима, если шина не задевает арки и подвеску." },
+  bad: { cls: s.bad, icon: `${RING}M9 9l6 6M15 9l-6 6`, title: "Не рекомендуем", text: "Разница больше 3 % — спидометр, ABS и ESP будут ошибаться." },
 };
 
 /** Ближайший метрический размер из списков калькулятора */
-function toMetric(v: Size): Size {
-  const near = (list: number[], x: number) => list.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
-  return { width: near(CALC_WIDTHS, v.width), profile: near(CALC_PROFILES, v.profile), diameter: near(CALC_DIAMS, v.diameter) };
+const toMetric = (v: Size): Size => ({ width: near(CALC_WIDTHS, v.width), profile: near(CALC_PROFILES, v.profile), diameter: near(CALC_DIAMS, v.diameter) });
+/** Диаметр шины заметно больше диска — иначе такого колеса не бывает */
+const fits = (od: number, d: number) => od * 25.4 > d * 25.4 + 50;
+/** Ближайший дюймовый размер по наружному диаметру и ширине */
+function toUs(v: Size): Size {
+  const d = US_DIAMS.includes(v.diameter) ? v.diameter : 15;
+  return usSize(near(US_OD.filter((x) => fits(x, d)), geometry(v).outer / 25.4), near(US_W, v.width / 25.4), d);
 }
 
-function SizeFields({ id, label, dot, v, onChange }: { id: string; label: string; dot: string; v: Size; onChange: (v: Size) => void }) {
-  const us = !!v.us;
-  const toUs = () => {
-    // ближайший американский размер по наружному диаметру и ширине
-    const g = geometry(v);
-    const od = US_OD.reduce((a, b) => (Math.abs(b * 25.4 - g.outer) < Math.abs(a * 25.4 - g.outer) ? b : a));
-    const w = US_W.reduce((a, b) => (Math.abs(b * 25.4 - v.width) < Math.abs(a * 25.4 - v.width) ? b : a));
-    const d = US_DIAMS.includes(v.diameter) ? v.diameter : 15;
-    onChange(usSize(od, w, d));
+/** Поле «− значение +»: список целиком и шаг на соседнее значение */
+function Param({ id, label, value, options, fmt = String, onChange }: { id: string; label: string; value: number; options: number[]; fmt?: (x: number) => string; onChange: (x: number) => void }) {
+  const i = options.indexOf(value);
+  return (
+    <div className={s.param}>
+      <label htmlFor={id}>{label}</label>
+      <div className={s.stp}>
+        <button type="button" aria-label={`${label}: меньше`} disabled={i <= 0} onClick={() => onChange(options[i - 1])}>−</button>
+        <select id={id} value={value} onChange={(e) => onChange(+e.target.value)}>{options.map((x) => <option key={x} value={x}>{fmt(x)}</option>)}</select>
+        <button type="button" aria-label={`${label}: больше`} disabled={i >= options.length - 1} onClick={() => onChange(options[i + 1])}>+</button>
+      </div>
+    </div>
+  );
+}
+
+function SizeEditor({ w, v, r, rimsOn, quick, onSize, onRim }: { w: "a" | "b"; v: Size; r: Rim; rimsOn: boolean; quick: Size[]; onSize: (v: Size) => void; onRim: (r: Rim) => void }) {
+  const us = v.us;
+  const who = w === "a" ? "Штатное колесо" : "Новое колесо";
+  // сменили диаметр шины или диска так, что они не сочетаются, — второе значение подтягивается
+  const setUs = (od: number, width: number, d: number, by: "od" | "d") => {
+    if (!fits(od, d)) {
+      if (by === "d") od = US_OD.find((x) => fits(x, d)) ?? od;
+      else d = [...US_DIAMS].reverse().find((x) => fits(od, x)) ?? d;
+    }
+    onSize(usSize(od, width, d));
   };
   return (
-    <fieldset className={s.size}>
-      <legend><span className={`${s.dot} ${dot}`} />{label}</legend>
-      <div className={s.mode} role="radiogroup" aria-label={`${label}: формат размера`}>
-        <button type="button" role="radio" aria-checked={!us} onClick={() => us && onChange(toMetric(v))}>Метрический</button>
-        <button type="button" role="radio" aria-checked={us} onClick={() => !us && toUs()}>Американский</button>
+    <fieldset className={s.ed} data-w={w}>
+      <legend className="sr-only">{who}</legend>
+      <div className={s.edTitle}>
+        <i className={`${s.dot} ${w === "b" ? s.b : ""}`} /><span className={s.nm}>{who}</span><span className={s.nmM}>{sizeName(v)}</span>
+        <button type="button" className={`${s.linkbtn} ${s.fmt}`} onClick={() => onSize(us ? toMetric(v) : toUs(v))}>{us ? "Метрический размер" : "Дюймовый размер, 31×10.5"}</button>
       </div>
-      {us ? (
-        <div className={s.selects}>
-          <div className="field"><label htmlFor={`${id}o`}>Диаметр, ″</label>
-            <select id={`${id}o`} value={v.us!.od} onChange={(e) => onChange(usSize(+e.target.value, v.us!.w, v.diameter))}>{US_OD.filter((x) => x * 25.4 > v.diameter * 25.4 + 50).map((x) => <option key={x}>{x}</option>)}</select></div>
-          <div className="field"><label htmlFor={`${id}u`}>Ширина, ″</label>
-            <select id={`${id}u`} value={v.us!.w} onChange={(e) => onChange(usSize(v.us!.od, +e.target.value, v.diameter))}>{US_W.map((x) => <option key={x} value={x}>{nd(x)}</option>)}</select></div>
-          <div className="field"><label htmlFor={`${id}d`}>Диск</label>
-            <select id={`${id}d`} value={v.diameter} onChange={(e) => onChange(usSize(v.us!.od, v.us!.w, +e.target.value))}>{US_DIAMS.filter((x) => v.us!.od * 25.4 > x * 25.4 + 50).map((x) => <option key={x} value={x}>R{x}</option>)}</select></div>
+      <div className={s.params}>
+        {us ? (
+          <>
+            <Param id={`${w}o`} label="Диаметр, ″" value={us.od} options={US_OD.filter((x) => fits(x, v.diameter))} onChange={(x) => setUs(x, us.w, v.diameter, "od")} />
+            <Param id={`${w}u`} label="Ширина, ″" value={us.w} options={US_W} fmt={nd} onChange={(x) => setUs(us.od, x, v.diameter, "od")} />
+            <Param id={`${w}d`} label="Диск" value={v.diameter} options={US_DIAMS.filter((x) => fits(us.od, x))} fmt={(x) => `R${x}`} onChange={(x) => setUs(us.od, us.w, x, "d")} />
+          </>
+        ) : (
+          <>
+            <Param id={`${w}w`} label="Ширина" value={v.width} options={CALC_WIDTHS} onChange={(x) => onSize({ ...v, width: x })} />
+            <Param id={`${w}p`} label="Профиль" value={v.profile} options={CALC_PROFILES} onChange={(x) => onSize({ ...v, profile: x })} />
+            <Param id={`${w}d`} label="Диаметр" value={v.diameter} options={CALC_DIAMS} fmt={(x) => `R${x}`} onChange={(x) => onSize({ ...v, diameter: x })} />
+          </>
+        )}
+      </div>
+      {rimsOn && (
+        <div className={`${s.params} ${s.two}`}>
+          <Param id={`${w}j`} label="Ширина диска" value={r.j} options={RIM_J} fmt={(x) => `${nd(x)}J`} onChange={(j) => onRim({ ...r, j })} />
+          <Param id={`${w}e`} label="Вылет" value={r.et} options={RIM_ET} fmt={(x) => `ET${x}`} onChange={(et) => onRim({ ...r, et })} />
         </div>
-      ) : (
-        <div className={s.selects}>
-          <div className="field"><label htmlFor={`${id}w`}>Ширина</label>
-            <select id={`${id}w`} value={v.width} onChange={(e) => onChange({ ...v, width: +e.target.value })}>{CALC_WIDTHS.map((x) => <option key={x}>{x}</option>)}</select></div>
-          <div className="field"><label htmlFor={`${id}p`}>Профиль</label>
-            <select id={`${id}p`} value={v.profile} onChange={(e) => onChange({ ...v, profile: +e.target.value })}>{CALC_PROFILES.map((x) => <option key={x}>{x}</option>)}</select></div>
-          <div className="field"><label htmlFor={`${id}d`}>Диаметр</label>
-            <select id={`${id}d`} value={v.diameter} onChange={(e) => onChange({ ...v, diameter: +e.target.value })}>{CALC_DIAMS.map((x) => <option key={x} value={x}>R{x}</option>)}</select></div>
+      )}
+      {quick.length > 0 && (
+        <div className={s.quick}>
+          <span className={s.lbl}>Частые:</span>
+          {quick.map((x) => <button key={keyOf(x)} type="button" className={s.chip} onClick={() => onSize(x)}>{sizeName(x)}</button>)}
         </div>
       )}
     </fieldset>
   );
 }
 
-function RimFields({ id, r, onChange }: { id: string; r: Rim; onChange: (r: Rim) => void }) {
+/** Вердикт со шкалой 0–5 % */
+function Answer({ sa, sb, c }: { sa: Size; sb: Size; c: Comparison }) {
+  const same = sizeParam(sa) === sizeParam(sb);
+  const v = VERDICT[c.verdict];
+  const mm = c.b.outer - c.a.outer;
   return (
-    <div className={s.rimRow}>
-      <div className="field"><label htmlFor={`${id}j`}>Ширина диска, J</label>
-        <select id={`${id}j`} value={r.j} onChange={(e) => onChange({ ...r, j: +e.target.value })}>{RIM_J.map((x) => <option key={x} value={x}>{nd(x)}J</option>)}</select></div>
-      <div className="field"><label htmlFor={`${id}e`}>Вылет ET</label>
-        <select id={`${id}e`} value={r.et} onChange={(e) => onChange({ ...r, et: +e.target.value })}>{RIM_ET.map((x) => <option key={x} value={x}>ET{x}</option>)}</select></div>
+    <div className={`${s.answer} ${same ? "" : v.cls}`} aria-live="polite">
+      <h2><Icon d={same ? VERDICT.ok.icon : v.icon} size={26} /><span>{same ? "Тот же размер" : v.title}</span></h2>
+      <div className={s.meter} aria-hidden="true">
+        <div className={s.scale}><span className={s.z1} /><span className={s.z2} /><span className={s.z3} /><i style={{ left: `${(Math.min(Math.abs(c.diffPct), 5) / 5) * 100}%` }} /></div>
+        <div className={s.scaleLbl}><span>0</span><span>1,5 %</span><span><span>3 %</span><span>5 %</span></span></div>
+      </div>
+      <p className={s.why}>{same ? "Размеры совпадают — сравнивать нечего. Поменяйте новое колесо."
+        : <>{sizeName(sb)} вместо {sizeName(sa)}: {Math.abs(mm) < 0.5 ? "диаметр колеса почти тот же" : `колесо ${mm > 0 ? "больше" : "меньше"} на ${n0(Math.abs(mm))} мм`}, это {signed(c.diffPct)} %. {v.text}</>}</p>
     </div>
   );
 }
 
-/** «Что изменится» — тот же расчёт, но словами: то, что водитель заметит сам */
-function Changes({ sa, sb, a, b, clearance }: { sa: Size; sb: Size; a: Geometry; b: Geometry; clearance: number }) {
-  const same = (x: number) => Math.abs(x) < 0.5;
-  const real60 = realSpeed(60, a, b);
+/** «Что изменится» — расчёт словами: то, что водитель заметит сам */
+function Changes({ sa, sb, c, speed }: { sa: Size; sb: Size; c: Comparison; speed: number }) {
+  const real = realSpeed(speed, c.a, c.b);
   const dw = sb.width - sa.width;
-  const dsw = b.sidewall - a.sidewall;
-  const items = [
-    same(clearance) ? "Высота машины не изменится." : `Машина станет ${clearance > 0 ? "выше" : "ниже"} на ${n1(Math.abs(clearance))} мм.`,
-    Math.abs(real60 - 60) < 0.1 ? "Спидометр будет показывать как раньше." : `Когда на приборе 60 км/ч, реальная скорость — ${n1(real60)} км/ч.`,
-    same(dw) ? "Ширина шины та же." : `Шина ${dw > 0 ? "шире" : "уже"} на ${n0(Math.abs(dw))} мм — пятно контакта ${dw > 0 ? "больше" : "меньше"}.`,
-    same(dsw) ? "Высота боковины та же." : `Боковина ${dsw > 0 ? "выше" : "ниже"} на ${n1(Math.abs(dsw))} мм.`,
+  const facts: [string, string][] = [
+    ["M12 19V5M6 11l6-6 6 6", Math.abs(c.clearance) < 0.5 ? "Высота машины не изменится." : `Машина станет ${c.clearance > 0 ? "выше" : "ниже"} на ${n1(Math.abs(c.clearance))} мм.`],
+    ["M4 17a8 8 0 1 1 16 0M12 17l4-6", Math.abs(real - speed) < 0.1 ? "Спидометр будет показывать как раньше." : `На приборе ${speed} км/ч — на деле ${n1(real)} км/ч.`],
+    ["M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4", Math.abs(dw) < 0.5 ? "Ширина шины та же." : `Шина ${dw > 0 ? "шире" : "уже"} на ${n0(Math.abs(dw))} мм.`],
   ];
   return (
     <div className={s.changes}>
-      <h2 className={s.h}>Что изменится</h2>
-      <ul>{items.map((t) => <li key={t}>{t}</li>)}</ul>
+      <h3>Что изменится в машине</h3>
+      <ul className={s.facts}>{facts.map(([d, t]) => <li key={d}><Icon d={d} /><span>{t}</span></li>)}</ul>
     </div>
+  );
+}
+
+const Wheel = () => <svg viewBox="0 0 52 52" width="52" height="52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="#2B333B" /><circle cx="26" cy="26" r="13" fill="#CBD2D9" /><circle cx="26" cy="26" r="3" fill="#7B8794" /></svg>;
+
+/** Следующий шаг: шины нового размера из наличия, одна жёлтая кнопка */
+function Buy({ sa, sb, catalog, alts }: { sa: Size; sb: Size; catalog: CalcSize[]; alts: ReturnType<typeof alternatives> }) {
+  const cat = sb.us ? undefined : catalog.find((x) => keyOf(x) === keyOf(sb));
+  if (cat) {
+    return (
+      <div className={s.buybox}>
+        <h3>Шины {sizeName(sb)} в наличии</h3>
+        {cat.set !== undefined && <p className={s.buyMore}>Комплект из 4 шин — от {rub(cat.set)}, монтаж на наших точках</p>}
+        {cat.offers.map((o) => (
+          <Link key={o.slug} className={s.prod} href={`/shina/${o.slug}/`}>
+            {o.photo ? <TirePhoto src={o.photo} alt="" size={52} fallback={<Wheel />} /> : <Wheel />}
+            <span><span className={s.nm}>{o.name}</span><span className={s.meta}>{o.kind}</span></span>
+            <span className={s.pr}><b>{rub(o.price)}</b><span>в наличии</span></span>
+          </Link>
+        ))}
+        <Link className="btn btn-primary" href={`/shiny/${sizeSlug(sb)}/`}>{cat.models > cat.offers.length ? `Все ${models(cat.models)} ${sizeName(sb)}` : `Показать шины ${sizeName(sb)}`}</Link>
+      </div>
+    );
+  }
+  return (
+    <div className={s.buybox}>
+      <h3>Шин {sizeName(sb)} сейчас нет в наличии</h3>
+      {alts.length ? (
+        <>
+          {alts.slice(0, 2).map((x) => (
+            <Link key={keyOf(x)} className={`${s.prod} ${s.noimg}`} href={`/shiny/${sizeSlug(x)}/`}>
+              <span><span className={s.nm}>{sizeName(x)}</span><span className={s.meta}>{signed(x.diffPct)} % к {sizeName(sa)}, {models(x.models)}</span></span>
+              <span className={s.pr}><b>от {rub(x.min)}</b><span>в наличии</span></span>
+            </Link>
+          ))}
+          <a className="btn btn-primary" href="#blizkie">Близкие размеры в наличии: {alts.length}</a>
+        </>
+      ) : (
+        <>
+          <p className="small muted">Близких размеров в пределах 3 % в каталоге тоже нет.</p>
+          <Link className="btn btn-primary" href="/shiny/">Открыть каталог шин</Link>
+        </>
+      )}
+    </div>
+  );
+}
+
+const GA = (v: number) => ((150 + (Math.min(v, 220) / 220) * 240) * Math.PI) / 180;
+const gp = (v: number, r: number) => [150 + r * Math.cos(GA(v)), 150 + r * Math.sin(GA(v))].map((x) => +x.toFixed(1));
+const deg = (v: number) => (GA(v) * 180) / Math.PI;
+
+/** Спидометр: белая стрелка — прибор, жёлтая метка — настоящая скорость */
+function Speedometer({ c, speed, setSpeed }: { c: Comparison; speed: number; setSpeed: (v: number) => void }) {
+  const real = realSpeed(speed, c.a, c.b);
+  const d = real - speed;
+  const [x1, y1] = gp(Math.min(speed, real), 134);
+  const [x2, y2] = gp(Math.max(speed, real), 134);
+  return (
+    <section className={s.block}>
+      <h2>Что покажет спидометр</h2>
+      <p className={s.sub}>Прибор считает обороты колеса. Колесо другого диаметра проходит за оборот другой путь, поэтому цифра на приборе расходится с настоящей скоростью.</p>
+      <div className={s.speed}>
+        <svg className={s.gauge} viewBox="0 0 300 300" role="img" aria-label={`На приборе ${speed} км/ч, на деле ${n1(real)} км/ч`}>
+          <circle cx="150" cy="150" r="148" fill="#1F2933" />
+          {Array.from({ length: 23 }, (_, i) => i * 10).map((v) => {
+            const big = v % 20 === 0;
+            const [ax, ay] = gp(v, 128);
+            const [bx, by] = gp(v, big ? 112 : 119);
+            const [tx, ty] = gp(v, 94);
+            return <g key={v}><line x1={ax} y1={ay} x2={bx} y2={by} stroke={big ? "#E4E7EB" : "#7B8794"} strokeWidth={big ? 2.5 : 1.5} />{big && <text x={tx} y={ty + 5} textAnchor="middle" fontSize="14" fontWeight="600" fill="#CBD2D9">{v}</text>}</g>;
+          })}
+          {Math.abs(d) >= 0.05 && <path d={`M${x1} ${y1}A134 134 0 0 1 ${x2} ${y2}`} fill="none" stroke="#F2B705" strokeWidth="6" />}
+          <g className={s.real} style={{ transformOrigin: "150px 150px", transform: `rotate(${deg(real).toFixed(2)}deg)` }}><path d="M279 150 L293 142 L293 158 Z" fill="#F2B705" /></g>
+          <g className={s.needle} style={{ transformOrigin: "150px 150px", transform: `rotate(${deg(speed).toFixed(2)}deg)` }}><path d="M128 150 L258 150" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" /></g>
+          <circle cx="150" cy="150" r="13" fill="#0F151B" stroke="#52606D" strokeWidth="2" />
+          <text x="150" y="222" textAnchor="middle" fontSize="13" fill="#9AA5B1">на деле, км/ч</text>
+          <text x="150" y="256" textAnchor="middle" fontSize="32" fontWeight="700" fill="#fff">{n1(real)}</text>
+        </svg>
+        <div className={s.speedCtl}>
+          <label className={s.speedNow} htmlFor="spd">На приборе <b>{speed}</b> км/ч</label>
+          <input id="spd" className={s.range} type="range" min={20} max={200} step={5} value={speed} onChange={(e) => setSpeed(+e.target.value)} />
+          <div className={s.chips} role="group" aria-label="Быстрый выбор скорости">
+            {([["Город", 60], ["Трасса", 90], ["Магистраль", 130]] as const).map(([t, x]) => <button key={x} type="button" className={s.chip} aria-pressed={speed === x} onClick={() => setSpeed(x)}>{t} {x}</button>)}
+          </div>
+          <p className={s.speedReal}>{Math.abs(d) < 0.05 ? "На деле столько же: спидометр показывает как раньше."
+            : <>На деле <b>{n1(real)} км/ч</b> — на {n1(Math.abs(d))} км/ч {d > 0 ? "быстрее" : "медленнее"}, чем показывает прибор <span className="muted">({signed((real / speed - 1) * 100)} %)</span>.</>}</p>
+          <p className="small muted">Без учёта заводской погрешности спидометра, давления и износа шин.</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -104,51 +240,11 @@ function CopyLink() {
   const copy = async () => {
     try { await navigator.clipboard.writeText(window.location.href); setDone(true); setTimeout(() => setDone(false), 2500); } catch { /* буфер недоступен — адрес и так в строке браузера */ }
   };
-  return <button type="button" className="btn btn-quiet btn-sm" onClick={copy}>{done ? "Ссылка скопирована" : "Скопировать ссылку на сравнение"}</button>;
-}
-
-/** Спидометр: шкала 0–220, стрелка на показаниях, рядом реальная скорость */
-function Speedometer({ a, b }: { a: Geometry; b: Geometry }) {
-  const [v, setV] = useState(100);
-  const real = realSpeed(v, a, b);
-  const ang = (x: number) => Math.PI * (1 - Math.min(x, 220) / 220); // 0 слева, 220 справа
-  const pt = (x: number, r: number) => [110 + r * Math.cos(ang(x)), 110 - r * Math.sin(ang(x))];
-  const [nx, ny] = pt(v, 78);
-  const [rx, ry] = pt(real, 92);
-  return (
-    <section className={s.block}>
-      <h2>Спидометр в реальности</h2>
-      <div className={s.speed}>
-        <svg viewBox="0 0 220 130" className={s.gauge} role="img" aria-label={`На приборе ${v} км/ч, реально ${n1(real)} км/ч`}>
-          <path d="M 18 110 A 92 92 0 0 1 202 110" className={s.gaugeArc} />
-          {Array.from({ length: 12 }, (_, i) => i * 20).map((x) => {
-            const [x1, y1] = pt(x, 92);
-            const [x2, y2] = pt(x, 82);
-            const [tx, ty] = pt(x, 68);
-            return <g key={x}><line x1={x1} y1={y1} x2={x2} y2={y2} className={s.tick} />{x % 40 === 0 && <text x={tx} y={ty + 3} textAnchor="middle" className={s.tickText}>{x}</text>}</g>;
-          })}
-          <circle cx={rx} cy={ry} r={4} className={s.realDot} />
-          <line x1={110} y1={110} x2={nx} y2={ny} className={s.needle} />
-          <circle cx={110} cy={110} r={6} className={s.hub} />
-        </svg>
-        <div className="stack">
-          <label className="small muted" htmlFor="spd">На приборе: <b className={s.big}>{v} км/ч</b></label>
-          <input id="spd" type="range" min={20} max={200} step={5} value={v} onChange={(e) => setV(+e.target.value)} className={s.range} />
-          <div className="row" role="group" aria-label="Быстрый выбор">
-            {[["Город", 60], ["Трасса", 90], ["Магистраль", 130]].map(([t, x]) => (
-              <button key={t} type="button" className={`chip${v === x ? " on" : ""}`} onClick={() => setV(+x)}>{t} {x}</button>
-            ))}
-          </div>
-          <p className={s.realLine}>Реально: <b>{n1(real)} км/ч</b> <span className="muted">({signed(real - v)} км/ч, {signed((real / v - 1) * 100)}%)</span></p>
-          <p className="small muted">Без учёта заводской погрешности спидометра, давления и износа шин.</p>
-        </div>
-      </div>
-    </section>
-  );
+  return <button type="button" className={`btn btn-quiet ${s.btn}`} onClick={copy}>{done ? "Ссылка скопирована" : "Скопировать ссылку на сравнение"}</button>;
 }
 
 export default function Calculator({ initialA, initialB, initialRims, catalog }: {
-  initialA: Size; initialB: Size; initialRims: { on: boolean; a: Rim; b: Rim } | null; catalog: CatalogSize[];
+  initialA: Size; initialB: Size; initialRims: { on: boolean; a: Rim; b: Rim } | null; catalog: CalcSize[];
 }) {
   const [sa, setA] = useState(initialA);
   const [sb, setB] = useState(initialB);
@@ -156,39 +252,58 @@ export default function Calculator({ initialA, initialB, initialRims, catalog }:
   const [ra, setRa] = useState<Rim>(initialRims?.a ?? defaultRim(initialA));
   const [rb, setRb] = useState<Rim>(initialRims?.b ?? defaultRim(initialB));
   const [tab, setTab] = useState<Tab>("compare");
+  const [speed, setSpeed] = useState(100);
   const [altD, setAltD] = useState<number | null>(null);
+  const [edit, setEdit] = useState<"a" | "b">("b");
+  const [sheet, setSheet] = useState(false);
+  const mobile = useMobile();
+  const tool = useRef<HTMLElement>(null);
+  const done = useRef<HTMLButtonElement>(null);
+  const open = mobile && sheet;
 
   const sync = (na: Size, nb: Size, on: boolean, a: Rim, b: Rim) => {
     // ссылкой можно поделиться; такие URL закрыты от индексации (canonical — на чистую страницу)
     const q = `?a=${sizeParam(na)}&b=${sizeParam(nb)}` + (on ? `&rim=1&ra=${a.j}-${a.et}&rb=${b.j}-${b.et}` : "");
     window.history.replaceState(null, "", q);
   };
-  const setSizes = (na: Size, nb: Size) => {
+  const setSizes = (na: Size, nb: Size, a = ra, b = rb) => {
     // диск по умолчанию следует за размером, пока диски не включены
-    const a2 = rimsOn ? ra : defaultRim(na);
-    const b2 = rimsOn ? rb : defaultRim(nb);
+    const a2 = rimsOn ? a : defaultRim(na);
+    const b2 = rimsOn ? b : defaultRim(nb);
     setA(na); setB(nb); setRa(a2); setRb(b2);
     sync(na, nb, rimsOn, a2, b2);
   };
   const setRims = (on: boolean, a: Rim, b: Rim) => {
     setRimsOn(on); setRa(a); setRb(b);
-    if (!on && tab === "seat") setTab("compare");
+    if (on !== rimsOn) setTab(on ? "seat" : tab === "seat" ? "compare" : tab);
     sync(sa, sb, on, a, b);
   };
 
+  // выбор размера: на телефоне — шторка снизу, на компьютере — фокус на поле
+  const onEdit = (w: "a" | "b") => {
+    setEdit(w);
+    if (mobile) { setSheet(true); tool.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else (document.getElementById(`${w}w`) ?? document.getElementById(`${w}o`))?.focus();
+  };
+  const close = () => { setSheet(false); document.getElementById(`chip-${edit}`)?.focus({ preventScroll: true }); };
+  useEffect(() => {
+    if (!open) return;
+    done.current?.focus({ preventScroll: true });
+    const before = document.body.style.paddingBottom;
+    document.body.style.paddingBottom = "64dvh"; // чтобы страницу под шторкой можно было докрутить
+    return () => { document.body.style.paddingBottom = before; };
+  }, [open]);
+
   const c = compare(sa, sb);
-  const v = VERDICT[c.verdict];
-  const score = similarity(sa, sb);
-  const ts = tireShift(sa, sb, rimsOn ? ra : undefined, rimsOn ? rb : undefined);
-  const rs = rimShift(ra, rb);
+  const popular = useMemo(() => catalog.filter((x) => CALC_WIDTHS.includes(x.width) && CALC_PROFILES.includes(x.profile)).sort((a, b) => b.models - a.models).slice(0, 7).map((x): Size => ({ width: x.width, profile: x.profile, diameter: x.diameter })), [catalog]);
+  const quick = (v: Size) => popular.filter((x) => keyOf(x) !== keyOf(v)).slice(0, 6);
   const alts = useMemo(() => alternatives(sa, catalog), [sa, catalog]);
   const altDiams = [...new Set(alts.map((x) => x.diameter))].sort((x, y) => x - y);
-  const altShown = alts.filter((x) => altD === null || x.diameter === altD);
-  const pickAlt = (x: CatalogSize) => {
-    setSizes(sa, { width: x.width, profile: x.profile, diameter: x.diameter });
-    document.getElementById("calc-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
+  const altF = altD !== null && altDiams.includes(altD) ? altD : null;
+  const altAll = alts.filter((x) => altF === null || x.diameter === altF);
+  const ts = tireShift(sa, sb, rimsOn ? ra : undefined, rimsOn ? rb : undefined);
+  const rs = rimShift(ra, rb);
+  const st = seat(sb, rb);
   const rows: [string, number, number, (x: number) => string][] = [
     ["Ширина шины, мм", sa.width, sb.width, n0],
     ["Высота профиля, мм", c.a.sidewall, c.b.sidewall, n1],
@@ -198,115 +313,90 @@ export default function Calculator({ initialA, initialB, initialRims, catalog }:
     ["Оборотов на 1 км", c.a.revsPerKm, c.b.revsPerKm, n1],
     ...(rimsOn ? ([["Ширина диска, мм", ra.j * 25.4, rb.j * 25.4, n1], ["Вылет ET, мм", ra.et, rb.et, n0]] as [string, number, number, (x: number) => string][]) : []),
   ];
-  const scaleX = Math.min(Math.abs(c.diffPct), 5) / 5 * 100;
 
   return (
-    <div className={s.calc} id="calc-top">
-      <div className={s.top}>
-        <div className={s.config}>
-          <h2 className={s.h}>Конфигурация</h2>
-          <SizeFields id="a" label="Штатное колесо" dot={s.dotA} v={sa} onChange={(x) => setSizes(x, sb)} />
-          {rimsOn && <RimFields id="ra" r={ra} onChange={(x) => setRims(true, x, rb)} />}
-          <SizeFields id="b" label="Новое колесо" dot={s.dotB} v={sb} onChange={(x) => setSizes(sa, x)} />
-          {rimsOn && <RimFields id="rb" r={rb} onChange={(x) => setRims(true, ra, x)} />}
-          <label className={`row small ${s.check}`}><input type="checkbox" checked={rimsOn} onChange={(e) => setRims(e.target.checked, ra, rb)} /> Учитывать диски (ширина J и вылет ET)</label>
-          {!rimsOn && <p className="small muted">Диски по умолчанию: {nd(ra.j)}J ET{ra.et} и {nd(rb.j)}J ET{rb.et} — середина рекомендуемой ширины.</p>}
+    <div className={s.calc}>
+      <section className={s.tool} ref={tool} aria-label="Сравнение размеров">
+        <div className={s.mainCol}>
+          <Scene tab={tab} setTab={setTab} sa={sa} sb={sb} c={c} rimsOn={rimsOn} ra={ra} rb={rb} onEdit={onEdit} />
+          <Answer sa={sa} sb={sb} c={c} />
         </div>
-
-        <Scene tab={tab} setTab={setTab} sa={sa} sb={sb} c={c} rimsOn={rimsOn} ra={ra} rb={rb} />
-      </div>
-
-      <p className={`${s.verdict} ${v.cls}`} aria-live="polite">
-        <b>{sizeName(sb)}: {signed(c.diffPct)}% по диаметру.</b> {v.text}.
-      </p>
-
-      <Changes sa={sa} sb={sb} a={c.a} b={c.b} clearance={c.clearance} />
-
-      <Speedometer a={c.a} b={c.b} />
-
-      <section className={s.block}>
-        <h2>Отчёт по совместимости</h2>
-        <div className={s.report}>
-          <div className={`${s.card} ${v.cls}`}>
-            <div className={s.score}><b>{score}</b><span>/100</span></div>
-            <p className="small muted">сходство геометрии</p>
-            <p><b>{v.title}.</b> {sizeName(sb)} вместо {sizeName(sa)}: {signed(c.diffPct)}% по наружному диаметру.</p>
-            <div className={s.scale} aria-hidden="true">
-              <span className={s.zOk} /><span className={s.zWarn} /><span className={s.zBad} />
-              <i style={{ left: `${scaleX}%` }} />
+        <div className={s.side}>
+          <div className={`${s.config} ${s.sheet} ${open ? s.open : ""}`} id="calc-config" data-edit={edit} inert={mobile && !sheet} onKeyDown={(e) => { if (e.key === "Escape" && open) close(); }}>
+            <div className={s.sheetHead}>
+              <div className={s.seg} role="group" aria-label="Какое колесо меняем">
+                <button type="button" aria-pressed={edit === "a"} onClick={() => setEdit("a")}><i className={s.dot} />Штатное</button>
+                <button type="button" aria-pressed={edit === "b"} onClick={() => setEdit("b")}><i className={`${s.dot} ${s.b}`} />Новое</button>
+              </div>
+              <button type="button" ref={done} className="btn btn-secondary btn-sm" onClick={close}>Готово</button>
             </div>
-            <div className={`small muted ${s.scaleLbl}`}><span>0%</span><span>1,5%</span><span className={s.lblLast}><span>3%</span><span>5%+</span></span></div>
+            <SizeEditor w="a" v={sa} r={ra} rimsOn={rimsOn} quick={quick(sa)} onSize={(x) => setSizes(x, sb)} onRim={(x) => setRims(true, x, rb)} />
+            <SizeEditor w="b" v={sb} r={rb} rimsOn={rimsOn} quick={quick(sb)} onSize={(x) => setSizes(sa, x)} onRim={(x) => setRims(true, ra, x)} />
+            <div className={s.configFoot}>
+              <label className={s.check}><input type="checkbox" checked={rimsOn} onChange={(e) => setRims(e.target.checked, ra, rb)} /> Учитывать диски: ширина J и вылет ET</label>
+              <button type="button" className={s.iconbtn} title="Поменять размеры местами" onClick={() => setSizes(sb, sa, rb, ra)}>
+                <Icon d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3" size={18} w={1.7} /><span className="sr-only">Поменять размеры местами</span>
+              </button>
+            </div>
           </div>
-          <div className={s.card}>
-            <h3>Положение шины</h3>
-            <p>Боковина {ts.outward >= 0 ? "ближе к крылу" : "дальше от крыла"} на <b>{n1(Math.abs(ts.outward))} мм</b>, {ts.inward >= 0 ? "ближе к подвеске" : "дальше от подвески"} на <b>{n1(Math.abs(ts.inward))} мм</b>.</p>
-            {rimsOn ? (
-              <p className="small">Край диска: наружу {signed(rs.outward)} мм, внутрь {signed(rs.inward)} мм. Выступ шины над полкой: {n1(bulge(sa, ra))} → {n1(bulge(sb, rb))} мм на сторону.{seat(sb, rb) !== "ok" && <> <b>{seat(sb, rb) === "narrow" ? "Диск узковат" : "Диск широковат"} для {sizeName(sb)}.</b></>}</p>
-            ) : <p className="small muted">Включите «Учитывать диски», чтобы посчитать сдвиг с учётом ширины диска и ET.</p>}
-            <p className="small">Клиренс: <b>{signed(c.clearance)} мм</b>.</p>
-          </div>
-          <div className={s.card}>
-            <h3>Геометрия колеса</h3>
-            <ul className={s.wasNow}>
-              <li>Высота боковины <s>{n1(c.a.sidewall)}</s> <b>{n1(c.b.sidewall)} мм</b></li>
-              <li>Окружность <s>{n0(c.a.circumference)}</s> <b>{n0(c.b.circumference)} мм</b></li>
-              <li>Оборотов на км <s>{n1(c.a.revsPerKm)}</s> <b>{n1(c.b.revsPerKm)}</b></li>
-            </ul>
-          </div>
-        </div>
-        <div className={s.tableWrap}>
-          <table className="t num">
-            <thead><tr><th></th><th>{sizeName(sa)}</th><th>{sizeName(sb)}</th><th>Разница</th></tr></thead>
-            <tbody>
-              {rows.map(([name, x, y, f]) => <tr key={name}><td>{name}</td><td>{f(x)}</td><td>{f(y)}</td><td>{signed(y - x, f)}</td></tr>)}
-              <tr><td>Клиренс</td><td colSpan={2}></td><td>{signed(c.clearance)} мм</td></tr>
-              <tr><td>Рекомендуемая ширина диска, дюймы</td><td>{c.a.rimWidth.map(nd).join("–")}</td><td>{c.b.rimWidth.map(nd).join("–")}</td><td></td></tr>
-            </tbody>
-          </table>
+          <Changes sa={sa} sb={sb} c={c} speed={speed} />
+          <Buy sa={sa} sb={sb} catalog={catalog} alts={alts} />
         </div>
       </section>
 
-      <section className={s.block}>
-        <h2>Альтернативные размеры в каталоге</h2>
-        <p className="small muted">Размеры, которые есть у нас в наличии, в пределах ±3% от наружного диаметра {sizeName(sa)}. Нажмите — подставим в сравнение.</p>
+      <Speedometer c={c} speed={speed} setSpeed={setSpeed} />
+
+      <section className={s.block} id="blizkie">
+        <h2>Близкие размеры, которые есть в наличии</h2>
+        <p className={s.sub}>{alts.length ? `В пределах 3 % от наружного диаметра ${sizeName(sa)}. «Сравнить» подставит размер в калькулятор.` : `В каталоге нет размеров в пределах 3 % от ${sizeName(sa)}.`}</p>
         {altDiams.length > 1 && (
-          <div className="row" role="group" aria-label="Посадочный диаметр" style={{ flexWrap: "wrap", margin: "8px 0" }}>
-            <button type="button" className={`chip${altD === null ? " on" : ""}`} onClick={() => setAltD(null)}>Все</button>
-            {altDiams.map((d) => <button key={d} type="button" className={`chip${altD === d ? " on" : ""}`} onClick={() => setAltD(d)}>R{d}</button>)}
+          <div className={s.chips} role="group" aria-label="Посадочный диаметр">
+            <button type="button" className={s.chip} aria-pressed={altF === null} onClick={() => setAltD(null)}>Все</button>
+            {altDiams.map((d) => <button key={d} type="button" className={s.chip} aria-pressed={altF === d} onClick={() => setAltD(d)}>R{d}</button>)}
           </div>
         )}
-        {altShown.length ? (
-          <div className={s.tableWrap}>
-            <table className={`t num ${s.alts}`}>
-              <thead><tr><th>Размер</th><th>Наружный Ø</th><th>Отклонение</th><th>В каталоге</th></tr></thead>
-              <tbody>{altShown.slice(0, 24).map((x) => {
-                const vd = Math.abs(x.diffPct) <= 1.5 ? s.ok : s.warn;
-                return (
-                  <tr key={`${x.width}-${x.profile}-${x.diameter}`}>
-                    <td><button type="button" className={s.altBtn} onClick={() => pickAlt(x)}>{x.width}/{x.profile} R{x.diameter}</button></td>
-                    <td>{n1(x.outer)} мм</td>
-                    <td><span className={`${s.badge} ${vd}`}>{signed(x.diffPct)}%</span></td>
-                    <td><Link href={`/shiny/${x.width}-${x.profile}-r${x.diameter}/`}>{x.models} {x.models === 1 ? "модель" : x.models < 5 ? "модели" : "моделей"} · от {rub(x.min)}</Link></td>
-                  </tr>
-                );
-              })}</tbody>
-            </table>
-          </div>
-        ) : <p className="muted">В каталоге нет размеров в пределах 3% от {sizeName(sa)}.</p>}
-        {alts.length > 24 && <p className="small muted">Показаны 24 ближайших из {alts.length}.</p>}
+        <div className={s.alts}>
+          {altAll.slice(0, 24).map((x) => {
+            const cur = !sb.us && keyOf(x) === keyOf(sb);
+            return (
+              <div key={keyOf(x)} className={s.alt}>
+                <span><span className={s.sz}>{sizeName(x)}</span><span className={s.od}>Ø {n1(x.outer)} мм</span></span>
+                <span className={`${s.tag} ${Math.abs(x.diffPct) <= 1.5 ? s.ok : s.warn}`}>{signed(x.diffPct)} %</span>
+                <Link className={s.price} href={`/shiny/${sizeSlug(x)}/`}><b>от {rub(x.min)}</b><span>{models(x.models)}<i> в наличии</i></span></Link>
+                <button type="button" className={`btn btn-quiet btn-sm ${s.btn}`} disabled={cur} aria-label={`Сравнить ${sizeName(x)}`} onClick={() => { setSizes(sa, { width: x.width, profile: x.profile, diameter: x.diameter }); tool.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{cur ? "В сравнении" : "Сравнить"}</button>
+              </div>
+            );
+          })}
+        </div>
+        {altAll.length > 24 && <p className="small muted" style={{ marginTop: 12 }}>Показаны 24 ближайших из {altAll.length}.</p>}
       </section>
 
-      <div className={s.important}>
-        <b>Важно.</b> Калькулятор считает геометрию по номинальным размерам. Он не учитывает арки, тормоза и подвеску конкретной машины — сверьтесь с допусками производителя автомобиля.
-      </div>
-
-      <div className="row" style={{ marginTop: 24 }}>
-        {sb.us
-          ? <Link className="btn btn-primary" href="/shiny/">Каталог шин</Link>
-          : <Link className="btn btn-primary" href={`/shiny/${sizeSlug(sb)}/`}>Показать шины {sizeName(sb)}</Link>}
-        <Link className="btn btn-quiet" href="/shinomontazh/ceny/">Цены на шиномонтаж</Link>
-        <CopyLink />
-      </div>
+      <section className={s.block}>
+        <h2>Все цифры сравнения</h2>
+        <div className={s.report}>
+          <table className={s.tbl}>
+            <thead><tr><th><span className="sr-only">Показатель</span></th><th>{sizeName(sa)}</th><th>{sizeName(sb)}</th><th>Разница</th></tr></thead>
+            <tbody>
+              {rows.map(([name, x, y, f]) => <tr key={name}><td>{name}</td><td>{f(x)}</td><td>{f(y)}</td><td>{signed(y - x, f)}</td></tr>)}
+              <tr><td>Клиренс, мм</td><td /><td /><td>{signed(c.clearance)}</td></tr>
+              <tr><td>Рекомендуемая ширина диска, ″</td><td>{c.a.rimWidth.map(nd).join("–")}</td><td>{c.b.rimWidth.map(nd).join("–")}</td><td /></tr>
+            </tbody>
+          </table>
+          <div className={s.reportSide}>
+            <div className={`${s.noteCard} ${s.score}`}><b>{similarity(sa, sb)}</b> из 100<p className="muted small">Сходство геометрии — наш индекс, не норматив: чем ближе диаметр и ширина, тем выше.</p></div>
+            <div className={s.noteCard}><h3>Положение шины</h3>
+              <p>К крылу: {shift(ts.outward)}. К подвеске: {shift(ts.inward)}. {rimsOn
+                ? <>Край диска: наружу {signed(rs.outward)} мм, внутрь {signed(rs.inward)} мм.{st !== "ok" && <> <b>{st === "narrow" ? "Диск узковат" : "Диск широковат"} для {sizeName(sb)}.</b></>}</>
+                : "Включите «Учитывать диски», чтобы посчитать сдвиг с шириной диска и вылетом."}</p>
+            </div>
+            <div className={s.noteCard}><h3>Важно</h3><p>Калькулятор считает геометрию по номинальным размерам. Арки, тормоза и подвеску конкретной машины он не знает — сверьтесь с допусками производителя автомобиля.</p></div>
+          </div>
+        </div>
+        <div className={s.footActions}>
+          <CopyLink />
+          <Link className={`btn btn-quiet ${s.btn}`} href="/shinomontazh/ceny/">Цены на шиномонтаж</Link>
+        </div>
+      </section>
     </div>
   );
 }

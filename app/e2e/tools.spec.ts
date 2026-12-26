@@ -5,23 +5,43 @@ test("калькулятор: смена размера пересчитывае
   await page.goto("/sovety/kalkulyator-shin/");
   expect(await robots(page)).not.toContain("noindex");
   await expect(page.locator("h1")).toHaveText("Шинный калькулятор");
-  await expect(page.getByText("+1,7% по диаметру")).toBeVisible();
-  await expect(page.getByText("Допустимо: 1,5–3%")).toBeVisible();
+  await expect(page.getByText("+1,7 % по диаметру")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Допустимо, проверьте арки" })).toBeVisible();
   // «Что изменится» — вывод словами (205/55 R16 → 215/55 R16: +5,5 мм по высоте, шире на 10 мм)
-  await expect(page.getByRole("heading", { name: "Что изменится" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Что изменится в машине" })).toBeVisible();
   await expect(page.getByText("Машина станет выше на 5,5 мм.")).toBeVisible();
   await expect(page.getByText("Шина шире на 10 мм")).toBeVisible();
   await expect(page.getByRole("button", { name: "Скопировать ссылку на сравнение" })).toBeVisible();
   await page.locator("#bd").selectOption("18");
-  await expect(page.locator("[aria-live=polite]")).toContainText("Не рекомендуется");
+  await expect(page.getByRole("heading", { name: "Не рекомендуем" })).toBeVisible();
   await expect(page).toHaveURL(/\?a=205-55-16&b=215-55-18$/);
-  await expect(page.getByRole("link", { name: "Показать шины 215/55 R18" })).toHaveAttribute("href", "/shiny/215-55-r18/");
 
   await page.goto("/sovety/kalkulyator-shin/?a=205-55-16&b=225-45-17");
   expect(await robots(page)).toContain("noindex");
   await expect(page.locator("#bw")).toHaveValue("225");
   const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
   expect(canonical).toMatch(/\/sovety\/kalkulyator-shin\/$/);
+});
+
+test("калькулятор: колёса, вкладки, шины нового размера из наличия", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/sovety/kalkulyator-shin/");
+  // подписи над колёсами появляются, когда загрузился рисующий блок (или его запасной вид)
+  await expect(page.locator("#calc-scene")).toContainText("Новое выше на 11 мм");
+  await page.getByRole("tab", { name: "Наложение" }).click();
+  await expect(page.locator("#calc-scene")).toContainText("штатное");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "На авто" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#calc-scene")).toContainText("Шина ближе к арке на 5,5 мм");
+  await page.getByRole("button", { name: "Кроссовер" }).click();
+  // размер из каталога → товар с ценой и ссылкой на карточку
+  await page.getByRole("button", { name: "Сравнить 225/45 R17" }).click();
+  await expect(page.getByRole("heading", { name: "Шины 225/45 R17 в наличии" })).toBeVisible();
+  await expect(page.locator('a[href^="/shina/"]').filter({ hasText: "₽" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Поменять размеры местами" }).click();
+  await expect(page).toHaveURL(/\?a=225-45-17&b=205-55-16$/);
+  expect(errors).toEqual([]);
 });
 
 test("калькулятор: мусор в параметрах → значения по умолчанию", async ({ page }) => {
@@ -59,6 +79,17 @@ test("ремонт шин: цены из прайса, что чинят, ссы
 
 test.describe("мобильный 375px", () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  test("калькулятор: размер выбирается в шторке снизу", async ({ page }) => {
+    await page.goto("/sovety/kalkulyator-shin/");
+    await expect(page.locator("#bw")).toBeHidden();
+    await page.locator("#chip-b").click();
+    await expect(page.locator("#bw")).toBeVisible();
+    await page.locator("#bw").selectOption("225");
+    await page.getByRole("button", { name: "Готово" }).click();
+    await expect(page.locator("#bw")).toBeHidden();
+    await expect(page.locator("#chip-b")).toContainText("225/55 R16");
+    await expect(page.locator("#chip-b")).toBeFocused();
+  });
   test("калькулятор и прайс без горизонтальной прокрутки", async ({ page }) => {
     await page.goto("/sovety/kalkulyator-shin/");
     await noHorizontalScroll(page);
@@ -72,14 +103,12 @@ test.describe("мобильный 375px", () => {
 test("калькулятор §7.2: диски и ET, отчёт, альтернативы из каталога, американский формат", async ({ page }) => {
   await page.goto("/sovety/kalkulyator-shin/?a=205-55-16&b=215-55-16&rim=1&ra=6.5-40&rb=7-40");
   await page.getByRole("tab", { name: "Посадка и ET" }).click();
-  await expect(page.locator("svg[aria-label='Посадка шины на диск и вылет ET']")).toContainText("к крылу +6,4 мм");
-  await expect(page.getByText("сходство геометрии")).toBeVisible();
-  const alt = page.locator("table").filter({ hasText: "В каталоге" });
-  await expect(alt).toContainText("225/45 R17");
-  await alt.getByRole("button", { name: "225/45 R17" }).click();
+  await expect(page.locator("svg[aria-label='Посадка шины на диск и вылет ET']")).toContainText("К крылу: ближе на 5,0 мм");
+  await expect(page.getByText("Сходство геометрии")).toBeVisible();
+  await page.getByRole("button", { name: "Сравнить 225/45 R17" }).click();
   await expect(page.locator("#bw")).toHaveValue("225");
-  await page.getByRole("radiogroup", { name: "Новое колесо: формат размера" }).getByRole("radio", { name: "Американский" }).click();
+  await page.getByRole("group", { name: "Новое колесо" }).getByRole("button", { name: /Дюймовый размер/ }).click();
   await expect(page).toHaveURL(/b=\d{2}x[\d.]+-\d{2}/);
   await page.getByRole("button", { name: "Магистраль 130" }).click();
-  await expect(page.getByText(/На приборе:\s*130 км\/ч/)).toBeVisible();
+  await expect(page.getByText(/На приборе\s*130\s*км\/ч/).first()).toBeVisible();
 });

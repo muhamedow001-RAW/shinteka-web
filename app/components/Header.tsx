@@ -2,6 +2,7 @@ import Link from "@/components/Link";
 import CallbackButton from "./CallbackButton";
 import { CartLink } from "./cart";
 import CatalogMenu from "./CatalogMenu";
+import { HomeOnly } from "./HomeChrome";
 import Logo from "./Logo";
 import { menuData } from "./nav-data";
 import { SITE } from "@/lib/site";
@@ -51,7 +52,7 @@ export default async function Header({ v2, tiles = [] }: { v2?: boolean; tiles?:
           <input name="q" placeholder="Размер (205/55 R16), бренд или модель" aria-label="Поиск по размеру, бренду или модели" />
           <button type="submit">Найти</button>
         </form>
-        {!v2 && <Link href="/tochki/" className="btn btn-primary btn-sm hdr-book">Адреса шиномонтажа</Link>}
+        {!v2 && <HomeOnly><Link href="/tochki/" className="btn btn-primary btn-sm hdr-book">Адреса шиномонтажа</Link></HomeOnly>}
         <Link href="/poisk/" className="hdr-find" aria-label="Поиск шин">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </Link>

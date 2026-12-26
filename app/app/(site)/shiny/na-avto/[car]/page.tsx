@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import CallbackButton from "@/components/CallbackButton";
+import SizeRows from "@/components/SizeRows";
+import TireImage from "@/components/TireImage";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { CARS, CARS_PATH, bar, carPath, carRows, carTires, findCar, findMake, makeOf, makePath, pressureText } from "@/lib/cars";
 import { canonicalPath, rub, sizeLabel } from "@/lib/catalog";
@@ -46,6 +48,9 @@ export default async function CarPage({ params }: Props) {
     return { x, label: sizeLabel(x), items, rows: carRows(prices, car, items), g: geometry(x), mount: 4 * wheelFull(prices, wheelKind({ profile: x.profile, runflat: false }, car.big), x.diameter) };
   });
   const stocked = sizes.filter((v) => v.items.length);
+  // фото и цена «от» в первом экране — самая недорогая шина из подходящих
+  const hero = stocked.flatMap((v) => v.items).sort((a, b) => a.price - b.price)[0];
+  const anchor = (x: { width: number; profile: number; diameter: number }) => `s-${x.width}-${x.profile}-r${x.diameter}`;
   const missing = sizes.filter((v) => !v.items.length).map((v) => v.label);
   const labels = sizes.map((v) => v.label);
   const sets = sizes.flatMap((v) => v.rows.flatMap((r) => (r.set === null ? [] : [r.set])));
@@ -78,13 +83,18 @@ export default async function CarPage({ params }: Props) {
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "По марке авто", href: CARS_PATH }, ...(parent ? [{ name: parent.name, href: makePath(parent) }] : []), { name: car.name }]} />
-      <section className="section-tight">
-        <h1>Шины на {car.acc}: размеры и цены</h1>
-        <p className="lead">
-          Завод указывает для {car.name} {labels.length > 1 ? "размеры" : "размер"} {list(labels)}.
-          {sets.length ? ` Комплект из четырёх шин вместе с шиномонтажом — от ${rub(Math.min(...sets))}.` : ""}
-          {norm && <> <a href="#davlenie">Норма давления</a> — ниже.</>}
-        </p>
+      <section className={hero ? "mh" : "section-tight"}>
+        {hero && <div className="mh-ph"><TireImage seed={hero.id} season={hero.season} size={300} src={hero.image} alt={`Шина ${hero.brand} ${hero.model}`} /></div>}
+        <div className="mh-main">
+          <div className="mh-h">
+            <h1>Шины на {car.acc}: размеры и цены</h1>
+            <p className="lead">Завод указывает для {car.name} {labels.length > 1 ? "размеры" : "размер"} {list(labels)}.</p>
+          </div>
+          {hero && <div className="mh-from num"><b>от {rub(hero.price)}</b> <span className="muted">за шину</span> {sets.length > 0 && <span className="muted">4 шт с монтажом — от {rub(Math.min(...sets))}</span>}</div>}
+          {stocked.length > 1 && <div className="chips">{stocked.map((v) => <a key={v.label} className="chip num" href={`#${anchor(v.x)}`}>{v.label} — от {rub(Math.min(...v.items.map((t) => t.price)))}</a>)}</div>}
+          {stocked.length > 0 && <div className="mh-act"><a className="btn btn-primary" href={`#${anchor(stocked[0].x)}`}>Показать шины и цены</a></div>}
+          {norm && <p className="mh-facts"><a href="#davlenie">Норма давления</a> — ниже на странице.</p>}
+        </div>
       </section>
 
       <section className="section-tight" aria-labelledby="car-sizes">
@@ -108,22 +118,9 @@ export default async function CarPage({ params }: Props) {
       </section>
 
       {stocked.map((v) => (
-        <section className="section-tight" key={v.label}>
+        <section className="section-tight car-size" key={v.label} id={anchor(v.x)}>
           <h2>{v.label}: что есть и сколько стоит</h2>
-          <div className="table-scroll">
-            <table className="t t-fit t-set">
-              <thead><tr><th scope="col">Модель</th><th scope="col">За шину</th><th scope="col">4 шт с монтажом</th></tr></thead>
-              <tbody>
-                {v.rows.map((r) => (
-                  <tr key={r.key}>
-                    <td><Link href={r.href}>{r.label}</Link> <span className="small muted">{r.note}</span></td>
-                    <td className="num">{rub(r.price)}</td>
-                    <td className="num">{r.set === null ? <span className="small muted">есть {r.qty} шт</span> : rub(r.set)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <SizeRows label={`Шины ${v.label}`} rows={v.rows.map((r) => ({ key: r.key, href: r.href, label: r.label, note: r.note, price: rub(r.price), sum: r.set === null ? `осталось ${r.qty} шт` : `4 шт с монтажом ${rub(r.set)}` }))} />
           <p style={{ marginTop: 12 }}><Link className="btn btn-secondary" href={canonicalPath({ width: v.x.width, profile: v.x.profile, diameter: v.x.diameter })}>Выбрать шины {v.label}</Link></p>
         </section>
       ))}

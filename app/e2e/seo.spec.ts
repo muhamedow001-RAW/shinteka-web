@@ -141,11 +141,11 @@ test.describe("страница модели", () => {
     await expect(page.locator("h1")).toContainText("Ikon");
     expect(await page.locator('link[rel="canonical"]').first().getAttribute("href")).toContain(path);
     // в title и разметке — минимальная цена из карточек страницы
-    const min = Math.min(...(await page.locator("article.tc .tc-price").allTextContents()).map(money));
+    const min = Math.min(...(await page.locator(".rows .rows-p").allTextContents()).map(money));
     expect(money((await page.title()).match(/ от ([\d\s\u00a0\u202f]+)₽/)![1])).toBe(min);
     const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((x) => JSON.parse(x)).find((x) => x["@type"] === "Product");
     expect(ld.offers.lowPrice).toBe(min);
-    await page.locator("table.t tbody a").first().click();
+    await page.locator(".rows a").first().click();
     await expect(page).toHaveURL(/\/shina\//);
     await expect(page.locator(`a[href="${path}"]`)).toHaveCount(1);
   });
@@ -156,11 +156,11 @@ test.describe("страница модели", () => {
     await page.goto((await page.locator("a.brand-model").first().getAttribute("href"))!);
     await noHorizontalScroll(page);
     // цена за комплект видна без прокрутки таблицы вбок
-    const box = await page.locator("table.t-fit tbody tr").first().locator("td").last().boundingBox();
+    const box = await page.locator(".rows .rows-s").first().boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(360);
     // запас под более широкий системный шрифт: таблица помещается и на экране 340
     await page.setViewportSize({ width: 340, height: 740 });
-    const t = await page.locator(".table-scroll").first().evaluate((e) => e.scrollWidth - e.clientWidth);
+    const t = await page.locator(".rows").first().evaluate((e) => e.scrollWidth - e.clientWidth);
     expect(t).toBeLessThanOrEqual(0);
   });
 
@@ -188,13 +188,13 @@ test.describe("страница модели", () => {
     await page.goto("/shiny/ikon/");
     const model = (await page.locator("a.brand-model").first().getAttribute("href"))!;
     await page.goto(model);
-    const d = Number((await page.locator("table.t tbody td a").first().textContent())!.match(/R(\d{2})/)![1]);
+    const d = Number((await page.locator(".rows .rows-l").first().textContent())!.match(/R(\d{2})/)![1]);
     // страница диаметра есть всегда, когда диаметр в наличии (в поиске — только с порогом и при нескольких диаметрах)
     const res = await page.goto(`${model}r${d}/`);
     expect(res?.status()).toBe(200);
     await expect(page.locator("h1")).toContainText(`R${d}`);
     expect(await page.locator('link[rel="canonical"]').first().getAttribute("href")).toContain(`${model}r${d}/`);
-    for (const t of await page.locator("table.t tbody td a").allTextContents()) expect(t).toContain(`R${d}`);
+    for (const t of await page.locator(".rows .rows-l").allTextContents()) expect(t).toContain(`R${d}`);
     await expect(page.locator(`nav a[href="${model}"], a[href="${model}"]`).first()).toBeVisible();
     // такого диаметра у модели нет → временно на страницу модели
     await page.goto(`${model}r99/`);

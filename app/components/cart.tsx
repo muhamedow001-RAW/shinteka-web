@@ -1,6 +1,6 @@
 "use client";
 import { MAX_PER_LINE } from "@/lib/stock";
-import { createContext, useCallback, useContext, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export interface CartItem { tireId: string; qty: number }
 interface Cart { items: CartItem[]; set: (id: string, qty: number) => void; add: (id: string, qty: number) => void; clear: () => void; count: number; ready: boolean }
@@ -65,8 +65,33 @@ export function CartLink() {
   );
 }
 
+/** Телефон: цена и кнопка над нижней панелью, пока основная кнопка не на экране (вид — .buybar в components.css) */
+function BuyBar({ qty, sum, total, inCart, onAdd }: { qty: number; sum: number; total: number; inCart: number; onAdd: () => void }) {
+  const mark = useRef<HTMLSpanElement>(null);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const main = mark.current?.parentElement;
+    if (!main) return;
+    const io = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { threshold: 0.6, rootMargin: "0px 0px -64px 0px" });
+    io.observe(main);
+    return () => io.disconnect();
+  }, []);
+  const rub = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
+  return (
+    <>
+      <span ref={mark} hidden />
+      {away && (
+        <div className="buybar num" role="region" aria-label="Покупка">
+          <div><b>{rub(sum)}</b><span>{qty} шт · с монтажом {rub(total)}</span></div>
+          {inCart > 0 ? <a href="/korzina/" className="btn btn-primary">Оформить · {inCart} шт</a> : <button type="button" className="btn btn-primary" onClick={onAdd}>В корзину · {qty} шт</button>}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Кнопка покупки со следующим шагом: выбор количества → «В корзину» → «Оформить заказ» */
-export function AddToCart({ tireId, max: stock, defaultQty = 4, compact = false }: { tireId: string; max: number; defaultQty?: number; compact?: boolean }) {
+export function AddToCart({ tireId, max: stock, defaultQty = 4, compact = false, bar }: { tireId: string; max: number; defaultQty?: number; compact?: boolean; /** цена шины и монтажа одного колеса — для полосы покупки на телефоне */ bar?: { price: number; mount: number } }) {
   const { add, items } = useCart();
   const max = Math.min(stock, MAX_PER_LINE);
   const options = [...new Set([1, 2, Math.min(4, max)])].filter((n) => n <= max); // осталось 3 — предлагаем 3
@@ -83,6 +108,7 @@ export function AddToCart({ tireId, max: stock, defaultQty = 4, compact = false 
           {options.map((n) => <button key={n} type="button" role="radio" aria-checked={qty === n} className={`chip${qty === n ? " on" : ""}`} onClick={() => setQty(n)}>{n} шт</button>)}
         </div>
       )}
+      <div className="buy-act">
       {inCart > 0 ? (
         <div className="buy-next" role="status">
           <span>✓ В корзине {inCart} шт</span>
@@ -92,6 +118,8 @@ export function AddToCart({ tireId, max: stock, defaultQty = 4, compact = false 
       ) : (
         <button type="button" className="btn btn-primary" onClick={() => add(tireId, qty)}>В корзину · {qty} шт</button>
       )}
+      {bar && <BuyBar qty={qty} sum={qty * bar.price} total={qty * (bar.price + bar.mount)} inCart={inCart} onAdd={() => add(tireId, qty)} />}
+      </div>
     </div>
   );
 }

@@ -96,7 +96,7 @@ export default async function TirePage({ params }: Props) {
               Шины {rub(set)} <span className="muted">+</span> монтаж R{t.diameter}{t.lightTruck ? "C" : ""} {rub(mount)} <span className="muted">=</span> <b>{rub(set + mount)}</b>
             </div>
             {bigCar > 0 ? <p className="small muted mount-extra">Кроссовер, внедорожник или минивэн — монтаж +{rub(bigCar)}</p> : tireKind(t) === "lp" && <p className="small muted mount-extra">Доплата за низкий профиль и RunFlat уже в цене монтажа</p>}
-            <AddToCart tireId={t.id} max={totalQty(t)} />
+            <AddToCart tireId={t.id} max={totalQty(t)} bar={{ price: t.price, mount: mountForWheel(prices, "replace", tireKind(t), t.diameter, t.lightTruck) }} />
           </div>
           <ol className="next-steps" aria-label="Как получить">
             <li><b>Оформите заказ</b><span>оплата при получении</span></li>

@@ -3,24 +3,42 @@ import { og } from "@/lib/seo";
 import Link from "@/components/Link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
-import { catalog } from "@/lib/catalog";
-import { DEFAULT_A, DEFAULT_B, defaultRim, parseRim, parseSize, type CatalogSize } from "@/lib/tirecalc";
-import Calculator from "./Calculator";
+import { catalog, totalQty } from "@/lib/catalog";
+import type { Tire } from "@/lib/types";
+import { DEFAULT_A, DEFAULT_B, defaultRim, parseRim, parseSize } from "@/lib/tirecalc";
+import Calculator, { type CalcSize } from "./Calculator";
+import s from "./calc.module.css";
 
 type Props = { searchParams: Promise<{ a?: string; b?: string; rim?: string; ra?: string; rb?: string }> };
 
-/** Размеры каталога с ценой «от» и числом моделей — для «Альтернативных размеров» */
-function catalogSizes(): CatalogSize[] {
-  const m = new Map<string, CatalogSize & { set: Set<string> }>();
+const PHOTO = `${SITE.url}/foto/`;
+const kind = (t: Tire) => [
+  { winter: "зимняя", summer: "летняя", allseason: "всесезонная" }[t.season] + (t.season === "winter" ? (t.studded ? " шипованная" : " нешипованная") : ""),
+  t.lightTruck && "лёгкогрузовая C", t.runflat && "RunFlat",
+].filter(Boolean).join(", ");
+
+/** Размеры каталога: цена «от», число моделей, две самые недорогие модели и цена комплекта (если четыре шины есть) */
+function catalogSizes(): CalcSize[] {
+  const m = new Map<string, Tire[]>();
   for (const t of catalog()) {
     const key = `${t.width}-${t.profile}-${t.diameter}`;
-    const x = m.get(key) ?? { width: t.width, profile: t.profile, diameter: t.diameter, min: t.price, models: 0, set: new Set<string>() };
-    x.min = Math.min(x.min, t.price);
-    x.set.add(`${t.brand} ${t.model}`);
-    x.models = x.set.size;
-    m.set(key, x);
+    const list = m.get(key);
+    if (list) list.push(t); else m.set(key, [t]);
   }
-  return [...m.values()].map((x) => ({ width: x.width, profile: x.profile, diameter: x.diameter, min: x.min, models: x.models }));
+  return [...m.values()].map((list) => {
+    const byModel = new Map<string, Tire>();
+    for (const t of [...list].sort((x, y) => x.price - y.price)) if (!byModel.has(`${t.brand} ${t.model}`)) byModel.set(`${t.brand} ${t.model}`, t);
+    const sets = list.filter((t) => totalQty(t) >= 4).map((t) => t.price * 4);
+    const { width, profile, diameter } = list[0];
+    return {
+      width, profile, diameter, min: Math.min(...list.map((t) => t.price)), models: byModel.size,
+      ...(sets.length ? { set: Math.min(...sets) } : {}),
+      offers: [...byModel.values()].slice(0, 2).map((t) => ({
+        slug: t.slug, name: t.model.toLowerCase().startsWith(t.brand.split(" ")[0].toLowerCase()) ? t.model : `${t.brand} ${t.model}`, kind: kind(t), price: t.price,
+        ...(t.image?.startsWith(PHOTO) ? { photo: t.image.slice(SITE.url.length) } : {}),
+      })),
+    };
+  });
 }
 
 const TITLE = "Шинный калькулятор — сравнить размеры шин онлайн";
@@ -51,9 +69,9 @@ export default async function TireCalcPage({ searchParams }: Props) {
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Советы", href: "/sovety/" }, { name: "Шинный калькулятор" }]} />
-      <section className="section-tight">
+      <section className={`section-tight ${s.page}`}>
         <h1>Шинный калькулятор</h1>
-        <p className="lead">Выберите штатный и новый размер — покажем разницу в диаметре, клиренсе и показаниях спидометра, посадку на диск и размеры-замены из наличия. Допуск по диаметру — до 3%.</p>
+        <p className="lead">Выберите штатный и новый размер: покажем, подойдёт ли, что изменится в машине и какие шины этого размера есть в наличии.</p>
         <Calculator initialA={a} initialB={b} initialRims={rims} catalog={catalogSizes()} />
       </section>
       <section className="section-tight prose">

@@ -28,7 +28,7 @@ export default function CatalogMenu({ data }: { data: MenuData }) {
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const onOpen = () => setOpen(true);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && document.documentElement.classList.contains("mm-lock")) { setOpen(false); btn.current?.focus(); } };
     window.addEventListener("shk:catalog", onOpen);
     window.addEventListener("keydown", onKey);
     return () => { window.removeEventListener("shk:catalog", onOpen); window.removeEventListener("keydown", onKey); };

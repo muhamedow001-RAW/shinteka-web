@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/Link";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import TireCard from "@/components/TireCard";
-import SizePicker from "@/components/SizePicker";
+import PickBar from "@/components/PickBar";
 import { offerSeason, SEASON_CONTENT, seasonRank } from "@/lib/season";
 import CallbackButton from "@/components/CallbackButton";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
@@ -108,7 +108,7 @@ export default async function SuvTires(props: Props) {
 
       <section className="section-tight">
         <h2>Подобрать по размеру</h2>
-        <SizePicker initial={{ season: SEASON_CONTENT[offerSeason(catalog())].slug }} />
+        <div className="fbar"><PickBar season={SEASON_CONTENT[offerSeason(catalog())].slug} /></div>
       </section>
 
       <section className="section-tight">

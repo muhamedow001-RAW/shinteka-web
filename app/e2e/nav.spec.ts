@@ -20,6 +20,12 @@ test("десктоп: «Каталог шин» открывает мега-ме
 test("десктоп: жёлтая кнопка «Адреса шиномонтажа» в шапке, подвал с адресами точек", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("header").getByRole("link", { name: "Адреса шиномонтажа" })).toHaveAttribute("href", "/tochki/");
+  // на внутренних страницах жёлтой остаётся только покупка, а разделы — одной строкой
+  await page.goto("/shiny/zimnie/");
+  await expect(page.locator("header").getByRole("link", { name: "Адреса шиномонтажа" })).toHaveCount(0);
+  const bar = page.getByRole("navigation", { name: "Разделы" });
+  await expect(bar.getByRole("link", { name: "Адреса точек" })).toBeVisible();
+  expect((await bar.boundingBox())!.height).toBeLessThan(60);
   await expect(page.locator("a[href^='/zapis']")).toHaveCount(0);
   const footer = page.locator("footer");
   await expect(footer.locator(".ftr-h", { hasText: "Контакты" })).toBeVisible(); // не заголовок: в подвале h-теги ломают иерархию
@@ -58,6 +64,7 @@ test("страница бренда: описание из каталога, м�
   await expect(page.locator("h1")).toHaveText("Шины Ikon в Санкт-Петербурге");
   await expect(page.getByRole("heading", { name: "Модели Ikon" })).toBeVisible();
   await expect(page.locator(".brand-card")).toContainText("Моделей");
+  await page.locator(".pick > summary").click();
   await page.locator("form.picker #ps").selectOption("zimnie");
   await page.locator("form.picker").getByRole("button", { name: "Подобрать" }).click();
   await expect(page).toHaveURL(/\/shiny\/zimnie\/ikon\/205-55-r16\/$/);

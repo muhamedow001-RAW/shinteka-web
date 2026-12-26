@@ -13,8 +13,8 @@ test("покупка: подбор 205/55 R16 зима → карточка → 
   await page.goto("/korzina/");
   await expect(page.locator(".cart-row")).toHaveCount(1);
   const total = page.locator(".total-line");
-  await expect(total).toContainText("монтаж");
-  const parts = (await total.locator("span, b").allTextContents()).map(money).filter((n) => n > 0);
+  await expect(total).toContainText("Монтаж");
+  const parts = (await total.locator("div > :last-child").allTextContents()).map(money).filter((n) => n > 0);
   // Шины X + монтаж Y = Z
   expect(parts).toHaveLength(3);
   const [goods, mount, sum] = parts;
@@ -67,8 +67,8 @@ test("доставка: цены зон на странице, в корзине
   await expect(page.locator(".mount-opts")).toHaveCount(0);
   await page.locator("#cz").selectOption("z1");
   const total = page.locator(".total-line");
-  await expect(total).toContainText("доставка 990");
-  await expect(total).not.toContainText("монтаж");
+  await expect(total).toContainText(/Доставка990/);
+  await expect(total).not.toContainText("Монтаж");
 });
 
 test("страница размера и диаметра: таблица «цена комплекта с монтажом»", async ({ page }) => {

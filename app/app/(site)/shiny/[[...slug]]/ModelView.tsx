@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import Link from "@/components/Link";
-import TireCard from "@/components/TireCard";
+import SizeGo from "@/components/SizeGo";
+import SizeRows from "@/components/SizeRows";
+import { leftText } from "@/components/TireCard";
+import TireImage from "@/components/TireImage";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
-import { catalog, filterPath, MIN_LANDING, rub, SEASON_NAME, sizeFull, totalQty } from "@/lib/catalog";
+import { catalog, filterPath, MIN_LANDING, pointQty, rub, SEASON_NAME, sizeFull, totalQty } from "@/lib/catalog";
 import { brandModels, modelAtDiameter, modelDiameters, modelDiamIndexable, modelDiamPath, type ModelLine } from "@/lib/models";
 import { ruModelName } from "@/lib/ru-names";
 import { modelIndexable } from "@/lib/models-seen";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import { SITE } from "@/lib/site";
+import type { Tire } from "@/lib/types";
 import { getActivePoints } from "@/lib/store";
-import { FRESH_TEXT } from "@/lib/stock";
+import { FRESH_TEXT, SUPPLIER_DAYS } from "@/lib/stock";
 
 // Страница модели /shiny/<бренд>/<модель>/: все размеры модели в наличии; /shiny/<бренд>/<модель>/r18/ — только диаметр R18
 // (m — позиции диаметра, full — вся модель). Только данные каталога TS и
@@ -57,7 +61,6 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
   const name = d ? `${m.name} R${d}` : m.name;
   const path = d ? modelDiamPath(m, d) : pathOf(m);
   const points = await getActivePoints();
-  const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
   const n = m.items.length;
   // «комплект от» — только по размерам, где четыре шины действительно есть
   const sets = m.items.filter((t) => totalQty(t) >= 4).map((t) => t.price * 4);
@@ -70,14 +73,15 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
     : brandOthers.map((x) => ({ x, href: pathOf(x) }));
   const sizes = [...new Map(m.items.map((t) => [sizeFull(t), t])).values()];
   const suv = m.hasSuv;
-  const mixed = m.studded === null; // колонка «Шипы» — только если в модели есть и те и другие: на телефоне важнее цена
+  // «шипы / липучка» у размера — только если в модели есть и те и другие
+  const extraOf = (t: Tire) => [/suv$/i.test(t.model) && "SUV", m.studded === null && m.season === "winter" && (t.studded ? "шипы" : "липучка")].filter(Boolean).join(", ");
   const photo = m.items.find((t) => t.image)?.image;
   // «… r18», «… r20» — самый частый хвост запросов по модели: цена «от» по каждому диаметру
   // На странице модели — ссылки на страницы диаметров (если они есть) или якоря в таблице; на странице диаметра — соседние диаметры
   const diams = modelDiameters(all).map((x) => ({ ...x, href: diamLinked(all, x.d) ? modelDiamPath(all, x.d) : `${pathOf(all)}#r${x.d}` }));
 
   const FAQ: [string, string][] = [
-    [`Сколько стоят шины ${name}?`, `Сейчас от ${rub(m.min)} до ${rub(m.max)} за шину${setMin ? `, комплект из 4 шин — от ${rub(setMin)}` : ""}. Цена зависит от размера; цены по каждому размеру — в таблице на этой странице.`],
+    [`Сколько стоят шины ${name}?`, `Сейчас от ${rub(m.min)} до ${rub(m.max)} за шину${setMin ? `, комплект из 4 шин — от ${rub(setMin)}` : ""}. Цена зависит от размера; цены по каждому размеру — в списке на этой странице.`],
     [`Какие размеры ${name} есть в наличии?`, `${n} ${plural(n, "позиция", "позиции", "позиций")}, ${d ? "диаметр" : "диаметры"} ${diamRange(m)}: ${sizes.slice(0, 8).map((t) => sizeFull(t)).join(", ")}${sizes.length > 8 ? " и другие" : ""}. Ассортимент обновляется каждую неделю.`],
     ...(m.season === "winter" ? [[`${name} — шипованная или нет?`, m.studded === true ? `Шипованная: все размеры ${name} в нашем каталоге — с шипами.` : m.studded === false ? `Нешипованная (липучка): все размеры ${name} в нашем каталоге — без шипов.` : `В нашем каталоге есть размеры и с шипами, и без — это указано в карточке каждой шины.`] as [string, string]] : []),
     ...(suv ? [[`Есть ли ${name} для кроссовера?`, `Да, часть размеров — версия SUV для кроссоверов и внедорожников, это указано в названии позиции. Подходящий размер — в руководстве по эксплуатации или на табличке в проёме водительской двери.`] as [string, string]] : []),
@@ -87,42 +91,36 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: m.brand, href: filterPath({ brand: m.brandSlug }) }, ...(d ? [{ name: m.line, href: pathOf(m) }, { name: `R${d}` }] : [{ name: m.line }])]} />
-      <section className="section-tight">
-        <h1>Шины {name}</h1>
-        <p className="lead">
-          {ruOf(m) ? `${ruOf(m, d)} — ${kind(m)}` : kind(m)[0].toUpperCase() + kind(m).slice(1)}. В наличии {sizes.length} {plural(sizes.length, "размер", "размера", "размеров")} {diamRange(m)} — от {rub(m.min)} за шину{setMin > 0 && <>, комплект от {rub(setMin)}</>}.
-          {suv ? " Есть версия SUV для кроссоверов." : ""}
-        </p>
-        <p className="small muted">Монтаж в день покупки на своих точках, оплата при получении. {FRESH_TEXT}</p>
-      </section>
-
-      <section className="section-tight">
-        <h2>Размеры и цены {name}</h2>
-        {diams.length > 1 && (
-          <div className="row" style={{ marginBottom: 12 }}>
-            {diams.map((x) => (x.d === d ? <span key={x.d} className="chip on" aria-current="page">R{x.d} — от {rub(x.min)}</span> : <Link key={x.d} className="chip" href={x.href}>R{x.d} — от {rub(x.min)}</Link>))}
+      <section className="mh">
+        <div className="mh-ph"><TireImage seed={m.items[0].id} season={m.season} size={300} src={photo} alt={`Шина ${m.name}`} /></div>
+        <div className="mh-main">
+          <div className="mh-h">
+            <h1>Шины {name}</h1>
+            <p className="lead">{ruOf(m) ? `${ruOf(m, d)} — ${kind(m)}` : kind(m)[0].toUpperCase() + kind(m).slice(1)}{suv ? ", есть версия SUV для кроссоверов" : ""}</p>
           </div>
-        )}
-        <div className="table-scroll">
-          <table className="t t-fit">
-            <thead><tr><th>Размер и индекс</th>{mixed && <th>Шипы</th>}<th>За шину</th><th>За 4 шт</th></tr></thead>
-            <tbody>
-              {m.items.map((t, i) => (
-                <tr key={t.id} id={t.diameter !== m.items[i - 1]?.diameter ? `r${t.diameter}` : undefined}>
-                  <td><Link href={`/shina/${t.slug}/`}>{sizeFull(t)}</Link> {t.loadIndex}{t.speedIndex}{/suv$/i.test(t.model) ? " SUV" : ""}</td>
-                  {mixed && <td>{t.studded ? "да" : "нет"}</td>}
-                  <td className="num">{rub(t.price)}</td>
-                  <td className="num">{totalQty(t) >= 4 ? rub(t.price * 4) : <span className="small muted">есть {totalQty(t)} шт</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="mh-from num"><b>от {rub(m.min)}</b> <span className="muted">за шину{setMin > 0 && <> · комплект от {rub(setMin)}</>}</span> <span className="muted">{sizes.length} {plural(sizes.length, "размер", "размера", "размеров")} {diamRange(m)}</span></div>
+          {diams.length > 1 && (
+            <div className="chips">
+              {d ? <Link className="chip" href={pathOf(all)}>Все размеры</Link> : <span className="chip on" aria-current="page">Все размеры</span>}
+              {diams.map((x) => (x.d === d ? <span key={x.d} className="chip on" aria-current="page">R{x.d} — от {rub(x.min)}</span> : <Link key={x.d} className="chip" href={x.href}>R{x.d} — от {rub(x.min)}</Link>))}
+            </div>
+          )}
+          <div className="mh-act"><SizeGo options={m.items.map((t) => ({ slug: t.slug, label: `${sizeFull(t)} ${t.loadIndex}${t.speedIndex}${extraOf(t) ? ` ${extraOf(t)}` : ""} — ${rub(t.price)}` }))} /></div>
+          <p className="mh-facts">Монтаж в день покупки на своих точках, оплата при получении. Со склада готовим к выдаче {SUPPLIER_DAYS}.</p>
         </div>
       </section>
 
       <section className="section-tight">
-        <h2>{name} в наличии</h2>
-        <div className="grid-4">{m.items.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
+        <h2>Размеры и цены {name}</h2>
+        <SizeRows label={`Размеры и цены ${name}`} rows={m.items.map((t, i) => {
+          const q = Math.min(4, totalQty(t));
+          return {
+            key: t.id, id: t.diameter !== m.items[i - 1]?.diameter ? `r${t.diameter}` : undefined, href: `/shina/${t.slug}/`,
+            label: sizeFull(t), extra: [`${t.loadIndex}${t.speedIndex}`, extraOf(t)].filter(Boolean).join(" "),
+            note: pointQty(t) > 0 ? "есть на точке" : leftText(t) ?? "", price: rub(t.price), sum: q > 1 ? `${q} шт — ${rub(q * t.price)}` : "",
+          };
+        })} />
+        <p className="list-note">{FRESH_TEXT}</p>
       </section>
 
       {others.length > 0 && (

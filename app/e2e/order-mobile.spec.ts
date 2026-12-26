@@ -5,7 +5,7 @@ test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 
 test("телефон: ошибка → фокус на поле; обрыв связи не теряет данные и не создаёт второй заказ; после заказа видно «Спасибо»", async ({ page }) => {
   await openWinterCard(page);
-  await page.locator(".pdp-buy").getByRole("button", { name: /В корзину/ }).click();
+  await page.locator(".pdp-buy .buy-act > .btn").click();
   await page.goto("/korzina/");
   const send = page.getByRole("button", { name: /Оформить заказ/ });
   await page.locator("#cn").fill("Пётр Телефонов");

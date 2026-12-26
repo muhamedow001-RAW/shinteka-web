@@ -5,6 +5,8 @@ import CallbackButton from "@/components/CallbackButton";
 import Link from "@/components/Link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import SizePicker from "@/components/SizePicker";
+import PickBar from "@/components/PickBar";
+import Drop from "@/components/Drop";
 import { offerSeason, SEASON_CONTENT, seasonRank } from "@/lib/season";
 import TireCard from "@/components/TireCard";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
@@ -27,6 +29,8 @@ import SummerGuide from "./SummerGuide";
 import SetPrices from "./SetPrices";
 import { CARS_PATH, carPath, carsWithSize } from "@/lib/cars";
 import GoneModelView, { goneMetadata } from "./GoneModelView";
+
+const STORE_TEXT = "Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sort?: string; tochka?: string; komplekt?: string; page?: string }> };
 
@@ -269,9 +273,10 @@ export default async function Listing(props: Props) {
           </div>
         </section>
       ) : (
-        <section className="section-tight">
+        <section className="list-head">
           <h1>{title} в Санкт-Петербурге</h1>
-          <p className="lead">{items.length ? `${rubberTitle(f)}${nC && !mixedC && f.width ? "C" : ""}: ${modelsCount(items)} ${plural(modelsCount(items), "модель", "модели", "моделей")}, ${items.length} ${plural(items.length, "позиция", "позиции", "позиций")} от ${rub(min)} за шт. ` : isSeasonRoot(f) ? `${f.season === "summer" ? "Летних" : "Зимних"} шин сейчас нет в каталоге — ассортимент обновляется каждую неделю. Оставьте размер в заявке, перезвоним и скажем по наличию. ` : "Сейчас нет в наличии. "}Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на точку, монтаж — на точках в СПб и Янино.</p>
+          {items.length ? <p className="lead">{modelsCount(items)} {plural(modelsCount(items), "модель", "модели", "моделей")} от {rub(min)} за шину</p>
+            : <p className="lead">{isSeasonRoot(f) ? `${f.season === "summer" ? "Летних" : "Зимних"} шин сейчас нет в каталоге — ассортимент обновляется каждую неделю. Оставьте размер в заявке, перезвоним и скажем по наличию.` : "Сейчас нет в наличии."} {STORE_TEXT}</p>}
           {mixedC > 0 && <p className="small muted">Из них {mixedC} {plural(mixedC, "позиция", "позиции", "позиций")} — <Link href="/shiny/legkogruzovye/">лёгкогрузовые шины C</Link> для микроавтобусов и фургонов, в карточках отмечены значком «Лёгкогрузовая».</p>}
         </section>
       )}
@@ -322,39 +327,45 @@ export default async function Listing(props: Props) {
                 })}
               </div>
             )}
-            <p className="small muted" style={{ margin: "16px 0 8px" }}>Поиск только среди шин {bs.name}:</p>
           </section>
         );
       })()}
-      <SizePicker brand={f.brand} initial={{ width: f.width, profile: f.profile, diameter: f.diameter, season: f.season ? SEASON_NAME[f.season].slug : "" }} />
-      <div className="row" style={{ marginTop: 16 }}>
-        {chip("Все сезоны", { ...base, season: undefined, studded: undefined }, !f.season)}
-        {chip("Зимние", { ...base, season: "winter" }, f.season === "winter" && f.studded === undefined)}
-        {chip("Шипованные", { ...base, season: "winter", studded: true }, f.studded === true)}
-        {chip("Нешипованные", { ...base, season: "winter", studded: false }, f.studded === false)}
-        {chip("Летние", { ...base, season: "summer", studded: undefined }, f.season === "summer")}
-        {chip("Всесезонные", { ...base, season: "allseason", studded: undefined }, f.season === "allseason")}
+      <div className="fbar">
+        <PickBar key={canonical} f={f} />
+        <div className="fbar-row">
+          {f.season === "winter" ? <>
+            {chip("Все зимние", { ...base, studded: undefined }, f.studded === undefined)}
+            {chip("Шипы", { ...base, studded: true }, f.studded === true)}
+            {chip("Липучка", { ...base, studded: false }, f.studded === false)}
+          </> : <>
+            {chip("Все сезоны", { ...base, season: undefined, studded: undefined }, !f.season)}
+            {chip("Зимние", { ...base, season: "winter" }, false)}
+            {chip("Летние", { ...base, season: "summer" }, f.season === "summer")}
+            {f.season === "allseason" && chip("Всесезонные", base, true)}
+          </>}
+          {items.length > 0 && <>
+            <Drop key={`b${canonical}`} className={`drop${f.brand ? " on" : ""}`} label={bs?.name ?? "Бренд"}>
+              {chip("Все бренды", { ...base, brand: undefined }, !f.brand)}
+              {brandsInStock().map((b) => chip(b.name, { ...base, brand: b.slug }, f.brand === b.slug))}
+            </Drop>
+            <Drop key={`t${canonical}`} className={`drop${tochka ? " on" : ""}`} label={tochka ? `Сегодня: ${names[tochka]}` : "Забрать сегодня"}>
+              <Link className={`chip${!tochka ? " on" : ""}`} href={qs({ sort: sp.sort, komplekt })} rel="nofollow">Любая точка</Link>
+              {points.map((p) => <Link key={p.id} className={`chip${tochka === p.id ? " on" : ""}`} href={qs({ sort: sp.sort, tochka: p.id, komplekt })} rel="nofollow">{p.name}</Link>)}
+            </Drop>
+            <Link className={`chip${komplekt ? " on" : ""}`} href={qs({ sort: sp.sort, tochka, komplekt: !komplekt })} rel="nofollow">Есть комплект 4 шт</Link>
+          </>}
+        </div>
       </div>
-      {items.length > 0 && <>
-      <div className="row" style={{ marginTop: 12 }}>
-        <span className="small muted">Бренд:</span>
-        {brandsInStock().map((b) => chip(b.name, { ...base, brand: f.brand === b.slug ? undefined : b.slug }, f.brand === b.slug))}
-      </div>
-      <div className="row" style={{ marginTop: 12 }}>
-        <span className="small muted">Забрать сегодня:</span>
-        <Link className={`chip${!tochka ? " on" : ""}`} href={qs({ sort: sp.sort, komplekt })} rel="nofollow">Любая точка</Link>
-        {points.map((p) => <Link key={p.id} className={`chip${tochka === p.id ? " on" : ""}`} href={qs({ sort: sp.sort, tochka: p.id, komplekt })} rel="nofollow">{p.name}</Link>)}
-        <Link className={`chip${komplekt ? " on" : ""}`} href={qs({ sort: sp.sort, tochka, komplekt: !komplekt })} rel="nofollow">Есть комплект 4 шт</Link>
-      </div>
-      <div className="row" style={{ margin: "24px 0 16px", justifyContent: "space-between" }}>
-        <span className="small muted">Найдено: {list.length}{list.length !== items.length ? ` из ${items.length}` : ""}</span>
-        <nav className="row small" aria-label="Сортировка">
-          <span className="muted">Сортировка:</span>
-          <Link href={qs({ tochka, komplekt })} aria-current={!sp.sort ? "page" : undefined}>дешевле</Link>
-          <Link href={qs({ sort: "price-desc", tochka, komplekt })} rel="nofollow">дороже</Link>
-        </nav>
-      </div>
-      </>}
+      {items.length > 0 && (
+        <div className="found small">
+          <span className="muted">Найдено: <b>{list.length}</b>{list.length !== items.length ? ` из ${items.length}` : ""}</span>
+          <nav aria-label="Сортировка">
+            <span className="muted">Сначала</span>
+            <Link href={qs({ tochka, komplekt })} aria-current={!sp.sort ? "page" : undefined}>дешевле</Link>
+            <Link href={qs({ sort: "price-desc", tochka, komplekt })} aria-current={sp.sort ? "page" : undefined} rel="nofollow">дороже</Link>
+          </nav>
+        </div>
+      )}
       {list.length ? (
         <>
           <div className="grid-4">{shown.map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
@@ -376,6 +387,10 @@ export default async function Listing(props: Props) {
             <div className="row" style={{ alignItems: "center" }}>{!items.length && otherSeason(f) ? <Link className="btn btn-primary" href={canonicalPath(otherSeason(f)!)}>{f.width ? sizeLabel(f as Required<Filter>) : `R${f.diameter}`} другого сезона</Link> : isSeasonRoot(f) && !items.length ? <CallbackButton variant="primary" label="Оставить размер" /> : <Link className="btn btn-primary" href="/shiny/">Весь каталог</Link>}<CallButton variant="link" label="Уточнить наличие" />{isSeasonRoot(f) && !items.length ? <Link href="/shiny/">Шины в наличии</Link> : <CallbackButton label="Перезвоните мне" />}</div>
           </div>
         </div>
+      )}
+
+      {!bs && items.length > 0 && (
+        <p className="list-note">{rubberTitle(f)}{nC && !mixedC && f.width ? "C" : ""}: {modelsCount(items)} {plural(modelsCount(items), "модель", "модели", "моделей")}, {items.length} {plural(items.length, "позиция", "позиции", "позиций")} от {rub(min)} за шт. {STORE_TEXT}</p>
       )}
 
       {bs && (

@@ -19,6 +19,8 @@
 .hdr-search input:focus { outline: 0; }
 .hdr-search:focus-within { box-shadow: 0 0 0 3px rgba(242,183,5,.6); }
 .hdr-search button { border: 0; background: var(--c-ink-2); color: #fff; font: 600 14px var(--font); padding: 0 var(--s-4); cursor: pointer; }
+.hdr-search + .hdr-find ~ .hdr-cart { margin-left: auto; }
+.hdr-search:has(+ .hdr-find) { max-width: 640px; }
 .hdr .hdr-book { color: var(--c-ink); margin-left: auto; }
 .hdr .hdr-book:hover { text-decoration: none; }
 .hdr-call, .hdr-find { display: none; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: var(--r-md); }
@@ -69,6 +71,7 @@
 @media (max-width: 960px) {
   .hdr .hdr-book { display: none; }
   .hdr-search { margin-left: auto; }
+  .hdr-search + .hdr-find ~ .hdr-cart { margin-left: 0; }
 }
 
 /* ── Телефон ── */
@@ -121,6 +124,15 @@
 .secbar-i:hover .secbar-ic { background: linear-gradient(145deg, #FFE48A, #F2B705); }
 @media (max-width: 960px) { .secbar-in { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 760px) { .secbar { display: none; } .logo { font-size: 0; } .logo-word { display: none; } }
+
+/* внутренние страницы: те же разделы одной строкой 52 px */
+.secbar-line { box-shadow: none; }
+.secbar-line .secbar-in { display: flex; gap: 0; justify-content: space-between; padding-top: 0; padding-bottom: 0; min-height: 52px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.secbar-line .secbar-in::-webkit-scrollbar { display: none; }
+.secbar-line .secbar-i { display: flex; flex: none; align-items: center; gap: 6px; padding: 10px 5px; white-space: nowrap; font-size: 14px; }
+.secbar-line .secbar-i:hover { transform: none; }
+.secbar-line .secbar-ic, .secbar-line .secbar-i:hover .secbar-ic { width: auto; height: auto; background: none; box-shadow: none; border-radius: 0; }
+.secbar-line .secbar-ic svg { width: 18px; height: 18px; }
 
 /* Баннер cookie (152-ФЗ) — над нижней панелью телефона */
 .cookie-bar { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 45; max-width: 720px; margin: 0 auto; display: flex; gap: 16px; align-items: center; justify-content: space-between; background: #fff; border: 1px solid var(--c-border); border-radius: 12px; box-shadow: var(--shadow-3, 0 12px 32px rgba(31,41,51,.18)); padding: 14px 16px; }

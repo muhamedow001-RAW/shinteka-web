@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { SecNav } from "./HomeChrome";
 import type { Tile } from "@/lib/sections";
 
 // Крупные разделы под шапкой — жалоба владельца 01.12: «разделы мелко в шапке, не видно».
@@ -21,12 +22,12 @@ const ITEMS: { href: string; label: string; d: string }[] = [
 export default function SectionsBar({ tiles }: { tiles?: Tile[] }) {
   const items = tiles ?? ITEMS;
   return (
-    <nav className="secbar" aria-label="Разделы">
+    <SecNav>
       <div className="wrap secbar-in">
         {items.map((x) => (
           <Link key={x.label} href={x.href} className="secbar-i"><span className="secbar-ic"><I d={x.d} /></span>{x.label}</Link>
         ))}
       </div>
-    </nav>
+    </SecNav>
   );
 }

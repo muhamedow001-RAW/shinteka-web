@@ -160,24 +160,7 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
   );
 
   return (
-    <div className="cart">
-      <div className="stack">
-        {goneNote}
-        {rows.map((r) => (
-          <div key={r.tireId} className="card cart-row">
-            <div><Link href={`/shina/${r.t.slug}/`}><b>{r.t.name}</b></Link><div className="small muted">{r.t.size} · {rub(r.t.price)} за шт</div>{r.cut && <div className="small" role="status">Доступно {r.t.max} шт</div>}</div>
-            <div className="row" style={{ gap: 6 }}>
-              <button className="btn btn-quiet btn-sm" aria-label="Меньше" onClick={() => set(r.tireId, r.qty - 1)}>−</button>
-              <span className="num" style={{ minWidth: 24, textAlign: "center" }}>{r.qty}</span>
-              <button className="btn btn-quiet btn-sm" aria-label="Больше" disabled={r.qty >= r.t.max} onClick={() => set(r.tireId, r.qty + 1)}>+</button>
-            </div>
-            <b className="num">{rub(r.qty * r.t.price)}</b>
-          </div>
-        ))}
-        <button className="btn btn-quiet btn-sm" style={{ alignSelf: "flex-start" }} onClick={clear}>Очистить корзину</button>
-      </div>
-
-      <form className="panel stack" onSubmit={(e) => {
+      <form className="cart" onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         start(async () => {
@@ -195,7 +178,22 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
           if (res.ok) { clear(); try { sessionStorage.removeItem(REQ_KEY); } catch {} }
         });
       }}>
-        <h3>Оформление</h3>
+      <div className="stack">
+        {goneNote}
+        {rows.map((r) => (
+          <div key={r.tireId} className="card cart-row">
+            <div><Link href={`/shina/${r.t.slug}/`}><b>{r.t.name}</b></Link><div className="small muted">{r.t.size} · {rub(r.t.price)} за шт</div>{r.cut && <div className="small" role="status">Доступно {r.t.max} шт</div>}</div>
+            <div className="row" style={{ gap: 6 }}>
+              <button type="button" className="btn btn-quiet btn-sm" aria-label="Меньше" onClick={() => set(r.tireId, r.qty - 1)}>−</button>
+              <span className="num" style={{ minWidth: 24, textAlign: "center" }}>{r.qty}</span>
+              <button type="button" className="btn btn-quiet btn-sm" aria-label="Больше" disabled={r.qty >= r.t.max} onClick={() => set(r.tireId, r.qty + 1)}>+</button>
+            </div>
+            <b className="num">{rub(r.qty * r.t.price)}</b>
+          </div>
+        ))}
+        <button type="button" className="btn btn-quiet btn-sm" style={{ alignSelf: "flex-start" }} onClick={clear}>Очистить корзину</button>
+        <div className="panel stack">
+        <h2 className="h3">Получение и монтаж</h2>
         <div className="mc-group" role="radiogroup" aria-label="Как получить">
           <button type="button" role="radio" aria-checked={how === "pickup"} className={`chip${how === "pickup" ? " on" : ""}`} onClick={() => setHow("pickup")}>Забрать на точке</button>
           <button type="button" role="radio" aria-checked={how === "delivery"} className={`chip${how === "delivery" ? " on" : ""}`} onClick={() => setHow("delivery")}>Доставка</button>
@@ -231,17 +229,29 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
           )}
           {withMount && rows.some((r) => r.t.lp) && <p className="small muted mount-extra">Доплата за низкий профиль и RunFlat уже в цене.</p>}
         </fieldset>}
-        <div className="total-line num">
-          <span>Шины {rub(goods)}</span>{mount > 0 && <><span className="muted">+</span><span>монтаж {rub(mount)}</span></>}{ship > 0 && <><span className="muted">+</span><span>доставка {rub(ship)}</span></>}<span className="muted">=</span><b>{rub(goods + mount + ship)}</b>
         </div>
-        <p className="small" style={{ color: "var(--c-success)" }}>Оплата при получении.</p>
+        <div className="panel stack">
+        <h2 className="h3">Контакты</h2>
+        <div className="cart-2">
         <div className={`field${err.name ? " err" : ""}`}><label htmlFor="cn">Имя</label><input id="cn" aria-invalid={Boolean(err.name)} aria-describedby="cn-e" className="ym-disable-keys" name="name" autoComplete="name" required maxLength={60} />{err.name && <div id="cn-e" className="msg">{err.name}</div>}</div>
         <div className={`field${err.phone ? " err" : ""}`}><label htmlFor="ct">Телефон</label><input id="ct" aria-invalid={Boolean(err.phone)} aria-describedby="ct-e" className="ym-disable-keys" name="phone" type="tel" autoComplete="tel" required maxLength={30} />{err.phone && <div id="ct-e" className="msg">{err.phone}</div>}</div>
+        </div>
         <div className="field"><label htmlFor="cc">Комментарий</label><textarea id="cc" className="ym-disable-keys" name="comment" maxLength={500} /></div>
+        </div>
+      </div>
+      <div className="panel stack cart-sum">
+        <h2 className="h3">Ваш заказ</h2>
+        <div className="total-line num">
+          <div><span>Шины, {wheels} шт</span><span>{rub(goods)}</span></div>
+          {mount > 0 && <div><span>Монтаж</span><span>{rub(mount)}</span></div>}
+          {ship > 0 && <div><span>Доставка</span><span>{rub(ship)}</span></div>}
+          <div><span>Итого</span><b>{rub(goods + mount + ship)}</b></div>
+        </div>
+        <p className="small" style={{ color: "var(--c-success)" }}>Оплата при получении.</p>
         <label className="row small" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" name="consent" required /> <span>Согласен на <Link href="/soglasie/" target="_blank">обработку персональных данных</Link> по <Link href="/politika/" target="_blank">политике</Link></span></label>
         {state.message && !state.ok && <p role="alert" style={{ color: "var(--c-error)" }}>{state.message}</p>}
         <button className="btn btn-primary" disabled={pending}>{pending ? "Оформляем…" : `Оформить заказ · ${rub(total)}`}</button>
+      </div>
       </form>
-    </div>
   );
 }
