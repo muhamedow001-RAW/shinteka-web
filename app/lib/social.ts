@@ -34,7 +34,7 @@ export interface SocialData { articles: Article[]; tires: Tire[]; prices: Prices
   /** подписчиков Telegram-канала; не узнали — нет значения, пост партнёрам ждёт */
   subscribers?: number }
 
-const HOUR_FROM = 10, HOUR_TO = 20; // по Москве: ночью не публикуем
+const HOUR_FROM = 10, HOUR_TO = 23; // по Москве: ночью не публикуем; вечер — на случай, если компьютер днём спал
 const msk = (d: Date) => new Date(d.getTime() + 3 * 3600e3);
 
 /** Статья не к сезону: зимой не пишем про летние шины, летом — про лёд и шипы */

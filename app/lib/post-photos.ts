@@ -29,7 +29,7 @@ const RULES: [RegExp, Stock[]][] = [
   [/каш[аеу] на дорог/i, ["gorod-sneg", "doroga-zima", "yama"]], [/летней резине зимой/i, ["sledy-sneg", "protektor-leto", "gorod-noch"]], [/отличить зимнюю/i, ["zimnyaya", "protektor-leto"]],
   [/m\+s|снежинк/i, ["zimnyaya", "protektor-sneg", "sledy-sneg"]], [/летом/i, ["protektor-makro", "dozhd-avto", "protektor-leto"]], [/зимние на летние|менять зимние|летнюю резину/i, ["vesna", "protektor-leto", "stopka-disk"]],
   [/для кроссовера.*дач|летние шины для кроссовера/i, ["protektor-makro", "protektor-leto", "dozhd-avto"]], [/летн/i, SUMMER], [/ям[ыа] /i, ["yama", "vesna", "spustilo-2"]],
-  [/поменять колесо/i, ["zamena-kolesa", "klyuch", "klyuch-2"]], [/докатк|запаск/i, ["zamena-kolesa", "spustilo", "klyuch"]], [/затяжк|гайк|гаек|секретк|болт/i, ["klyuch-2", "bolt-nasadka", "gaykovert", "klyuch"]],
+  [/прикип/i, ["klyuch-2", "zamena-kolesa", "gaykovert"]], [/поменять колесо/i, ["zamena-kolesa", "klyuch", "klyuch-2"]], [/докатк|запаск/i, ["zamena-kolesa", "spustilo", "klyuch"]], [/затяжк|гайк|гаек|секретк|болт/i, ["klyuch-2", "bolt-nasadka", "gaykovert", "klyuch"]],
   [/после шиномонтажа: протяжка|проверить после/i, ["bolt-nasadka", "gaykovert", "klyuch-2"]], [/бу шин/i, ["bu-stopka", "bu-kucha", "staraya"]], [/сдать старые/i, ["bu-kucha", "kucha", "bu-stopka"]],
   [/трещин|срок службы|пять признаков/i, ["staraya", "bu-stopka", "glubinomer"]], [/год выпуска/i, ["bokovina", "stopka", "razmer"]], [/глубин/i, ["glubinomer", "protektor-makro"]], [/неравномерн/i, ["bu-stopka", "protektor-leto", "glubinomer"]],
   [/прокол|пробило|спускает|спущенн|герметик|вулканиз|порез|грыж|runflat|камерн/i, ["spustilo-2", "spustilo", "stanok", "montazh-ruki", "koleso-perchatki"]],
