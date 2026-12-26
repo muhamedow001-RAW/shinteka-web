@@ -26,7 +26,8 @@ ok("опубликованные темы не выбираются повтор
   for (const a of articles) assert.ok(!picked.some((t) => t.slug === a.slug));
 });
 
-const topic = plan[0];
+// проверяем приём новой темы: slug не должен быть занят. Все темы плана вышли — берём тему с пробным slug
+const topic = { ...plan[0], slug: "proverka-priema" };
 const good = templateArticle(topic, paths);
 const failed = (d: AgentDraft) => runChecks(d, { others: articles, paths, keyword: topic.keyword }).filter((c) => !c.ok).map((c) => c.name);
 
