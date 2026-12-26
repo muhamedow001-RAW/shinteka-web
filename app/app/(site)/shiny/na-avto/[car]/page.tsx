@@ -71,10 +71,13 @@ export default async function CarPage({ params }: Props) {
   const hasFull = !!car.pressure?.rows.some((r) => r.fullFront !== undefined);
   const byVersion = versions.map((ver) => `${list(sizes.filter((v) => v.x.version === ver).map((v) => v.label))}${ver ? ` (${ver})` : ""}`).join(", ");
 
+  // у низкого профиля цена другая: если у одного диаметра их две, называем размер, а не диаметр
+  const mountLines = [...new Set(bySize.map((v) => `${bySize.some((o) => o.x.diameter === v.x.diameter && o.mount !== v.mount) ? v.label : `R${v.x.diameter}`} — ${rub(v.mount)}`))];
+
   const FAQ: [string, string][] = [
     [`Какой размер шин на ${car.acc}?`, `Производитель указывает ${byVersion}. Какой стоит на вашей машине, видно на табличке в проёме водительской двери и на боковине шины.`],
     ...(withLoad.length ? [[`Какой индекс нагрузки нужен?`, `Не ниже заводского: ${loads.size === 1 ? `${withLoad[0].x.load}${withLoad.length > 1 ? " для всех размеров" : ""}` : list(withLoad.map((v) => `${v.x.load} для ${v.label}`))}. Больше можно, меньше нельзя.`] as [string, string]] : []),
-    [`Сколько стоит шиномонтаж ${car.name}?`, `Полный шиномонтаж четырёх колёс: ${list([...new Map(bySize.map((v) => [v.x.diameter, `R${v.x.diameter} — ${rub(v.mount)}`])).values()])}. Туда входят снятие и установка, замена шины, балансировка и мойка. Со своими шинами цена та же.`],
+    [`Сколько стоит шиномонтаж ${car.name}?`, `Полный шиномонтаж четырёх колёс: ${list(mountLines)}. Туда входят снятие и установка, замена шины, балансировка и мойка. Со своими шинами цена та же.`],
     ...(norm ? [[`Какое давление в шинах ${car.ru}?`, `${norm[0].toUpperCase()}${norm.slice(1)}. Это норма для холодных шин из руководства к машине.`] as [string, string]]
       : car.pressure ? [[`Какое давление в шинах ${car.ru}?`, car.pressure.note] as [string, string]] : []),
     ["Можно ли поставить другой размер?", "Размер, категория скорости и нагрузка должны быть предусмотрены производителем машины — это требование Перечня неисправностей. Если хочется другой диаметр, выбирайте из заводского списка."],

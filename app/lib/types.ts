@@ -21,8 +21,8 @@ export interface Tire {
   lightTruck?: boolean;
   dotYear: number; // год производства из фида, если есть; на сайте НЕ показываем (данных по каждой шине нет, владелец 05.12)
   price: number; // ₽ за 1 шт
-  euGrip: "A" | "B" | "C" | "D" | "E";
-  euNoise: number; // дБ
+  euGrip?: "A" | "B" | "C" | "D" | "E";
+  euNoise?: number; // дБ
   country: string;
   /** фото из фида Tires Sync (первое https); нет — рисуем заглушку */
   image?: string;

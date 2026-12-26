@@ -25,8 +25,9 @@ trap 'rm -rf "${WORK:?}"' EXIT
 # Копируем при работающем сайте: каждый файл он заменяет целиком (запись во временный + переименование),
 # поэтому половинчатых файлов в копии не бывает. Временные *.tmp не берём.
 mkdir "$WORK/set"
-# Фото шин (data/photos) не копируем: сайт скачивает их сам после обмена с Tires Sync.
-rsync -a --exclude='*.tmp' --exclude='/data/photos/' "$SHARED/data" "$SHARED/content" "$WORK/set/"
+# Фото шин (data/photos) не копируем: сайт скачивает их сам после обмена с Tires Sync. Снимки для постов
+# (data/stock) — тоже: их скачивает tools/stock/get.sh.
+rsync -a --exclude='*.tmp' --exclude='/data/photos/' --exclude='/data/stock/' "$SHARED/data" "$SHARED/content" "$WORK/set/"
 if [ -f "$STATE/articles-base.json" ]; then mkdir "$WORK/set/state"; cp "$STATE/articles-base.json" "$WORK/set/state/"; fi
 
 bad=''

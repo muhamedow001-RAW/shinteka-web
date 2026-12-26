@@ -34,6 +34,8 @@ export function yandexFeed(tires: Tire[], site: string, company: string, at = ne
       `<price>${t.price}</price><currencyId>RUR</currencyId><categoryId>${CATS[t.season] ?? 1}</categoryId>`,
       t.image ? `<picture>${xml(t.image)}</picture>` : "",
       "<delivery>true</delivery><pickup>true</pickup>",
+      // до точки везём бесплатно, со склада готовим 1–2 дня (владелец 05.12); срок доставки на адрес согласует менеджер — в фид его не пишем
+      `<pickup-options><option cost="0" days="${t.stock.some((s) => s.pointId !== "supplier" && s.qty > 0) ? "0" : "1-2"}"/></pickup-options>`,
       `<description>${xml(`${name}. ${rub(t.price)} за шину. Самовывоз с точек в Санкт-Петербурге и Янино с шиномонтажом в день покупки или доставка по СПб и Ленобласти.`)}</description>`,
       "<sales_notes>Оплата при получении</sales_notes>",
       ...params.map(([k, v]) => `<param name="${xml(k)}">${xml(v)}</param>`),

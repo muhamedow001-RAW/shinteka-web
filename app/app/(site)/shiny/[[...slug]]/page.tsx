@@ -392,6 +392,7 @@ export default async function Listing(props: Props) {
       {!bs && items.length > 0 && (
         <p className="list-note">{rubberTitle(f)}{nC && !mixedC && f.width ? "C" : ""}: {modelsCount(items)} {plural(modelsCount(items), "модель", "модели", "моделей")}, {items.length} {plural(items.length, "позиция", "позиции", "позиций")} от {rub(min)} за шт. {STORE_TEXT}</p>
       )}
+      {items.length > 0 && <p className="b2b-note small muted">Вы шиномонтаж или продаёте шины? Для партнёров цены ниже розничных: <Link href="/partneram/">условия и личный кабинет</Link>.</p>}
 
       {bs && (
         <>

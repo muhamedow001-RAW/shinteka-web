@@ -5,6 +5,9 @@ import { profileName } from "@/lib/integrations";
 import { getActivePoints, getIntegrations } from "@/lib/store";
 import { SITE } from "@/lib/site";
 
+/** Год по Москве: сервер может жить по UTC */
+const mskYear = () => new Date(Date.now() + 3 * 3600e3).getUTCFullYear();
+
 export default async function Footer() {
   const [points, integrations] = await Promise.all([getActivePoints(), getIntegrations()]);
   const profiles = (integrations.profiles ?? []).map((url) => ({ url, name: profileName(url) })).filter((p) => p.name);
@@ -65,7 +68,7 @@ export default async function Footer() {
       </div>
       <div className="wrap ftr-bottom ftr-dim">
         <span role="img" aria-label="Шинтека"><Logo /></span>
-        <span>© {new Date().getFullYear()} Шинтека. Шины и шиномонтаж в СПб и Ленобласти.</span>
+        <span>© {mskYear()} Шинтека. Шины и шиномонтаж в СПб и Ленобласти.</span>
         <span>Информация на сайте не является публичной офертой, цены и наличие подтверждаем при заказе.</span>
       </div>
     </footer>

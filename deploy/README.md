@@ -219,7 +219,7 @@ bash /srv/shinteka/repo/deploy/check.sh
 |---|---|---|
 | `data/`: orders, callbacks, partners, bookings | покупатели и админка | ничего |
 | `data/`: prices, delivery, home, brands, integrations, legal, season, points, sections, `backups/`, admin-auth | админка | ничего |
-| `data/`: ts-catalog, ts-points, ts-orders, ts-bookings, ts-outbox, ts-events, ts-seen, ts-state, models-seen, indexnow, social | фоновый обмен | ничего |
+| `data/`: ts-catalog, ts-points, ts-orders, ts-bookings, ts-outbox, ts-events, ts-seen, ts-state, models-seen, landings-seen, lastmod, indexnow, social | фоновый обмен | ничего |
 | `content/articles.json` | админка меняет статус; git приносит новые и переписанные статьи | **сливает** |
 | `content/agent-settings.json` | админка | ничего; из git берётся, только если файла ещё нет |
 

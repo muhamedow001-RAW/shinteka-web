@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CARS, MAKES, carPath, carTires, makePath } from "@/lib/cars";
 import { applyFilter, brandsInStock, catalog, filterPath } from "@/lib/catalog";
 import { currentSigs, mergeLastmod, stampLastmod, tiresOfPath, tiresSig } from "@/lib/lastmod";
 import { brandModels, modelDiamPath, modelDiameters } from "@/lib/models";
@@ -38,6 +39,17 @@ describe("дата изменения страниц каталога (карт�
     const d = modelDiameters(m)[0].d;
     expect(tiresOfPath(modelDiamPath(m, d))).toEqual(m.items.filter((t) => t.diameter === d));
     expect(tiresOfPath("/shiny/net-takogo/net-takoy/")).toEqual([]);
+  });
+
+  it("у страниц машин и марок тоже есть дата: меняется от цены подходящей шины", () => {
+    const list = catalog();
+    const car = CARS.find((c) => c.sizes.some((x) => carTires(x, list).length))!;
+    const own = car.sizes.flatMap((x) => carTires(x, list))[0];
+    const was = currentSigs([], list), now = currentSigs([], list.map((t) => (t.id === own.id ? { ...t, price: t.price + 100 } : t)));
+    for (const p of [...CARS.map(carPath), ...MAKES.map(makePath)]) expect(was[p]).toBeTruthy();
+    expect(now[carPath(car)]).not.toBe(was[carPath(car)]);
+    const other = CARS.find((c) => !c.sizes.some((x) => carTires(x, list).some((t) => t.id === own.id)))!;
+    expect(now[carPath(other)]).toBe(was[carPath(other)]);
   });
 
   it("повторный расчёт на том же каталоге дату не двигает, файл хранит все страницы", () => {

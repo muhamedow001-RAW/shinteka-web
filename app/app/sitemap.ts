@@ -43,6 +43,8 @@ async function articles(): Promise<MetadataRoute.Sitemap> {
 
 async function pages(): Promise<MetadataRoute.Sitemap> {
   const points = await getActivePoints();
+  const lm = stampLastmod(landingPaths());
+  const at = (p: string) => (lm[p] ? { lastModified: lm[p].at } : {});
   const info = ["/dostavka/", "/garantiya/", "/kontakty/", "/o-nas/"];
   return [
     { url: abs("/"), changeFrequency: "daily", priority: 1 },
@@ -55,8 +57,8 @@ async function pages(): Promise<MetadataRoute.Sitemap> {
     ...(catalog().filter(isLightTruck).length >= MIN_LANDING ? [{ url: abs("/shiny/legkogruzovye/"), changeFrequency: "daily" as const, priority: 0.8 }] : []),
     ...(catalog().filter(isRunflat).length >= MIN_LANDING ? [{ url: abs("/shiny/runflat/"), changeFrequency: "daily" as const, priority: 0.7 }] : []),
     { url: abs(CARS_PATH), changeFrequency: "weekly", priority: 0.8 },
-    ...MAKES.map((m) => ({ url: abs(makePath(m)), changeFrequency: "daily" as const, priority: 0.8 })),
-    ...CARS.map((c) => ({ url: abs(carPath(c)), changeFrequency: "daily" as const, priority: 0.8 })),
+    ...MAKES.map((m) => ({ url: abs(makePath(m)), ...at(makePath(m)), changeFrequency: "daily" as const, priority: 0.8 })),
+    ...CARS.map((c) => ({ url: abs(carPath(c)), ...at(carPath(c)), changeFrequency: "daily" as const, priority: 0.8 })),
     ...points.map((p) => ({ url: abs(`/shinomontazh/${p.slug}/`), changeFrequency: "weekly" as const, priority: 0.7 })),
     { url: abs("/tochki/"), changeFrequency: "weekly", priority: 0.6 },
     { url: abs("/brendy/"), changeFrequency: "weekly", priority: 0.6 },

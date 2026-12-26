@@ -19,6 +19,12 @@ describe("товарный фид Яндекса", () => {
     expect(out).toContain(`https://shinteka.ru/shina/${live[0].slug}/`);
     expect(out).toContain('date="2026-12-23T03:00:00+03:00"');
   });
+  it("самовывоз: со склада 1–2 дня, есть на точке — сегодня, бесплатно", () => {
+    const t = catalog()[0];
+    const feed = (pointId: string) => yandexFeed([{ ...t, stock: [{ pointId, qty: 8, readyDate: "" }] }], "https://shinteka.ru", "Шинтека", now);
+    expect(feed("supplier")).toContain('<pickup-options><option cost="0" days="1-2"/></pickup-options>');
+    expect(feed("yunona")).toContain('<pickup-options><option cost="0" days="0"/></pickup-options>');
+  });
   it("данные из фида поставщика не ломают XML", () => {
     const t = { ...catalog()[0], model: `A&B <script>"'\u0001`, image: "https://x.ru/a.jpg?a=1&b=2" };
     const o = yandexFeed([t], "https://shinteka.ru", "Ш & Ко", now);

@@ -2,11 +2,9 @@ import "server-only";
 import { notify } from "../notify";
 import { refreshCustomerStatus } from "../order-notify";
 import { revalidatePath } from "next/cache";
-import { catalog } from "../catalog";
 import { freshTsCatalog } from "../catalog-source";
 import { rememberLandings } from "../landings-seen";
 import { rememberModels } from "../models-seen";
-import type { Tire } from "../types";
 import { LIMITS } from "../tires-sync/contract";
 import { ts } from "../tires-sync/client";
 import type { TsPoint, TsTire } from "../tires-sync/types";
@@ -15,9 +13,6 @@ import { FILES, readJson, updateJson, withLock, writeJson } from "./files";
 import { applyTsOrder } from "./orders";
 
 // Локальная копия каталога TS (app/data/ts-catalog.json + rev) и переключатель источника CATALOG_SOURCE=demo|ts.
-
-export const CATALOG_TAG = "ts-catalog";
-export const POINTS_TAG = "ts-points";
 
 export interface CatalogFile {
   rev: number;
@@ -42,13 +37,8 @@ export const getTsPoints = () => readJson<TsPoint[]>(FILES.points, []);
 const readState = () => readJson<StateFile>(FILES.state, { ordersRev: 0, ordersAt: null });
 
 
-/** Каталог для страниц: demo → lib/catalog; ts → локальная копия TS (lib/catalog-source.ts) */
-export async function getCatalog(): Promise<Tire[]> {
-  return catalog();
-}
-
-function revalidate(tag: string) {
-  void tag;
+/** Сброс страниц, когда обмен запущен запросом (вебхук, админка); фоновый цикл сбрасывает сам — site-revalidate.ts */
+function revalidate() {
   try {
     revalidatePath("/", "layout");
   } catch {
@@ -113,8 +103,7 @@ export function fullSync(): Promise<SyncResult> {
       await writeJson(FILES.points, points);
       await updateJson<CatalogFile>(FILES.catalog, EMPTY, () => ({ rev, fullAt: now, deltaAt: now, items }));
       await remember();
-      revalidate(CATALOG_TAG);
-      revalidate(POINTS_TAG);
+      revalidate();
       const total = Object.keys(items).length;
       await noteSkipped(skipped);
       // резкое сокращение принимаем (так бывало законно), но владелец должен об этом узнать
@@ -174,7 +163,7 @@ export async function deltaSync(): Promise<SyncResult> {
       });
       await remember();
       await noteSkipped(skipped);
-      revalidate(CATALOG_TAG);
+      revalidate();
       await journal({ kind: "sync", type: "deltaSync", result: "ok", detail: `rev ${cur.rev}→${rev}, изменено ${n}, снято ${removed.size}` });
       return { mode: "delta" as const, rev, changed: n, removed: removed.size, total };
     } catch (e) {
@@ -203,7 +192,7 @@ export async function markOffersUnavailable(ids: string[]): Promise<number> {
     }
     return f;
   });
-  if (n) revalidate(CATALOG_TAG);
+  if (n) revalidate();
   return n;
 }
 
@@ -216,8 +205,7 @@ export async function upsertPoint(p: TsPoint | { id: number; deleted: true }): P
     if (prev && prev.updatedAt > p.updatedAt) return list; // старое событие
     return [...rest, p].sort((a, b) => a.id - b.id);
   });
-  revalidate(POINTS_TAG);
-  revalidate(CATALOG_TAG); // остатки по точкам зависят от списка точек
+  revalidate(); // остатки по точкам зависят от списка точек
 }
 
 /** Сверка заказов: /orders/changes с прошлого rev (на случай потерянных вебхуков) */

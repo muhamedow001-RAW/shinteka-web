@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { CARS, MAKES, carPath, carTires, makeCars, makePath, type Car } from "./cars";
 import { applyFilter, catalog, parseSegments, totalQty } from "./catalog";
 import { findModel, modelAtDiameter } from "./models";
 import type { Tire } from "./types";
@@ -32,10 +33,16 @@ export function tiresOfPath(p: string, list: Tire[] = catalog()): Tire[] {
   return segs[2] ? (d ? modelAtDiameter(m, +d[1])?.items ?? [] : []) : m.items;
 }
 
-/** Отпечатки всех страниц каталога: посадочные из карты сайта и карточки шин */
+/** Страница машины или марки: подходящие шины + когда последний раз сверяли размеры и давление */
+const carsSig = (cars: Car[], list: Tire[]) =>
+  mark(`${tiresSig(cars.flatMap((c) => c.sizes.flatMap((x) => carTires(x, list))))}|${cars.map((c) => `${c.slug}:${c.checked}:${c.pressure?.checked ?? ""}`).join("|")}`);
+
+/** Отпечатки всех страниц каталога: посадочные из карты сайта, машины и марки, карточки шин */
 export function currentSigs(landings: string[], list: Tire[] = catalog()): Record<string, string> {
   const out: Record<string, string> = {};
   for (const p of landings) out[p] = tiresSig(tiresOfPath(p, list));
+  for (const c of CARS) out[carPath(c)] = carsSig([c], list);
+  for (const m of MAKES) out[makePath(m)] = carsSig(makeCars(m), list);
   for (const t of list) out[`/shina/${t.slug}/`] = tiresSig([t]);
   return out;
 }

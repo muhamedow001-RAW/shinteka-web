@@ -47,7 +47,7 @@ const addDays = (today: string, d: number) => new Date(Date.parse(today + "T00:0
 
 /**
  * Позиция TS → Tire сайта. null — не показываем: снята, LT, неизвестный сезон, нулевая цена, нет остатка.
- * Нет данных в TS: euGrip/euNoise (евроэтикетка) — undefined; dotYear неизвестен — 0. UI должен скрывать их.
+ * Нет данных в TS: euGrip/euNoise (евроэтикетка) — не заполняем; dotYear неизвестен — 0. UI должен скрывать их.
  * today — YYYY-MM-DD (для readyDate без даты); передаётся аргументом, чтобы функция была чистой.
  */
 export function mapOffer(t: TsTire, points: Record<number, string>, today: string): Tire | null {
@@ -86,8 +86,6 @@ export function mapOffer(t: TsTire, points: Record<number, string>, today: strin
     ...(t.carType === "C" ? { lightTruck: true } : {}),
     dotYear: t.dotYear ?? 0,
     price: t.offer.price,
-    euGrip: undefined as unknown as Tire["euGrip"],
-    euNoise: undefined as unknown as Tire["euNoise"],
     country: prettyCountry(t.country),
     ...(firstImage(t.images) ? { image: sitePhoto(t.id, firstImage(t.images)!) } : {}), // адрес на нашем сайте, источник — lib/photos.ts
     stock,
