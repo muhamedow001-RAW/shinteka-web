@@ -5,7 +5,7 @@ import TireCard from "@/components/TireCard";
 import Blocks, { faqItems } from "@/app/(site)/sovety/Blocks";
 import s from "@/app/(site)/sovety/sovety.module.css";
 import { applyFilter, canonicalPath, catalog, filterPath, pointQty, rub } from "@/lib/catalog";
-import { illustration, shareImage } from "@/lib/illustration";
+import { SCHEMES, illustration, schemeFor, shareImage } from "@/lib/illustration";
 import { CATEGORIES, SECTIONS, articlePath, listPublished, moreArticles, sectionOf, type Article } from "@/lib/content";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
@@ -23,6 +23,8 @@ export default async function ArticleView({ a }: { a: Article }) {
   const url = `${SITE.url}${articlePath(a)}`;
   const faq = faqItems(a.blocks);
   const pic = illustration(a, catalog()), share = shareImage(pic);
+  // схема поясняет текст: ставим её в конец первого раздела
+  const scheme = pic.kind === "stock" ? schemeFor(a) : null, h2 = a.blocks.flatMap((b, i) => (b.type === "h2" ? [i] : [])), cut = scheme ? h2[1] ?? a.blocks.length : 0;
   const [points, more] = await Promise.all([getActivePoints(), listPublished().then((l) => moreArticles(a, l))]);
   const names = Object.fromEntries(points.map((p) => [p.id, p.name]));
   // подборка шин: по фильтру статьи, в наличии, дешёвые сверху
@@ -55,12 +57,11 @@ export default async function ArticleView({ a }: { a: Article }) {
           </div>
         )}
         {cta && <p className="qa-cta"><Link href={cta.href}>{cta.text} →</Link></p>}
-        {pic && (
-          <figure className="art-fig">
+        <figure className="art-fig">
             {pic.kind === "video" ? <video src={pic.src} controls playsInline preload="metadata" aria-label={pic.alt} /> : <ArticleImage src={pic.src} alt={pic.alt} sizes="(max-width: 760px) 100vw, 720px" eager />}
-          </figure>
-        )}
-        <Blocks blocks={a.blocks} />
+        </figure>
+        {scheme && <><Blocks blocks={a.blocks.slice(0, cut)} /><figure className="art-fig"><ArticleImage src={`/img/stati/${scheme}.webp`} alt={SCHEMES[scheme]} sizes="(max-width: 760px) 100vw, 720px" /></figure></>}
+        <Blocks blocks={a.blocks.slice(cut)} />
 
         {shop.length > 0 && (
           <section className="qa-shop" aria-label="Подобрать шины">

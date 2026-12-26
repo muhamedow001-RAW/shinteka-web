@@ -4,7 +4,7 @@ import Link from "@/components/Link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import ArticleImage from "@/components/ArticleImage";
 import { catalog } from "@/lib/catalog";
-import { illustration } from "@/lib/illustration";
+import { illustrations } from "@/lib/illustration";
 import { CATEGORIES, articlePath, listPublished } from "@/lib/content";
 import { SITE } from "@/lib/site";
 
@@ -29,14 +29,14 @@ export default async function Blog() {
       </section>
       {list.length === 0 ? <p className="muted">Записи скоро появятся.</p> : (
         <div className="blog-list">
-          {list.map((a) => { const pic = illustration(a, catalog()); return (
+          {illustrations(list, catalog()).map(({ pic, ...a }) => (
             <Link key={a.slug} href={articlePath(a)} className="blog-card">
-              {pic && pic.kind !== "video" && <ArticleImage src={pic.src} alt="" sizes="(max-width: 700px) 100vw, 380px" />}
+              {pic.kind !== "video" && <ArticleImage src={pic.src} alt="" sizes="(max-width: 700px) 100vw, 380px" />}
               <span className="small muted">{a.category ? CATEGORIES[a.category] : "Блог"}{a.publishedAt ? ` · ${dateRu(a.publishedAt)}` : ""}</span>
               <b>{a.h1}</b>
               <span className="small muted">{a.description}</span>
             </Link>
-          ); })}
+          ))}
         </div>
       )}
       <p className="small muted section-tight">Короткие ответы — в разделе <Link href="/voprosy/">«Вопросы и ответы»</Link>, гайды — в <Link href="/sovety/">«Советах»</Link>.</p>

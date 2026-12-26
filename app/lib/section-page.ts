@@ -20,6 +20,6 @@ export function articleMeta(a: Article | null): Metadata {
     description: fitDesc(a.description),
     keywords: a.keywords,
     alternates: { canonical: articlePath(a) },
-    openGraph: { ...OG_BASE, url: articlePath(a), images: [share && pic ? { url: share, alt: pic.alt, ...(pic.kind === "scheme" ? { width: 1200, height: 675 } : {}) } : OG_IMAGE], type: "article", title: a.title, description: a.description, publishedTime: a.publishedAt ?? undefined, modifiedTime: a.updatedAt ?? undefined },
+    openGraph: { ...OG_BASE, url: articlePath(a), images: [share ? { url: share, alt: pic.alt, ...(pic.kind === "stock" ? { width: 1280, height: 720 } : {}) } : OG_IMAGE], type: "article", title: a.title, description: a.description, publishedTime: a.publishedAt ?? undefined, modifiedTime: a.updatedAt ?? undefined },
   };
 }

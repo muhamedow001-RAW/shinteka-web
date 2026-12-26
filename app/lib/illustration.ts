@@ -2,13 +2,15 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Article } from "./content";
+import { STOCK_ALT, stockFor } from "./post-photos";
 import type { Tire } from "./types";
 
 /**
  * Картинка к материалу — ставится сама, и к старым, и к новым (владелец 25.12):
  * 1) своё видео или фото: public/media/stati/<slug>.mp4 | .jpg | .webp — важнее всего остального;
- * 2) схема по теме: public/img/stati (рисует scripts/article-images.mjs), правила ниже;
- * 3) фото шины из каталога: статья о бренде — шина этого бренда, иначе любая подходящая по сезону.
+ * 2) статья о бренде — шина этого бренда из каталога;
+ * 3) настоящее фото по теме (lib/post-photos.ts, public/img/stock) — владелец 26.12: рисованное «неинтересно».
+ * Схема (public/img/stati, рисует scripts/article-images.mjs) остаётся внутри текста как пояснение: schemeFor.
  */
 export const SCHEMES = {
   akva: "Схема: перед колесом собирается водяной клин, шина всплывает, руль и тормоз не слушаются",
@@ -60,29 +62,40 @@ export const schemeFor = (a: Pick<Article, "slug" | "h1">): Scheme | null => (BR
 
 export type Illustration =
   | { kind: "video"; src: string; alt: string }
-  | { kind: "own" | "scheme"; src: string; alt: string }
+  | { kind: "own" | "stock"; src: string; alt: string }
   | { kind: "photo"; src: string; alt: string };
 
 const own = (slug: string, ext: string) => (/^[a-z0-9-]+$/.test(slug) && existsSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "media", "stati", `${slug}.${ext}`)) ? `/media/stati/${slug}.${ext}` : null);
 
-export function illustration(a: Pick<Article, "slug" | "h1">, tires: Tire[]): Illustration | null {
+export function illustration(a: Pick<Article, "slug" | "h1">, tires: Tire[], used?: ReadonlySet<string>): Illustration {
   const video = own(a.slug, "mp4");
   if (video) return { kind: "video", src: video, alt: a.h1 };
   const photo = own(a.slug, "webp") ?? own(a.slug, "jpg");
   if (photo) return { kind: "own", src: photo, alt: a.h1 };
-  const scheme = schemeFor(a);
-  if (scheme) return { kind: "scheme", src: `/img/stati/${scheme}.webp`, alt: SCHEMES[scheme] };
   const brand = BRANDS.find(([re]) => re.test(a.h1))?.[1];
-  const summer = /летн/i.test(a.h1) && !/зимн/i.test(a.h1);
-  const fits = (t: Tire) => !!t.image && !t.lightTruck && (!summer || t.season === "summer");
   // один снимок у многих размеров: метка снимка — в конце имени файла
   const shots = new Map<string, Tire>();
-  for (const t of tires.filter((x) => fits(x) && (!brand || x.brandSlug === brand)).sort((x, y) => (x.id < y.id ? -1 : 1))) shots.set(t.image!.split("-").at(-1)!, t);
+  if (brand) for (const t of tires.filter((x) => x.image && !x.lightTruck && x.brandSlug === brand).sort((x, y) => (x.id < y.id ? -1 : 1))) shots.set(t.image!.split("-").at(-1)!, t);
   const list = [...shots.values()];
-  if (!list.length) return summer ? { kind: "scheme", src: "/img/stati/sezon.webp", alt: SCHEMES.sezon } : { kind: "scheme", src: "/img/stati/razmer.webp", alt: SCHEMES.razmer };
-  const t = list[parseInt(createHash("md5").update(a.slug).digest("hex").slice(0, 8), 16) % list.length];
-  // в каталоге адрес с доменом сайта; картинке нужен путь — иначе до запуска она не открывается
-  return { kind: "photo", src: t.image!.replace(/^https?:\/\/[^/]+(?=\/foto\/)/, ""), alt: brand ? `Шина ${t.brand} ${t.model}` : `${t.season === "winter" ? "Зимняя" : "Летняя"} шина крупным планом` };
+  if (list.length) {
+    const t = list[parseInt(createHash("md5").update(a.slug).digest("hex").slice(0, 8), 16) % list.length];
+    // в каталоге адрес с доменом сайта; картинке нужен путь — иначе до запуска она не открывается
+    return { kind: "photo", src: t.image!.replace(/^https?:\/\/[^/]+(?=\/foto\/)/, ""), alt: `Шина ${t.brand} ${t.model}` };
+  }
+  const [name] = stockFor(a, used);
+  return { kind: "stock", src: `/img/stock/${name}.jpg`, alt: STOCK_ALT[name] };
 }
+
+/** Картинки для списка: соседние карточки не повторяют снимок */
+export function illustrations<A extends Pick<Article, "slug" | "h1">>(list: A[], tires: Tire[]): (A & { pic: Illustration })[] {
+  const last: string[] = [];
+  return list.map((a) => {
+    const pic = illustration(a, tires, new Set(last));
+    if (pic.kind === "stock") last.push(pic.src.slice("/img/stock/".length, -".jpg".length));
+    if (last.length > 8) last.shift();
+    return { ...a, pic };
+  });
+}
+
 /** Картинка для превью в соцсетях и ленты Дзена: JPEG понимают все */
-export const shareImage = (i: Illustration | null): string | null => (!i || i.kind === "video" ? null : i.kind === "scheme" ? i.src.replace(/\.webp$/, ".jpg") : i.src);
+export const shareImage = (i: Illustration | null): string | null => (!i || i.kind === "video" ? null : i.src);
