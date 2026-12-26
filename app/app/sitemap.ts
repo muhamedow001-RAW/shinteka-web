@@ -6,6 +6,7 @@ import { getActivePoints } from "@/lib/store";
 import { CARS, CARS_PATH, MAKES, carPath, makePath } from "@/lib/cars";
 import { keptLandings } from "@/lib/landings-seen";
 import { landingIndexable } from "@/lib/landing-link";
+import { stampLastmod } from "@/lib/lastmod";
 import { modelPages } from "@/lib/models-seen";
 import { brandModels, modelDiameters, modelDiamIndexable, modelDiamPath } from "@/lib/models";
 import { SITE } from "@/lib/site";
@@ -115,7 +116,10 @@ function countLandingPaths(): string[] {
 export default async function sitemap(props: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
   const id = (await props.id) as Id;
   if (id === "pages") return pages();
-  if (id === "landings") return landingPaths().map((p) => ({ url: abs(p), changeFrequency: "daily", priority: p === "/shiny/" ? 0.9 : 0.8 }));
-  if (id === "tires") return catalog().map((t) => ({ url: abs(`/shina/${t.slug}/`), changeFrequency: "daily", priority: 0.6 }));
+  // дата изменения — когда у страницы сменился состав шин, цена или наличие (lib/lastmod.ts); нет даты — не пишем
+  const lm = stampLastmod(landingPaths());
+  const at = (p: string) => (lm[p] ? { lastModified: lm[p].at } : {});
+  if (id === "landings") return landingPaths().map((p) => ({ url: abs(p), ...at(p), changeFrequency: "daily", priority: p === "/shiny/" ? 0.9 : 0.8 }));
+  if (id === "tires") return catalog().map((t) => ({ url: abs(`/shina/${t.slug}/`), ...at(`/shina/${t.slug}/`), changeFrequency: "daily", priority: 0.6 }));
   return [];
 }

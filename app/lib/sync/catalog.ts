@@ -63,6 +63,9 @@ async function remember() {
     if (list) {
       rememberModels(list);
       rememberLandings(list);
+      // дата изменения страниц для карты сайта — сразу после обмена, а не когда робот запросит карту
+      const [{ landingPaths }, { stampLastmod }] = await Promise.all([import("@/app/sitemap"), import("../lastmod")]);
+      stampLastmod(landingPaths());
     }
   } catch (e) {
     await journal({ kind: "error", type: "rememberModels", result: "error", detail: errText(e) }).catch(() => {});
