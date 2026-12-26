@@ -273,8 +273,9 @@ sudo bash /srv/shinteka/repo/deploy/restore.sh --check /var/backups/shinteka/Ф�
 | Что видно | Что делать |
 |---|---|
 | `исправьте /etc/shinteka/site.env` | Строки с ✗ говорят, что именно не так |
+| `setup-server.sh` десятки минут качает пакеты | Далёкое зеркало Ubuntu. Ctrl+C, затем `sudo sed -i 's#http://[a-z.]*ubuntu.com/ubuntu/#http://mirror.yandex.ru/ubuntu/#' /etc/apt/sources.list.d/ubuntu.sources` и запустить снова |
 | `npm ci не прошёл` | Сайт npm работает через Cloudflare, с российского сервера он может быть медленным или недоступным. Повторите позже или укажите зеркало: `sudo bash …/update.sh --registry АДРЕС_ЗЕРКАЛА`. Подмену пакета зеркалом npm заметит: контрольные суммы записаны в `package-lock.json` |
-| `сборка не прошла` | `sudo tail -n 60 /var/log/shinteka-deploy.log`. `Failed to fetch … Google Fonts` — нет связи с Google, повторить. `Killed` — не хватило памяти |
+| `сборка не прошла` | `sudo tail -n 60 /var/log/shinteka-deploy.log`. `Killed` — не хватило памяти |
 | `новая версия … не прошла проверку` | Прежняя работает. Причина — в том же журнале, строки с ✗ |
 | Сайт не открывается | `systemctl status shinteka`, затем `sudo journalctl -u shinteka -n 100`, затем `sudo nginx -t` |
 | «Обновляем сайт» не уходит дольше минуты | То же самое; затем `update.sh --rollback` |

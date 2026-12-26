@@ -62,6 +62,8 @@
 .ftr-tel { font: 600 18px var(--font); }
 .ftr-addr { margin-top: var(--s-3); gap: var(--s-3) !important; }
 .ftr-addr li { display: flex; flex-direction: column; gap: 2px; }
+.ftr ul.ftr-prof { flex-direction: row; flex-wrap: wrap; gap: 0 var(--s-4); margin-top: var(--s-4); }
+.ftr-prof a { display: inline-block; padding: 10px 0; }
 .ftr-dim { color: #9AA5B1; }
 .ftr-bottom { margin-top: var(--s-6); padding-top: var(--s-4); border-top: 1px solid #3E4C59; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
 
