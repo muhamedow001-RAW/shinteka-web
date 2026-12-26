@@ -56,6 +56,8 @@ describe("давление", () => {
     expect(pressureText(findCar("lada-vesta")!)).toBe("2,2 бар на всех колёсах");
     expect(pressureText(findCar("lada-granta")!)).toBe("2,0 бар на всех колёсах, при полной загрузке 2,0 бар спереди и 2,2 бар сзади");
     expect(pressureText(findCar("lada-niva-legend")!)).toBe("2,1 бар спереди и 1,9 бар сзади");
+    // сотые не округляем: 2,55 — не 2,5 и не 2,6
+    expect(pressureText(findCar("kia-sorento")!)).toBe("2,4 бар на всех колёсах, при полной загрузке 2,55 бар спереди и 2,75 бар сзади");
     expect(pressureText(findCar("haval-jolion")!)).toBeNull();
     expect(pressureText(findCar("haval-f7")!)).toBeNull();
   });
@@ -93,7 +95,7 @@ describe("машины на странице размера", () => {
 describe("поиск по машине", () => {
   const to = (slug: string) => carPath({ slug });
   it.each([
-    ["шины на весту", to("lada-vesta")], ["размер шин лада веста св кросс", to("lada-vesta")], ["веста r16", to("lada-vesta")], ["Гранта", to("lada-granta")],
+    ["шины на весту", to("lada-vesta")], ["размер шин лада веста св кросс", to("lada-vesta")], ["веста r16", to("lada-vesta")], ["Гранта", to("lada-granta")], ["мазда 6", to("mazda-6")], ["мазда сх 5", to("mazda-cx-5")], ["шины на мазду", to("mazda")],
     ["размер шин нива легенд", to("lada-niva-legend")], ["нива 2121", to("lada-niva-legend")], ["Нива Тревел", to("lada-niva-travel")],
     ["хавал джолион", to("haval-jolion")], ["haval h9 шины", to("haval-h9")], ["шины на ниву", makePath({ slug: "niva" })], ["шины лада нива r16", makePath({ slug: "niva" })], ["шины на ниву шевроле", makePath({ slug: "niva" })], ["шины на ладу", makePath({ slug: "lada" })], ["хавал", makePath({ slug: "haval" })], ["шины на рено", makePath({ slug: "renault" })], ["шины на форд", CARS_PATH],
     ["мазда сх5", to("mazda-cx-5")], ["mazda cx-5 зимние", to("mazda-cx-5")], ["рав 4", to("toyota-rav4")], ["ниссан кашкай", to("nissan-qashqai")], ["форд фокус 2", to("ford-focus")], ["x-trail", to("nissan-x-trail")],

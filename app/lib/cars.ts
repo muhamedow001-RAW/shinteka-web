@@ -305,15 +305,25 @@ export const CARS: Car[] = [
   },
   {
     slug: "kia-sportage", name: "Kia Sportage", acc: "Kia Sportage", ru: "Киа Спортейдж", big: true, match: [["спортейдж"], ["спортедж"], ["спортаж"], ["sportage"]],
-    sizes: [s(235, 65, 17, undefined, "нынешнее поколение"), s(235, 60, 18, undefined, "нынешнее поколение"), s(235, 55, 19, undefined, "нынешнее поколение"), s(215, 70, 16, undefined, "2018–2019 годы"), s(225, 60, 17, undefined, "2018–2019 годы"), s(245, 45, 19, undefined, "2018–2019 годы")],
+    sizes: [s(235, 65, 17, 104, "нынешнее поколение"), s(235, 60, 18, 103, "нынешнее поколение"), s(235, 55, 19, 101, "нынешнее поколение"), s(215, 70, 16, undefined, "2018–2019 годы"), s(225, 60, 17, undefined, "2018–2019 годы"), s(245, 45, 19, undefined, "2018–2019 годы")],
     note: "У поколений Sportage разные размеры, хотя диски могут быть одного диаметра. Год выпуска машины есть в СТС.",
     source: { title: "Kia: технические характеристики Sportage", url: "https://www.kia.ru/models/sportage/properties/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "нынешнее поколение, R17, R18 и R19", front: 2.4, rear: 2.4, fullFront: 2.4, fullRear: 2.4 }],
+      note: "Цифры для нынешнего поколения. У машин 2018–2019 годов норма для полной загрузки в разных редакциях руководства отличается, поэтому смотрите табличку в проёме двери водителя.",
+      source: { title: "Kia: руководство по эксплуатации Sportage, стр. 9-6", url: "https://cdn.kia.ru/aftersale-data/full_user_manual/full_user_manual_GYWD20222022.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "kia-sorento", name: "Kia Sorento", acc: "Kia Sorento", ru: "Киа Соренто", big: true, match: [["соренто"], ["сорент"], ["sorento"]],
-    sizes: [s(235, 65, 17), s(235, 60, 18), s(235, 55, 19)],
-    note: "Базовые версии идут на 17-дюймовых дисках, старшие на 18- и 19-дюймовых.",
-    source: { title: "Kia: комплектации Sorento", url: "https://www.kia.ru/models/sorento/options/" }, checked: "2026-12-24",
+    sizes: [s(235, 65, 17, 108), s(235, 60, 18, 107), s(235, 55, 19, 105), s(255, 45, 20, 105)],
+    note: "Базовые версии идут на 17-дюймовых дисках, старшие на 18- и 19-дюймовых. Размер 255/45 R20 завод указывает в руководстве.",
+    source: { title: "Kia: руководство по эксплуатации Sorento, стр. 8-7", url: "https://cdn.kia.ru/aftersale-data/full_user_manual/MQ4-2022.pdf" }, checked: "2026-12-27",
+    pressure: {
+      rows: [{ label: "R17, R18, R19 и R20", front: 2.4, rear: 2.4, fullFront: 2.55, fullRear: 2.75 }],
+      note: "Норма одна для всех размеров. С полной загрузкой подкачивают все колёса, задние сильнее. Цифры для Sorento 2021–2022 годов, к Sorento Prime они не относятся.",
+      source: { title: "Kia: руководство по эксплуатации Sorento, стр. 8-7", url: "https://cdn.kia.ru/aftersale-data/full_user_manual/MQ4-2022.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "hyundai-creta", name: "Hyundai Creta", acc: "Hyundai Creta", ru: "Хендай Крета", big: true, match: [["крет"], ["creta"]],
@@ -342,6 +352,11 @@ export const CARS: Car[] = [
     sizes: [s(225, 60, 17), s(245, 45, 19)],
     note: "Размеры указаны для Tucson, который продавали до смены поколения в 2021 году. У более новой машины сверьтесь с табличкой.",
     source: { title: "Hyundai: прайс-лист Tucson", url: "https://www.configurator.hyundai.ru/price_list/Tucson.pdf" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "225/60 R17 и 245/45 R19", front: 2.4, rear: 2.4 }],
+      note: "Норма для обычной загрузки, до трёх человек. Для полной загрузки руководство даёт сзади разные цифры для Европы и остальных стран, поэтому смотрите табличку на своей машине.",
+      source: { title: "Hyundai: руководство по эксплуатации Tucson 2019 года, стр. 8-5", url: "https://www.hyundai.gr/wp-content/uploads/2022/03/TucsonTLE-Owners-Manual-2019.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "renault-duster", name: "Renault Duster", acc: "Renault Duster", ru: "Рено Дастер", big: true, match: [["дастер"], ["duster"]],
@@ -408,18 +423,28 @@ export const CARS: Car[] = [
   },
   {
     slug: "nissan-qashqai", name: "Nissan Qashqai", acc: "Nissan Qashqai", ru: "Ниссан Кашкай", big: true, match: [["кашка"], ["qashqai"]],
-    sizes: [s(215, 65, 16), s(215, 60, 17), s(215, 55, 18), s(225, 45, 19)],
+    sizes: [s(215, 65, 16, 98), s(215, 60, 17, 96), s(215, 55, 18, 99), s(225, 45, 19, 96)],
     note: "Размер зависит от комплектации: у XE колёса 16 дюймов, у самой дорогой LE Top — 19.",
     source: { title: "Nissan: комплектации Qashqai", url: "https://www.nissan.ru/vehicles/new-vehicles/qashqai-2021/price-specifications.html" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве к Qashqai цифр нет: завод отсылает к табличке на средней стойке кузова, в проёме двери водителя.",
+      source: { title: "Nissan: руководство по эксплуатации Qashqai 2021 года, стр. 364 и 376", url: "https://www-europe.nissan-cdn.net/content/dam/Nissan/ru/brochures/Documents/Manual_Qashqai_2021.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "nissan-x-trail", name: "Nissan X-Trail", acc: "Nissan X-Trail", ru: "Ниссан Х-Трейл", big: true, match: [["трейл"], ["trail"]],
     sizes: [s(225, 65, 17), s(225, 60, 18), s(225, 55, 19)],
     note: "Базовая версия идёт на 17-дюймовых колёсах, LE Top на 19-дюймовых.",
     source: { title: "Nissan: комплектации X-Trail", url: "https://www.nissan.ru/vehicles/new-vehicles/x-trail/price-specifications.html" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве к X-Trail цифр нет: завод отсылает к табличке на средней стойке кузова, в проёме двери водителя.",
+      source: { title: "Nissan: руководство по эксплуатации X-Trail 2021 года", url: "https://www-europe.nissan-cdn.net/content/dam/Nissan/ru/brochures/Documents/Manual_X-Trail_2021.pdf" }, checked: "2026-12-27",
+    },
   },
   {
-    slug: "mazda-cx-5", name: "Mazda CX-5", acc: "Mazda CX-5", ru: "Мазда СХ-5", big: true, match: [["мазд", "cx5"], ["мазд", "cx"], ["mazda", "cx"], ["mazda", "cx5"], ["cx5"]],
+    slug: "mazda-cx-5", name: "Mazda CX-5", acc: "Mazda CX-5", ru: "Мазда СХ-5", big: true, match: [["мазд", "cx5"], ["мазд", "cx"], ["мазд", "сх"], ["mazda", "cx"], ["mazda", "cx5"], ["cx5"]],
     sizes: [s(225, 65, 17, 102), s(225, 55, 19, 99)],
     note: "Оба размера завод разрешает и для зимних шин.",
     source: { title: "Mazda: руководство по эксплуатации CX-5", url: "https://owners-manual.mazda.com/gen/en/cx-5/cx-5_8gj1ee18b/contents/10020109.html" }, checked: "2026-12-24",
@@ -430,16 +455,32 @@ export const CARS: Car[] = [
     },
   },
   {
+    slug: "mazda-6", name: "Mazda 6", acc: "Mazda 6", ru: "Мазда 6", big: false, match: [["мазд", "6"], ["mazda", "6"], ["mazda6"], ["мазда6"]],
+    sizes: [s(225, 55, 17), s(225, 45, 19)],
+    note: "На сайте марки не сказано, к каким годам выпуска относятся эти размеры, поэтому сверьте свой с табличкой в проёме двери.",
+    source: { title: "Mazda: размер колёс Mazda 6", url: "https://www.mazda.ru/mazda_world/blog/mazda-6-dvij-komplektas-i-hodovie/" }, checked: "2026-12-27",
+  },
+  {
     slug: "toyota-rav4", name: "Toyota RAV4", acc: "Toyota RAV4", ru: "Тойота Рав 4", big: true, match: [["рав"], ["рав4"], ["rav4"], ["rav", "4"]],
-    sizes: [s(225, 65, 17), s(225, 60, 18), s(235, 55, 19)],
+    sizes: [s(225, 65, 17, 102), s(225, 60, 18, 100), s(235, 55, 19, 101)],
     note: "Размеры указаны для RAV4, который продавали с 2019 года. Для прежних поколений посмотрите табличку.",
     source: { title: "Toyota: прайс-лист RAV4", url: "https://www.toyota.ru/media-show-pdf/rav4_pricelist.pdf?slug=vTvt2M__rav4-pricelist.pdf" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "R17, R18 и R19", front: 2.3, rear: 2.3 }],
+      note: "Норма одна для всех трёх размеров, отдельных цифр для полной загрузки в руководстве нет. С прицепом завод добавляет 0,2 бара. Данные для бензинового RAV4, у гибрида сверьтесь с табличкой.",
+      source: { title: "Toyota: руководство для владельца RAV4, стр. 749–750", url: "https://www.toyota.ru/media/download/docs/8x8zsc__pz49x-42d20-ru-webview-lr-tcm-3020-1770432.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "toyota-camry", name: "Toyota Camry", acc: "Toyota Camry", ru: "Тойота Камри", big: false, match: [["камри"], ["кэмри"], ["camry"]],
-    sizes: [s(215, 55, 17), s(235, 45, 18)],
-    note: "Размеры взяты из прайс-листа 2020 года для Казахстана. Машины этого поколения продавали и в России, но сверить размер с табличкой нужно обязательно.",
-    source: { title: "Toyota Kazakhstan: прайс-лист Camry 2020 года", url: "https://local.toyota.kz/pdf/pricelist/camry_2020.pdf" }, checked: "2026-12-24",
+    sizes: [s(205, 65, 16, 95), s(215, 55, 17, 94), s(235, 45, 18, 94)],
+    note: "Размеры указаны для Camry в кузове XV70. Для других поколений посмотрите табличку в проёме двери.",
+    source: { title: "Toyota: руководство для владельца Camry, стр. 723–724", url: "https://www.toyota.ru/media/download/docs/czChub__pz49x-33f03-ru-webview-lr-new-tcm-3020-1327289.pdf" }, checked: "2026-12-27",
+    pressure: {
+      rows: [{ label: "R16, R17 и R18", front: 2.4, rear: 2.4 }],
+      note: "Норма для разрешённых в России скоростей. Отдельных цифр для полной загрузки в руководстве нет.",
+      source: { title: "Toyota: руководство для владельца Camry, стр. 723–724", url: "https://www.toyota.ru/media/download/docs/czChub__pz49x-33f03-ru-webview-lr-new-tcm-3020-1327289.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "ford-focus", name: "Ford Focus", acc: "Ford Focus", ru: "Форд Фокус", big: false, match: [["форд", "фокус"], ["ford", "focus"]],
@@ -449,8 +490,8 @@ export const CARS: Car[] = [
   },
 ];
 
-/** 2.2 → «2,2» */
-export const bar = (n: number) => n.toFixed(1).replace(".", ",");
+/** 2.2 → «2,2», 2.55 → «2,55» */
+export const bar = (n: number) => n.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 /** «2,0 спереди и 2,2 сзади» или «2,2 на всех колёсах» */
 const axles = (f: number, r: number) => (f === r ? `${bar(f)} бар на всех колёсах` : `${bar(f)} бар спереди и ${bar(r)} бар сзади`);
 /** Норма одной фразой — для короткого ответа; null — в руководстве цифр нет или мы их не проверяли */
@@ -525,6 +566,10 @@ export const MAKES: Make[] = [
   {
     slug: "toyota", name: "Toyota", acc: "Тойоту", ru: "Тойота", prefix: "toyota-", match: /^(тойот[аеуы]|toyota)$/,
     about: "На 17-дюймовых дисках у RAV4 шины 225/65 R17, у Camry 215/55 R17: они ниже и рассчитаны на легковую машину. Переставить комплект с одной на другую не получится.",
+  },
+  {
+    slug: "mazda", name: "Mazda", acc: "Мазду", ru: "Мазда", prefix: "mazda-", match: /^(мазд[аеуы]|mazda)$/,
+    about: "На 19-дюймовых дисках у CX-5 шины 225/55 R19, у Mazda 6 ниже: 225/45 R19. На 17 дюймах разница та же: 225/65 R17 и 225/55 R17. Ширина совпадает, а высота нет, поэтому между машинами их не переставить.",
   },
   {
     slug: "geely", name: "Geely", acc: "Джили", ru: "Джили", prefix: "geely-", match: /^(джили|geely)$/,
