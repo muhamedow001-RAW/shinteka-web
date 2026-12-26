@@ -238,9 +238,14 @@ export const CARS: Car[] = [
   },
   {
     slug: "changan-uni-s", name: "Changan UNI-S", acc: "Changan UNI-S", ru: "Чанган Юни-С", big: true, match: [["юни", "с"], ["uni", "s"], ["юнис"], ["unis"]],
-    sizes: [s(225, 55, 19)],
-    note: "Размер указан для UNI-S нынешнего поколения. Для CS55 и CS55 Plus прежних лет он может быть другим.",
+    sizes: [s(225, 60, 18), s(225, 55, 19)],
+    note: "Размеры указаны для UNI-S нынешнего поколения. Для CS55 и CS55 Plus прежних лет они могут быть другими.",
     source: { title: "Официальный дилер Changan: характеристики UNI-S", url: "https://mag-motors.changanauto.ru/models/uni-s-gen4/" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "передний привод", front: 2.2, rear: 2.2, fullFront: 2.2, fullRear: 2.2 }, { label: "полный привод", front: 2.5, rear: 2.5, fullFront: 2.5, fullRear: 2.5 }],
+      note: "Норма зависит от привода, а не от загрузки: у полноприводной машины давление выше.",
+      source: { title: "Changan: руководство по эксплуатации UNI-S, раздел «Давление в шинах»", url: "https://uni-motors.ru/storage/model/manual/nC8BZ5pPmqJN5lVUmJS1lg6fB3pETobD0XAM8igM.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "chery-tiggo-7-pro-max", name: "Chery Tiggo 7 Pro Max", acc: "Chery Tiggo 7 Pro Max", ru: "Чери Тигго 7 Про Макс", big: true, match: [["тигго", "7", "макс"], ["тиго", "7", "макс"], ["tiggo", "7", "max"]],
@@ -288,9 +293,14 @@ export const CARS: Car[] = [
   },
   {
     slug: "voyah-free", name: "Voyah Free", acc: "Voyah Free", ru: "Воя Фри", big: true, match: [["voyah"], ["воях"], ["войя"], ["воя"]],
-    sizes: [s(255, 45, 20)],
+    sizes: [s(255, 45, 20), s(255, 50, 19)],
     note: "Машина тяжёлая, больше двух тонн, поэтому индекс нагрузки обязательно сверьте с табличкой.",
     source: { title: "Voyah: характеристики Free", url: "https://voyah.ru/voyah-free" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "255/45 R20", front: 2.5, rear: 2.5, fullFront: 2.8, fullRear: 2.9 }, { label: "255/50 R19", front: 2.4, rear: 2.4, fullFront: 2.6, fullRear: 2.7 }],
+      note: "Обычной загрузкой завод считает до трёх человек, полной — четыре-пять человек с багажом. У обновлённой Free цифры могут отличаться.",
+      source: { title: "Voyah: руководство пользователя Free, стр. 18", url: "https://voyah.ru/media/download/docs/6d3MMp__rukovodstvo-pol-zovatela-voyah-free.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "kia-rio", name: "Kia Rio", acc: "Kia Rio", ru: "Киа Рио", big: false, match: [["рио"], ["rio"]],
@@ -363,18 +373,33 @@ export const CARS: Car[] = [
     sizes: [s(215, 65, 16), s(215, 60, 17)],
     note: "Машины первого поколения шли на 16-дюймовых колёсах, 17-дюймовые появились у нового Duster.",
     source: { title: "Renault: брошюра нового Duster и прайс-лист 2020 года", url: "https://cdn.group.renault.com/ren/ru/newduster/pdf/new%20duster%20260x205.pdf.asset.pdf/df4ca15137.pdf" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве Renault цифр нет: завод отсылает к наклейке, она видна при открытой двери водителя. С полной загрузкой или прицепом Renault просит добавить 0,2 бара.",
+      source: { title: "Renault: руководство по эксплуатации Duster", url: "https://cdn.group.renault.com/ren/ru/manuals/NU_1271-RUS_Renault-DUSTER.pdf.asset.pdf/8d5496381b.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "skoda-octavia", name: "Skoda Octavia", acc: "Skoda Octavia", ru: "Шкода Октавия", big: false, match: [["октави"], ["octavia"]],
     sizes: [s(195, 65, 15), s(205, 55, 16), s(225, 45, 17)],
     note: "Размеры указаны для Octavia A7. Для других поколений и версий RS и Scout посмотрите табличку.",
     source: { title: "Skoda: технические характеристики Octavia A7", url: "https://www.skoda-avto.ru/models/new-octavia/pages/specifications.aspx" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве Skoda цифр нет: завод отсылает к наклейке с давлением на самой машине. Норма там своя для половинной и полной загрузки.",
+      source: { title: "Skoda: руководство по эксплуатации Octavia A7 2017 года", url: "https://dbauto.ru/manual/instrukcziya-skoda-octavia-iii-a7-2017/view-page-292/" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "skoda-rapid", name: "Skoda Rapid", acc: "Skoda Rapid", ru: "Шкода Рапид", big: false, match: [["рапид"], ["rapid"]],
     sizes: [s(185, 60, 15), s(215, 45, 16), s(175, 70, 14)],
     note: "Размеры указаны для Rapid первого российского поколения. У отдельных серий на 16-дюймовых дисках стоит 195/55 R16.",
     source: { title: "Skoda: технические характеристики Rapid", url: "https://www.skoda-avto.ru/models/rapid_old/pricelist" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве Skoda цифр нет: завод отсылает к наклейке с давлением на самой машине. Норма там своя для половинной и полной загрузки.",
+      source: { title: "Skoda: руководство по эксплуатации Rapid 2017 года", url: "https://dbauto.ru/manual/instrukcziya-skoda-rapid-2017/view-page-213/" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "geely-atlas", name: "Geely Atlas", acc: "Geely Atlas", ru: "Джили Атлас", big: true, match: [["джили", "атлас"], ["geely", "atlas"]],
@@ -414,12 +439,22 @@ export const CARS: Car[] = [
     sizes: [s(185, 65, 15)],
     note: "Размер указан для Logan второго поколения. Машины первого поколения могли идти и на 14-дюймовых колёсах, сверьтесь с табличкой.",
     source: { title: "Renault: прайс-лист Logan 2022 года", url: "https://cdn.group.renault.com/ren/ru/pricelist-2022/04/logan2022.pdf" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве Renault цифр нет: завод отсылает к наклейке, она видна при открытой двери водителя. С полной загрузкой или прицепом Renault просит добавить 0,2 бара.",
+      source: { title: "Renault: руководство по эксплуатации Logan и Sandero", url: "https://cdn.group.renault.com/ren/ru/manuals/NU_1232-8_X52Ph2_RUS_999109042S-Preview(1)_compressed.pdf.asset.pdf/f12d5079d1.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "renault-arkana", name: "Renault Arkana", acc: "Renault Arkana", ru: "Рено Аркана", big: true, match: [["аркан"], ["arkana"]],
     sizes: [s(215, 60, 17)],
     note: "Рисунок дисков у версий разный, а размер шин один.",
     source: { title: "Renault: брошюра Arkana", url: "https://cdn.group.renault.com/ren/ru/arkana/renault_ARKANA_book-260x205-apr2021.pdf" }, checked: "2026-12-24",
+    pressure: {
+      rows: [],
+      note: "В руководстве Renault цифр нет: завод отсылает к наклейке, она видна при открытой двери водителя. С полной загрузкой или прицепом Renault просит добавить 0,2 бара.",
+      source: { title: "Renault: руководство по эксплуатации Arkana", url: "https://cdn.group.renault.com/ren/ru/manuals/Arcana_NU_1237-3_LJC_RUS_Renault_3435_999102909S-PM_compressed.pdf.asset.pdf/70f6fb756a.pdf" }, checked: "2026-12-27",
+    },
   },
   {
     slug: "nissan-qashqai", name: "Nissan Qashqai", acc: "Nissan Qashqai", ru: "Ниссан Кашкай", big: true, match: [["кашка"], ["qashqai"]],
@@ -485,8 +520,13 @@ export const CARS: Car[] = [
   {
     slug: "ford-focus", name: "Ford Focus", acc: "Ford Focus", ru: "Форд Фокус", big: false, match: [["форд", "фокус"], ["ford", "focus"]],
     sizes: [s(195, 65, 15), s(205, 55, 16), s(205, 50, 17)],
-    note: "Размеры взяты из европейского руководства. У спортивной версии ST стоят другие шины.",
+    note: "Размеры указаны для Focus второго поколения. У третьего поколения и у версии ST стоят другие шины, сверьтесь с табличкой.",
     source: { title: "Ford: руководство по эксплуатации Focus", url: "https://www.fordservicecontent.com/Ford_Content/vdirsnet/OwnerManual/Home/Content?variantid=1210&languageCode=en&countryCode=USA&Uid=G951993&ProcUid=G876487&userMarket=USA&div=f&vFilteringEnabled=False&buildtype=web" }, checked: "2026-12-24",
+    pressure: {
+      rows: [{ label: "195/65 R15", front: 2.1, rear: 2.3, fullFront: 2.4, fullRear: 2.8 }, { label: "205/55 R16, бензин", front: 2.1, rear: 2.3, fullFront: 2.4, fullRear: 2.8 }, { label: "205/55 R16, дизель", front: 2.3, rear: 2.3, fullFront: 2.4, fullRear: 2.8 }, { label: "205/50 R17", front: 2.3, rear: 2.3, fullFront: 2.5, fullRear: 2.8 }],
+      note: "Нормы для Focus второго поколения при скорости до 160 км/ч. У версий ST и RS, кабриолета и Focus третьего поколения они другие.",
+      source: { title: "Ford: руководство по эксплуатации Focus", url: "https://www.fordservicecontent.com/Ford_Content/vdirsnet/OwnerManual/Home/Content?variantid=1210&languageCode=en&countryCode=USA&Uid=G951993&ProcUid=G876487&userMarket=USA&div=f&vFilteringEnabled=False&buildtype=web" }, checked: "2026-12-27",
+    },
   },
 ];
 
