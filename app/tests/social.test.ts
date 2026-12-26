@@ -205,6 +205,22 @@ describe("серия постов в новой группе", () => {
     expect(await seriesTick(data(), new Date("2026-12-27T02:00:00Z"), ok)).toBeNull();
     expect(read().done).toBe("время вышло");
   });
+  it("у Telegram своя серия рядом с ВКонтакте; all — и не к сезону, и об одном бренде; посты без звука", async () => {
+    for (const [k, v] of Object.entries({ TELEGRAM_CHANNEL: "@t", TELEGRAM_BOT_TOKEN: "t" })) vi.stubEnv(k, v);
+    start();
+    writeFileSync(path.join(dir, "social-series-telegram.json"), JSON.stringify({ channel: "telegram", until: "2026-12-27T02:00:00Z", max: 200, windowH: 12, gapMin: [0.7, 1.5], nextAt: "2026-12-23T09:00:00Z", all: true, silent: true }));
+    const d = data(), extra = ["Как выбрать летние шины", "Viatti — кто производитель"].map((h1, i) => ({ ...d.articles[0], slug: `extra-${i}`, h1 }));
+    const all = { ...d, articles: [...d.articles, ...extra] }, sent: boolean[] = [], slugs: string[] = [];
+    for (let m = 0; m < 12; m += 2) { const r = await seriesTick(all, new Date(NOON.getTime() + m * 60_000), async (_c, p) => { sent.push(!!p.silent); return true; }, () => 1, "social-series-telegram.json"); if (r) slugs.push(r.slug); }
+    expect(slugs).toEqual(expect.arrayContaining(["extra-0", "extra-1", "novaya", "staraya"]));
+    expect(sent.every(Boolean)).toBe(true);
+    expect((await seriesTick(all, NOON, ok))?.channel).toBe("vk");
+    expect(postBody("telegram", { id: "a", title: "", text: "", path: "/", silent: true })).toMatchObject({ disable_notification: true });
+  });
+  it("проверка на рекламу: призыв ловит, совет читателю — нет", () => {
+    for (const t of ["Звоните нам", "Шины выгодно", "Выгодные цены", "звоните сейчас"]) expect(risky(t), t).toBe(true);
+    for (const t of ["Перед поездкой позвоните в экопункт", "когда выгоднее второй комплект дисков"]) expect(risky(t), t).toBe(false);
+  });
   it("отказ ВКонтакте: в журнал не пишем, после пяти подряд пробуем раз в час", async () => {
     start({ fails: 4 });
     expect(await seriesTick(data(), NOON, async () => false)).toBeNull();

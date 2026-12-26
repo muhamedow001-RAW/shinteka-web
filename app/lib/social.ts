@@ -29,7 +29,9 @@ export type Channel = "telegram" | "max" | "vk";
 export const CHANNEL_NAME: Record<Channel, string> = { telegram: "Telegram", max: "Макс", vk: "ВКонтакте" };
 export interface Posted { slug: string; channel: Channel; at: string }
 /** arts — кадры поста по порядку, первый — обложка. id: у статьи — её slug, «size:205-55-r16» — наличие по размеру, «price:…» — прайс на услугу. path — страница сайта */
-export interface Post { id: string; title: string; text: string; path: string; arts?: Art[] }
+export interface Post { id: string; title: string; text: string; path: string; arts?: Art[];
+  /** без звука у подписчиков: серия из десятков постов подряд */
+  silent?: boolean }
 export interface SocialData { articles: Article[]; tires: Tire[]; prices: Prices; zones: Zone[]; points: { name: string; hours: string }[]; phone: string;
   /** подписчиков Telegram-канала; не узнали — нет значения, пост партнёрам ждёт */
   subscribers?: number }
@@ -50,7 +52,7 @@ export function offSeason(a: Pick<Article, "h1">, now: Date): boolean {
 
 /** Слова, которые превращают сведения в рекламу: оценки, срочность, призыв. Проверяются все посты перед отправкой */
 export const risky = (text: string): boolean =>
-  /лучш(?:ая|ее|ий|ие) (?:цен|шин|резин|выбор|предложен)|сам(?:ая|ое|ый|ые) (?:низк|дешёв|дешев|выгодн|надёжн|надежн|хорош)|№ ?1|номер один|выгодн|успей|спешите|только сегодня|последние дни|покупайте|купите|закажите|заказывайте|звоните|приходите|приезжайте|не упустите|гарантируем|супер|суперцен|хит продаж|распродаж/i.test(text);
+  /лучш(?:ая|ее|ий|ие) (?:цен|шин|резин|выбор|предложен)|сам(?:ая|ое|ый|ые) (?:низк|дешёв|дешев|выгодн|надёжн|надежн|хорош)|№ ?1|номер один|(?<!когда )выгодн|успей|спешите|только сегодня|последние дни|покупайте|купите|закажите|заказывайте|(?<!по)звоните|приходите|приезжайте|не упустите|гарантируем|супер|суперцен|хит продаж|распродаж/i.test(text);
 /** Статья об одном бренде выделяет его среди других — в каналы не ставим */
 const oneBrand = (a: Article) => /производител|чь[её] |чей |ikon|pirelli|пирелли|gislaved|viatti|cordiant|кордиант|нокиан|tunga|китайск/i.test(a.h1);
 
@@ -129,11 +131,12 @@ export function partnersPost(): Post {
 }
 
 /** Очередь статей: самая новая, самая старая, снова новая — и свежее не ждёт, и ранние доходят до читателя */
-function articlePosts(d: SocialData, mine: Posted[], now: Date, used?: ReadonlySet<string>): Post[] {
+/** all — и не к сезону, и об одном бренде: владелец просит выложить всё, что есть (26.12) */
+function articlePosts(d: SocialData, mine: Posted[], now: Date, used?: ReadonlySet<string>, all = false): Post[] {
   const done = new Set(mine.map((p) => p.slug));
   const at = (a: Article) => a.publishedAt ?? a.createdAt;
   return d.articles
-    .filter((a) => a.status === "published" && !done.has(a.slug) && !offSeason(a, now) && !oneBrand(a))
+    .filter((a) => a.status === "published" && !done.has(a.slug) && (all || (!offSeason(a, now) && !oneBrand(a))))
     .sort((a, b) => at(b).localeCompare(at(a)))
     .map((a) => ({ id: a.slug, title: a.h1, text: postText(a), path: articlePath(a), arts: articleArts(a, used) }))
     .filter((p) => !risky(p.text));
@@ -220,7 +223,7 @@ export function postBody(channel: Channel, a: Post): object {
   const bot = shopBotButton(a), rows = [...(links ? [[button]] : []), ...(bot ? [[bot]] : [])];
   if (channel === "vk") return { owner_id: `-${process.env.VK_GROUP_ID}`, from_group: "1", message: a.text, v: "5.199", ...(links ? { attachments: postUrl(a, channel) } : {}) };
   return channel === "telegram"
-    ? { chat_id: process.env.TELEGRAM_CHANNEL, text: a.text, link_preview_options: links ? { url: `${SITE.url}${a.path}` } : { is_disabled: true }, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) }
+    ? { chat_id: process.env.TELEGRAM_CHANNEL, text: a.text, ...(a.silent ? { disable_notification: true } : {}), link_preview_options: links ? { url: `${SITE.url}${a.path}` } : { is_disabled: true }, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) }
     : { text: a.text, ...(links ? { attachments: [{ type: "inline_keyboard", payload: { buttons: [[{ type: "link", ...button }]] } }] } : {}) };
 }
 
@@ -244,6 +247,7 @@ async function sendPhoto(a: Post): Promise<boolean | null> {
   const { chat_id, text, reply_markup } = postBody("telegram", a) as { chat_id: string; text: string; reply_markup?: object };
   const form = new FormData(), file = (b: Buffer) => new Blob([new Uint8Array(b)], { type: "image/jpeg" });
   form.set("chat_id", chat_id);
+  if (a.silent) form.set("disable_notification", "true");
   if (pics.length === 1) {
     form.set("caption", text);
     if (reply_markup) form.set("reply_markup", JSON.stringify(reply_markup));
@@ -390,13 +394,15 @@ async function saveJson(to: string, data: unknown) {
  * data/social-series.json, сама заканчивается в until или когда статьи кончились; потом канал живёт по обычному расписанию.
  * Компьютер спал — пропущенное не вываливается разом: выходит один пост и снова случайный промежуток.
  */
-/** max — предел постов за windowH часов подряд */
-export interface Series { channel: Channel; until: string; max: number; windowH: number; gapMin: [number, number]; nextAt: string; fails?: number; done?: string }
-const seriesFile = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "social-series.json");
+/** max — предел постов за windowH часов подряд; all — и не к сезону, и об одном бренде; silent — без звука */
+export interface Series { channel: Channel; until: string; max: number; windowH: number; gapMin: [number, number]; nextAt: string; fails?: number; done?: string; all?: boolean; silent?: boolean }
+/** У каждого канала своя серия: у ВКонтакте social-series.json, у Telegram social-series-telegram.json */
+const SERIES = ["social-series.json", "social-series-telegram.json"] as const;
+const seriesPath = (name: string) => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", name);
 /** Следующая статья серии: та же очередь, но без снимков, которые были в последних шести постах */
-export function seriesPost(d: SocialData, posted: Posted[], channel: Channel, now: Date): Post | null {
+export function seriesPost(d: SocialData, posted: Posted[], channel: Channel, now: Date, all = false): Post | null {
   const mine = posted.filter((p) => p.channel === channel), used = usedShots(d, mine.slice(-6));
-  const queue = articlePosts(d, mine, now, used), from = mine.length % 2 ? [...queue].reverse() : queue;
+  const queue = articlePosts(d, mine, now, used, all), from = mine.length % 2 ? [...queue].reverse() : queue;
   return from.find((p) => !shotsOf(p).slice(0, 1).some((x) => used.has(x))) ?? from[0] ?? null;
 }
 const shotsOf = (p: Post) => (p.arts ?? []).flatMap((x) => (x.stock ? [x.stock] : []));
@@ -410,7 +416,8 @@ function usedShots(d: SocialData, last: Posted[]): Set<string> {
   return out;
 }
 
-export async function seriesTick(data: SocialData, now = new Date(), post = send, random = Math.random): Promise<Posted | null> {
+export async function seriesTick(data: SocialData, now = new Date(), post = send, random = Math.random, name: (typeof SERIES)[number] = SERIES[0]): Promise<Posted | null> {
+  const seriesFile = () => seriesPath(name);
   const s = JSON.parse(await fs.readFile(seriesFile(), "utf8").catch(() => "null")) as Series | null;
   if (!s || s.done || !socialChannels().includes(s.channel)) return null;
   const end = (done: string) => saveJson(seriesFile(), { ...s, done }).then(() => null);
@@ -419,11 +426,11 @@ export async function seriesTick(data: SocialData, now = new Date(), post = send
   const nextAt = new Date(now.getTime() + (s.gapMin[0] + random() * (s.gapMin[1] - s.gapMin[0])) * 60_000).toISOString();
   const posted = await readPosted(), from = now.getTime() - s.windowH * 3600e3;
   if (posted.filter((p) => p.channel === s.channel && Date.parse(p.at) > from).length >= s.max) return null;
-  const a = seriesPost(data, posted, s.channel, now);
+  const a = seriesPost(data, posted, s.channel, now, s.all);
   if (!a) return end("статьи кончились");
   // промежуток записываем до отправки: оборвётся сайт — не выйдет второй такой же пост сразу
   await saveJson(seriesFile(), { ...s, nextAt });
-  if (!(await post(s.channel, a).catch(() => false))) {
+  if (!(await post(s.channel, s.silent ? { ...a, silent: true } : a).catch(() => false))) {
     const fails = (s.fails ?? 0) + 1;
     // площадка отказывает подряд — пробуем раз в час, а не бросаем серию: владелец может исправить настройку группы
     await saveJson(seriesFile(), { ...s, nextAt: fails >= 5 ? new Date(now.getTime() + 3600e3).toISOString() : nextAt, fails });
@@ -463,9 +470,11 @@ export function startSocial(load = socialData) {
   let turn: Promise<unknown> = Promise.resolve();
   const run = (job: () => Promise<unknown>) => { turn = turn.then(job).catch((e) => console.warn("social:", e instanceof Error ? e.message : e)); };
   const tick = () => run(async () => socialTick({ ...(await load()), subscribers: await telegramSubscribers() }));
-  const series = () => run(async () => { if (await fs.access(seriesFile()).then(() => true, () => false)) await seriesTick(await load()); });
+  // проверка частая, а данные грузим, только когда серии пора: промежуток бывает меньше минуты
+  const due = async (name: string) => { const s = JSON.parse(await fs.readFile(seriesPath(name), "utf8").catch(() => "null")) as Series | null; return !!s && !s.done && new Date() >= new Date(s.nextAt); };
+  const series = () => { for (const name of SERIES) run(async () => { if (await due(name)) await seriesTick(await load(), new Date(), send, Math.random, name); }); };
   setTimeout(series, 60_000).unref?.();
-  setInterval(series, 60_000).unref?.();
+  setInterval(series, 15_000).unref?.();
   setTimeout(tick, 90_000).unref?.();
   setInterval(tick, 30 * 60_000).unref?.();
 }
