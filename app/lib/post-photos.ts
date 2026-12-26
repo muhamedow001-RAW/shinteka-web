@@ -24,6 +24,7 @@ const TYRES: Stock[] = ["stopka", "stopka-disk", "protektor-makro", "bokovina"];
 
 /** От частного к общему: первое совпадение по заголовку */
 const RULES: [RegExp, Stock[]][] = [
+  [/штраф/i, ["sledy-sneg", "gorod-sneg", "protektor-leto"]], [/тянет вправо/i, ["rul", "spustilo-2", "protektor-leto"]], [/ступиц/i, ["klyuch-2", "bolt-nasadka", "zamena-kolesa"]], [/проставк|разболтовк/i, ["disk-serebro", "disk-spicy", "disk-hrom"]], [/разбортир/i, ["stanok", "montazh-ruki"]], [/АТ и МТ/i, ["protektor-ship", "jeep-sneg", "spustilo"]], [/на трассе и с полной/i, ["rul", "protektor-leto", "dozhd-avto"]], [/перевезти кол/i, ["stopka-disk", "stopka", "masterskaya"]], [/знак «шипы/i, ["fary-sneg", "gorod-noch", "gorod-sneg"]], [/из чего делают/i, ["protektor-makro", "kucha", "stopka"]],
   [/аквапланир/i, RAIN], [/цеп[иь]|браслет/i, ["cepi", "sledy-sneg", "les-fary"]], [/электромобил/i, ["elektro", "protektor-leto", "gorod-noch"]],
   [/чернител|уход за шинами/i, ["shchetka", "moyka-2", "moyka"]], [/реагент|отмыть/i, ["moyka", "moyka-2", "gorod-sneg"]],
   [/застрял/i, ["jeep-sneg", "protektor-sneg", "sledy-koleso"]], [/занос/i, ["drift", "sledy-sneg", "led"]], [/на льду|гололёд|тормозной/i, ["led", "sledy-sneg", "gorod-fonar", "doroga-zima"]],
