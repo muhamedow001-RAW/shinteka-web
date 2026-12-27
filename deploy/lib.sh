@@ -68,6 +68,7 @@ check_env() {
     *) err "CATALOG_SOURCE: ts (настоящий каталог) или demo" ;;
   esac
   [ -n "$(env_get IMAGE_HOSTS)" ] || say "  ! IMAGE_HOSTS пусто: сайт не сможет скачать фото шин с сервера поставщика"
+  if [ "$(env_get SITE_CLOSED)" = 1 ]; then say "  ! SITE_CLOSED=1: сайт закрыт от поисковиков"; fi
   if [ "$(env_get TS_ORDERS_LIVE)" = 1 ]; then say "  ! TS_ORDERS_LIVE=1: заказы уходят в Tires Sync как настоящие"; fi
   [ "$bad" -eq 0 ] || die "исправьте $SHK_ENV и запустите снова"
 }

@@ -20,7 +20,7 @@ const BATCH = 10_000; // предел протокола за один запр�
 const file = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.SHINTEKA_DATA_DIR || "data", "indexnow.json");
 export type State = Record<string, string>;
 
-export const indexNowOn = () => process.env.INDEXNOW === "1" && /^https:\/\/[^/]+$/.test(SITE.url) && !/localhost|127\.0\.0\.1/.test(SITE.url);
+export const indexNowOn = () => process.env.INDEXNOW === "1" && process.env.SITE_CLOSED !== "1" && /^https:\/\/[^/]+$/.test(SITE.url) && !/localhost|127\.0\.0\.1/.test(SITE.url);
 
 const mark = (s: string) => createHash("sha1").update(s).digest("hex").slice(0, 12);
 

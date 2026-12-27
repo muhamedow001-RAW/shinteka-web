@@ -47,9 +47,11 @@ if [ ! -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
   rm -f "/var/www/letsencrypt/.well-known/acme-challenge/$token"
 
   echo "== Получаю сертификат Let's Encrypt"
-  echo "certbot спросит почту (для писем о проблемах с сертификатом) и согласие с условиями — отвечаете вы."
+  # Без вопросов: SHK_CERTBOT_ARGS="-n --agree-tos --register-unsafely-without-email" (согласие с условиями даёт владелец)
+  # shellcheck disable=SC2086
+  [ -n "${SHK_CERTBOT_ARGS:-}" ] || echo "certbot спросит почту (для писем о проблемах с сертификатом) и согласие с условиями — отвечаете вы."
   certbot certonly --webroot -w /var/www/letsencrypt --cert-name "$DOMAIN" -d "$DOMAIN" -d "www.$DOMAIN" \
-    --deploy-hook 'systemctl reload nginx'
+    ${SHK_CERTBOT_ARGS:-} --deploy-hook 'systemctl reload nginx'
 fi
 
 echo "== Включаю сайт"

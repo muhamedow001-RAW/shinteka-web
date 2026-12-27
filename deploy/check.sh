@@ -63,7 +63,7 @@ if [ "$code" = 308 ] && [[ $(head_of location) =~ ^(https://$HOST)?/shiny/$ ]]; 
 
 echo "== robots.txt и карта сайта"
 page /robots.txt "robots.txt" "Sitemap: https://$HOST/"
-if grep -qxE 'Disallow: /[[:space:]]*' <(tr -d '\r' <"$TMP/b"); then no "robots.txt закрывает весь сайт"; fi
+if grep -qxE 'Disallow: /[[:space:]]*' <(tr -d '\r' <"$TMP/b"); then warn "robots.txt закрывает весь сайт от поиска (SITE_CLOSED=1): перед запуском очистить"; fi
 sitemaps=$(tr -d '\r' <"$TMP/b" | sed -n 's/^Sitemap: *//p')
 for s in $sitemaps; do
   p=${s#https://"$HOST"}

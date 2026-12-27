@@ -116,7 +116,7 @@ export default function CartView({ points, zones, t }: { points: P[]; zones: Z[]
     </div>
   );
 
-  if (!ready) return <p className="muted">Загружаем корзину…</p>;
+  if (!ready) return <p className="muted cart-wait">Загружаем корзину…</p>;
   if (state.ok) {
     const p = points.find((x) => x.id === pointId);
     const done = (k: string) => (t[`done.${k}` as keyof typeof t] ?? "").replaceAll("{точка}", p?.name ?? "");
@@ -153,7 +153,7 @@ export default function CartView({ points, zones, t }: { points: P[]; zones: Z[]
   }
   if (missing) return loadErr
     ? <div className="panel stack" role="alert"><p>Не получилось загрузить корзину. Шины в ней сохранены.</p><button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Обновить страницу</button></div>
-    : <p className="muted" role="status">Загружаем корзину…</p>;
+    : <p className="muted cart-wait" role="status">Загружаем корзину…</p>;
   if (!rows.length) return gone.length ? goneNote : (
     <div className="panel stack">
       <h2>{t["empty.h2"]}</h2>

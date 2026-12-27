@@ -560,3 +560,5 @@ a.sr-only:focus-visible { position: fixed; top: 8px; left: 8px; z-index: 1000; w
 .trade-line { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; margin: var(--s-7) 0 var(--s-6); padding: 16px 20px; border: 1px solid #E6E9ED; border-radius: var(--r-md); background: #fff; }
 .trade-line p { margin: 0; max-width: 65ch; }
 .trade-line a { font-weight: 600; padding: 10px 0; }
+/* пока корзина грузится, подвал остаётся за экраном: иначе страница прыгает */
+.cart-wait { min-height: 100vh; min-height: 100svh; }

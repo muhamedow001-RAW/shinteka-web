@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fitDesc, fitTitle, og } from "@/lib/seo";
 import robots from "@/app/robots";
 
@@ -35,6 +35,13 @@ describe("SEO-помощники", () => {
       expect(dis).not.toContain("/*?");
     }
     expect([r.sitemap].flat().every((s) => String(s).startsWith("https://"))).toBe(true);
+  });
+  it("robots: SITE_CLOSED=1 закрывает весь сайт, пустое значение — нет", () => {
+    vi.stubEnv("SITE_CLOSED", "1");
+    expect(robots().rules).toEqual([{ userAgent: "*", disallow: "/" }]);
+    vi.stubEnv("SITE_CLOSED", "");
+    expect([robots().rules].flat()).toHaveLength(2);
+    vi.unstubAllEnvs();
   });
 });
 
