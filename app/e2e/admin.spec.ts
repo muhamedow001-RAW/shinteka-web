@@ -340,18 +340,18 @@ test("тексты: открыл страницу → изменил → пре�
 
   // пустое обязательное поле — прежний текст, страница цела
   await h1.fill("");
-  await save();
-  await expect(h1).toHaveValue(was);
+  await save("Ничего не изменилось");
+  await expect(h1).toHaveValue(evil);
   await shop.reload();
-  await expect(shop.locator("h1")).toHaveText(was);
+  await expect(shop.locator("h1 b")).toHaveText("быстро");
 
   // история и возврат
   await page.locator("[data-history] summary").click();
-  await expect(page.locator(".tx-history > li")).toHaveCount(2);
+  await expect(page.locator(".tx-history > li")).toHaveCount(1);
   await expect(page.locator(".tx-diff").first()).toContainText("Начало страницы → Главный заголовок");
   page.once("dialog", (d) => d.accept());
-  await page.locator(".tx-history").getByRole("button", { name: "Вернуть как было" }).first().click(); // до очистки поля — был текст с «быстро»
-  await expect(h1).toHaveValue(evil);
+  await page.locator(".tx-history").getByRole("button", { name: "Вернуть как было" }).first().click();
+  await expect(h1).toHaveValue(was);
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Вернуть исходные тексты страницы" }).click();
   await expect(h1).toHaveValue(was);
@@ -422,6 +422,44 @@ test("статья правится в том же редакторе", async ({
   await shop.reload();
   await expect(shop.locator("h1")).toHaveText(was);
   await shop.close();
+});
+
+test("тексты: две вкладки и закончившийся вход не стирают набранное", async ({ browser }) => {
+  await openTexts("garantiya");
+  await block("Начало страницы").getByRole("button").first().click();
+  const h1 = page.getByRole("textbox", { name: "Главный заголовок", exact: true });
+  const was = await h1.inputValue();
+  const ctx = await browser.newContext({ storageState: await page.context().storageState() });
+  const other = await ctx.newPage();
+  await other.goto("/admin/teksty/garantiya/");
+  await expect(other.locator(".adm-app[data-ready]")).toHaveCount(1);
+  await other.locator(".hb", { hasText: "Начало страницы" }).getByRole("button").first().click();
+  await other.getByRole("textbox", { name: "Главный заголовок", exact: true }).fill("Из другой вкладки");
+  await other.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(other.locator(".adm-toast").last()).toContainText("уже новый текст");
+  await ctx.close();
+
+  await h1.fill("Из этой вкладки");
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.locator(".tx-err")).toContainText("Из другой вкладки");
+  await expect(h1).toHaveValue("Из этой вкладки");
+
+  // вход закончился: кука пропала, затем — кука есть, но недействительна
+  const cookies = await page.context().cookies();
+  const bad = cookies.map((c) => (c.name === "shk_admin" ? { ...c, value: "admin.1.0.x" } : c));
+  for (const set of [cookies.filter((c) => c.name !== "shk_admin"), bad]) {
+    await page.context().clearCookies();
+    if (set.length) await page.context().addCookies(set);
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(page.locator(".adm-toast").last()).toContainText("Текст остался на экране");
+    await expect(page).toHaveURL(/teksty\/garantiya/);
+    await expect(h1).toHaveValue("Из этой вкладки");
+  }
+  await page.context().clearCookies();
+  await page.context().addCookies(cookies);
+  await save();
+  await h1.fill(was);
+  await save();
 });
 
 test("предпросмотр открывается у каждой страницы", async () => {

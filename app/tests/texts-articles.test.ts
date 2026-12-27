@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listPublished, type Article } from "@/lib/content";
 import { applyEdit, articleDef } from "@/lib/texts/articles";
-import { fieldsOf, normalizeEdit } from "@/lib/texts/edit";
+import { fieldsOf, fitEdit, normalizeEdit, orphansOf } from "@/lib/texts/edit";
 
 const A = {
   slug: "proba", section: "blog", title: "Заголовок", description: "Описание", h1: "Главный", answer: "Коротко", keywords: [], relatedLinks: [], status: "published", checks: [], author: "agent", createdAt: "", publishedAt: "", reviewNote: "",
@@ -15,7 +15,7 @@ const key = (name: string, n = 0) => fieldsOf(articleDef(A)).filter((f) => f.fie
 describe("правка статьи", () => {
   it("без правок статья та же", () => expect(applyEdit(A, { texts: {} })).toBe(A));
   it("абзац, список, таблица, вопросы, заголовок; одинаковые абзацы не путаются", () => {
-    const { edit, errors } = normalizeEdit(articleDef(A), { texts: { "top.h1": "Новый", [key("Абзац", 2)]: "Второй {не подстановка}", [key("Список")]: ["в"], [key("Таблица")]: [{ c0: "R17", c1: "3" }], [key("Вопросы и ответы")]: [{ q: "К?", a: "Т" }] } });
+    const { edit, errors } = normalizeEdit(articleDef(A), { texts: { [key("Главный заголовок")]: "Новый", [key("Абзац", 2)]: "Второй {не подстановка}", [key("Список")]: ["в"], [key("Таблица")]: [{ c0: "R17", c1: "3" }], [key("Вопросы и ответы")]: [{ q: "К?", a: "Т" }] } });
     expect(errors).toEqual({});
     const b = applyEdit(A, edit);
     expect(b.h1).toBe("Новый");
@@ -27,10 +27,19 @@ describe("правка статьи", () => {
     expect(A.h1).toBe("Главный");
   });
   it("агент переписал абзац — действует новый текст, остальные правки целы", () => {
-    const { edit } = normalizeEdit(articleDef(A), { texts: { "top.h1": "Новый", [key("Абзац")]: "Мой" } });
+    const { edit } = normalizeEdit(articleDef(A), { texts: { [key("Главный заголовок")]: "Новый", [key("Абзац")]: "Мой" } });
     const next = { ...A, blocks: [{ type: "p", text: "Агент переписал" }, ...A.blocks.slice(1)] } as Article;
     expect(applyEdit(next, edit).blocks[0]).toEqual({ type: "p", text: "Агент переписал" });
     expect(applyEdit(next, edit).h1).toBe("Новый");
+  });
+  it("агент сменил подзаголовок — правки раздела действуют; сменил заголовок и ответ — правки к старым не перекрывают новые и не теряются", () => {
+    const { edit } = normalizeEdit(articleDef(A), { texts: { [key("Главный заголовок")]: "Мой", [key("Короткий ответ")]: "Мой ответ", [key("Список")]: ["в"] } });
+    const next = { ...A, h1: "Агент", answer: "Ответ агента", blocks: A.blocks.map((b) => (b.type === "h2" ? { ...b, text: "Другой раздел" } : b)) } as Article;
+    const b = applyEdit(next, edit);
+    expect(b.blocks[4]).toEqual({ type: "ul", items: ["в"] });
+    expect([b.h1, b.answer]).toEqual(["Агент", "Ответ агента"]);
+    const d = articleDef(next);
+    expect(Object.values(orphansOf(d, fitEdit(d, edit)))).toEqual(["Мой", "Мой ответ"]);
   });
   it("все опубликованные статьи открываются в редакторе и не меняются сами", async () => {
     const all = await listPublished();

@@ -7,7 +7,7 @@ export type Row = Record<string, string>;
 export type Value = string | string[] | Row[];
 
 /** Столбец строки «вопрос — ответ», «заголовок — текст» */
-export interface Col { k: string; name: string; max: number; multi?: boolean; optional?: boolean; href?: boolean }
+export interface Col { k: string; name: string; max: number; multi?: boolean; optional?: boolean; href?: boolean; /** ячейку не меняют: по ней сайт находит цену */ fixed?: boolean }
 
 export interface Field {
   /** line — одна строка, text — абзацы, list — пункты списка, rows — строки из нескольких полей */
@@ -24,6 +24,8 @@ export interface Field {
   phone?: boolean;
   /** без ссылок и жирного (подписи кнопок, заголовок для поиска) */
   plain?: boolean;
+  /** без подстановок: текст сам подставляется в другие */
+  noVars?: boolean;
   cols?: Col[];
   /** исходное описание чуть длиннее 160 знаков — показываем целиком */
   uncut?: boolean;
@@ -36,10 +38,14 @@ export interface TextBlock {
   fields: Record<string, Field>;
   /** пояснение владельцу: что подставляется само, где правится остальное */
   note?: string;
+  /** в предпросмотре блока нет — когда он появляется на сайте */
+  unseen?: string;
   /** можно скрыть */
   hide?: boolean;
   /** можно переставлять (и скрыть) */
   move?: boolean;
+  /** переставить можно, скрыть нельзя */
+  keep?: boolean;
 }
 
 export interface PageDef {

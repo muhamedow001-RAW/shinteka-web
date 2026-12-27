@@ -17,7 +17,11 @@ const trimStart = (x: Token[]): Token[] => (x[0]?.t === "text" && x[0].s !== x[0
 
 /** Тексты одной страницы: исходные из кода + правки владельца. Ключи — «блок.поле» из lib/texts/pages */
 export class Texts<K extends string = string, B extends string = string> {
-  constructor(private d: PageDef, private e: PageEdit, private vars: Vars) {}
+  private vars: Vars;
+  constructor(private d: PageDef, private e: PageEdit, vars: Vars) {
+    // подстановка описана, но здесь не передана — считаем «нет данных», чтобы фигурные скобки не вышли на сайт
+    this.vars = { ...Object.fromEntries(Object.keys(d.vars ?? {}).map((k) => [k, null])), ...vars };
+  }
 
   /** Те же тексты с другими подстановками */
   with(vars: Vars): Texts<K, B> { return new Texts(this.d, this.e, { ...this.vars, ...vars }); }
@@ -29,7 +33,12 @@ export class Texts<K extends string = string, B extends string = string> {
     return f;
   }
   raw(key: K): Value { return valueOf(this.field(key), this.e, key); }
-  private str(key: K) { const v = this.raw(key); return typeof v === "string" ? dropUnknown(v, this.vars) : ""; }
+  private str(key: K): string {
+    const v = this.raw(key);
+    if (typeof v !== "string") return "";
+    const s = dropUnknown(v, this.vars);
+    return s || !v ? s : dropUnknown(this.field(key).def as string, this.vars); // правка держалась на пустой подстановке — лучше исходный текст, чем ничего
+  }
 
   /** Чистый текст: подписи, aria-label, JSON-LD */
   s(key: K): string { return this.plain(this.str(key)); }
@@ -51,9 +60,9 @@ export class Texts<K extends string = string, B extends string = string> {
   /** Строки; если данных нет уже для первого предложения обязательной ячейки — строки нет: остаток без него потерял бы смысл */
   rows(key: K): Row[] {
     const f = this.field(key);
-    const need = (f.cols ?? []).filter((c) => !c.optional).map((c) => c.k);
-    return (this.raw(key) as Row[]).filter((r) => need.every((k) => knownStart(r[k], this.vars))).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, dropUnknown(v, this.vars)])))
-      .filter((r) => (f.cols ?? []).every((c) => c.optional || r[c.k]));
+    const cols = f.cols ?? [], need = cols.filter((c) => !c.optional).map((c) => c.k);
+    return (this.raw(key) as Row[]).filter((r) => need.every((k) => knownStart(r[k], this.vars))).map((r) => Object.fromEntries(cols.map(({ k }) => [k, dropUnknown(r[k] ?? "", this.vars)])))
+      .filter((r) => cols.every((c) => c.optional || r[c.k]));
   }
   /** Вопросы и ответы без разметки */
   qa(key: K) { return this.rows(key).map((x) => ({ q: this.plain(x.q), a: this.plain(x.a) })); }

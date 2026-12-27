@@ -1,12 +1,12 @@
 import Link from "@/components/Link";
-import { B2B_PAGES, PICKUP_TIERS, SELL_TIERS, cabinetUrl, pctText, perSet, range, rub } from "@/lib/b2b";
+import { B2B_PAGES, B2B_VARS, PICKUP_TIERS, SELL_TIERS, cabinetUrl, pctText, perSet, range, rub } from "@/lib/b2b";
 import { SITE } from "@/lib/site";
 import { pageTexts } from "@/lib/texts/render";
 import "./partner.css";
 
 /** Полоса раздела B2B: подстраницы + вход в кабинет партнёра (панель Tires Sync) */
 export async function B2BBar({ current }: { current?: string }) {
-  const t = await pageTexts("partneram");
+  const t = await pageTexts("partneram", B2B_VARS);
   const cab = cabinetUrl();
   return (
     <nav className="b2b-bar" aria-label="Раздел для партнёров">
@@ -30,7 +30,7 @@ export async function B2BBar({ current }: { current?: string }) {
 
 /** Таблица «уровень → ₽ с комплекта» (крупно рубли, проценты мелко) */
 export async function MoneyTable({ kind }: { kind: "sell" | "pickup" }) {
-  const t = await pageTexts("partneram");
+  const t = await pageTexts("partneram", B2B_VARS);
   const tiers = kind === "sell" ? SELL_TIERS : PICKUP_TIERS;
   return (
     <div className="b2b-money">
@@ -55,7 +55,7 @@ export async function MoneyTable({ kind }: { kind: "sell" | "pickup" }) {
 
 /** Призыв в конце подстраниц */
 export async function B2BCta({ children }: { children: React.ReactNode }) {
-  const t = await pageTexts("partneram");
+  const t = await pageTexts("partneram", B2B_VARS);
   return (
     <section className="section-tight b2b-cta">
       <div>
@@ -69,7 +69,7 @@ export async function B2BCta({ children }: { children: React.ReactNode }) {
 
 /** Ссылки на соседние страницы раздела */
 export async function B2BSiblings({ current }: { current: string }) {
-  const t = await pageTexts("partneram");
+  const t = await pageTexts("partneram", B2B_VARS);
   return (
     <section className="section-tight">
       <h2>{t.r("shared.more")}</h2>

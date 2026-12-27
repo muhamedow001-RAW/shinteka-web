@@ -3,8 +3,8 @@ import { cache } from "react";
 import { randomBytes } from "crypto";
 import { homeToEdit } from "../home";
 import { shared } from "../shared";
-import { listDataDir, readIfExists, transaction, write } from "../store";
-import { diffEdits } from "./edit";
+import { listDataDir, readIfExists, setAside, transaction, write } from "../store";
+import { diffEdits, fitEdit } from "./edit";
 import { EMPTY_EDIT, type Change, type HistoryEntry, type PageDef, type PageEdit, type PageFile } from "./types";
 
 // Правки текстов: data/texts/<страница>.json и data/texts/stati/<статья>.json. Нет файла — на сайте исходные тексты из кода.
@@ -18,9 +18,22 @@ const fileName = (id: string) => {
 /** Для админки: нечитаемый файл — ошибка, чтобы сохранение не затёрло историю */
 export async function readPageFile(id: string): Promise<PageFile> {
   const f = await readIfExists<PageFile>(fileName(id));
-  if (f) return f;
+  if (f) {
+    if (!f.edit?.texts || !Array.isArray(f.history)) throw new SyntaxError(`Файл правок ${id} повреждён`);
+    return f;
+  }
   const old = id === "glavnaya" ? await readIfExists<unknown>("home.json") : null; // главная до 27.12 хранилась там
   return { edit: old ? homeToEdit(old) : EMPTY_EDIT, history: [] };
+}
+
+/** Для редактора: повреждённый файл не закрывает страницу — правки начинаются заново, а сам файл при сохранении откладывается рядом */
+export async function openPageFile(id: string): Promise<PageFile & { broken?: boolean }> {
+  try {
+    return await readPageFile(id);
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
+    return { edit: EMPTY_EDIT, history: [], broken: true };
+  }
 }
 
 /** Предпросмотр: черновик действует только внутри одного запроса страницы /prosmotr/ */
@@ -34,8 +47,7 @@ export async function pageEdit(id: string): Promise<PageEdit> {
   const s = slot();
   if (s.id === id && s.edit) return s.edit;
   try {
-    const f = await readPageFile(id);
-    return f.edit?.texts ? f.edit : EMPTY_EDIT;
+    return (await readPageFile(id)).edit;
   } catch (e) {
     console.error(`Тексты страницы ${id} не прочитались — показан исходный текст`, e);
     return EMPTY_EDIT;
@@ -43,17 +55,18 @@ export async function pageEdit(id: string): Promise<PageEdit> {
 }
 
 /** Номер последней правки: по нему видно, что страницу успели изменить в другой вкладке */
-export const revOf = (f: PageFile) => f.history[0]?.id ?? "0";
+export const revOf = (f: PageFile & { broken?: boolean }) => (f.broken ? "broken" : f.history[0]?.id ?? "0");
 
 export type SaveResult = { status: "saved"; changes: Change[]; rev: string } | { status: "same"; rev: string } | { status: "conflict" };
 
 export function savePageEdit(d: PageDef, edit: PageEdit, rev: string): Promise<SaveResult> {
   return transaction(async () => {
-    const f = await readPageFile(d.id);
+    const f = await openPageFile(d.id);
     if (revOf(f) !== rev) return { status: "conflict" };
-    const changes = diffEdits(d, f.edit, edit);
+    const changes = diffEdits(d, fitEdit(d, f.edit), edit);
     if (!changes.length) return { status: "same", rev };
     const entry: HistoryEntry = { id: randomBytes(6).toString("hex"), at: new Date().toISOString(), changes, before: f.edit };
+    if (f.broken) await setAside(fileName(d.id));
     await write(fileName(d.id), { edit, history: [entry, ...f.history].slice(0, HISTORY_KEEP) } satisfies PageFile);
     return { status: "saved", changes, rev: entry.id };
   });

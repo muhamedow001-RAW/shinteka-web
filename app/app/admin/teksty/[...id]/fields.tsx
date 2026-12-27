@@ -70,7 +70,7 @@ function Items<T>({ list, set, blank, min, max, render }: { list: T[]; set: (l: 
 export function FieldEditor({ id, f, v, error, onChange, rich, maxItems }: { id: string; f: Field; v: Value; error?: string; onChange: (v: Value) => void; rich: boolean; maxItems: number }) {
   const canRich = rich && !f.plain && !f.href && !f.phone;
   const back = !sameValue(v, f.def) && <button type="button" className="tx-back" onClick={() => onChange(f.def)}>Вернуть исходный текст<span className="sr-only">: {f.name}</span></button>;
-  if (typeof v === "string") return <div><TextInput id={id} name={f.name} value={v} onChange={onChange} max={f.max} multi={f.kind === "text"} rich={canRich} hint={f.hint} error={error} seo={f.seo} tel={f.phone} />{back}</div>;
+  if (typeof v === "string") return <div><TextInput id={id} name={f.name} value={v} onChange={onChange} max={f.max} multi={f.kind === "text"} rich={canRich} hint={!v.trim() && !f.emptyOk ? "Пусто: после сохранения останется прежний текст" : f.hint} error={error} seo={f.seo} tel={f.phone} />{back}</div>;
   const min = f.emptyOk ? 0 : 1;
   return (
     <div id={id} role="group" aria-label={f.name}>
@@ -79,8 +79,8 @@ export function FieldEditor({ id, f, v, error, onChange, rich, maxItems }: { id:
       {error && <p className="tx-err small" role="alert">{error}</p>}
       {f.kind === "list"
         ? <Items<string> list={v as string[]} set={onChange} blank="" min={min} max={maxItems} render={(x, i, on) => <TextInput id={`${id}-${i}`} name={`Пункт ${i + 1}`} hideName value={x} onChange={on} max={f.max} rich={canRich} />} />
-        : <Items<Row> list={v as Row[]} set={onChange} blank={Object.fromEntries((f.cols ?? []).map((c) => [c.k, ""]))} min={min} max={maxItems}
-            render={(x, i, on) => (f.cols ?? []).map((c) => <TextInput key={c.k} id={`${id}-${i}-${c.k}`} name={c.name} value={x[c.k] ?? ""} onChange={(s) => on({ ...x, [c.k]: s })} max={c.max} multi={c.multi} rich={canRich && !c.href} />)} />}
+        : <Items<Row> list={v as Row[]} set={onChange} blank={Object.fromEntries((f.cols ?? []).map((c) => [c.k, ""]))} min={min} max={(f.cols ?? []).some((c) => c.fixed) ? 0 : maxItems}
+            render={(x, i, on) => (f.cols ?? []).map((c) => c.fixed ? <b key={c.k}>{x[c.k]}</b> : <TextInput key={c.k} id={`${id}-${i}-${c.k}`} name={c.name} value={x[c.k] ?? ""} onChange={(s) => on({ ...x, [c.k]: s })} max={c.max} multi={c.multi} rich={canRich && !c.href} />)} />}
       <div>{back}</div>
     </div>
   );

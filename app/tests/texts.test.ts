@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { diffEdits, fieldsOf, normalizeEdit, orderOf, valueOf } from "@/lib/texts/edit";
+import { blockVars, diffEdits, fieldsOf, normalizeEdit, orderOf, valueOf } from "@/lib/texts/edit";
 import { dropUnknown, knownStart, markupError, parse, plain, safeHref } from "@/lib/texts/markup";
 import { PAGES } from "@/lib/texts/registry";
 import { EMPTY_EDIT, label, line, list, page, faq, text, type PageDef, type PageEdit } from "@/lib/texts/types";
@@ -11,7 +11,7 @@ const D = page({
   id: "proba", name: "Проба", group: "Г", path: "/proba/", custom: true, vars: { "цена": "цена" },
   blocks: {
     top: { name: "Верх", fields: { h1: line("Заголовок", "Привет"), note: line("Сноска", "Сноска", { emptyOk: true }), btn: label("Кнопка", "Жми"), tel: line("Телефон", "+7 (900) 000-00-00", { phone: true }) } },
-    a: { name: "А", move: true, fields: { p: text("Текст", "Один") } },
+    a: { name: "А", move: true, fields: { p: text("Текст", "Один за {цена}") } },
     b: { name: "Б", move: true, fields: { l: list("Список", ["раз", "два"]) } },
     c: { name: "В", hide: true, fields: { q: faq([["В?", "О"]]) } },
   },
@@ -38,13 +38,20 @@ describe("разметка текста", () => {
   });
   it("ошибки — словами", () => {
     expect(markupError("[а](javascript:1)")).toMatch(/не подходит/);
-    expect(markupError("{нет такой}")).toMatch(/Неизвестная подстановка/);
+    expect(markupError("{нет такой}")).toMatch(/здесь не работает/);
     expect(markupError("**а")).toMatch(/звёздочки/);
-    expect(markupError("**а** [б](/в/) {телефон}")).toBeNull();
+    expect(markupError("**а** [б](/в/) {телефон}", { "телефон": "" })).toBeNull();
   });
 });
 
 describe("правка страницы", () => {
+  it("подстановка работает только в том блоке, где есть её значение, и во всех — общие", () => {
+    expect(Object.keys(blockVars(D, "a"))).toEqual(["цена", "телефон", "даты выпуска"]);
+    expect(normalizeEdit(D, { texts: { "a.p": "За {цена}", "top.h1": "За {цена}", "top.btn": "{телефон}" } }).errors).toEqual({ "top.h1": expect.stringMatching(/здесь не работает/) });
+  });
+  it("очистили обязательное поле — остаётся то, что сохранено сейчас", () => {
+    expect(normalizeEdit(D, { texts: { "top.h1": "", "top.note": "" } }, { texts: { "top.h1": "Второй" } }).edit.texts).toEqual({ "top.h1": "Второй", "top.note": "" });
+  });
   it("хранится только отличие; пустое обязательное поле — исходный текст", () => {
     const { edit, errors } = normalizeEdit(D, { texts: { "top.h1": "  ", "top.note": "", "top.btn": "Жми", "a.p": "Два\r\n\r\n\r\nТри", "чужой.ключ": "x", __proto__: "x" }, order: ["a", "b"], hidden: [] });
     expect(errors).toEqual({});
@@ -125,13 +132,17 @@ describe("хранение", () => {
     const rs = await Promise.all(["а", "б", "в"].map((x) => S.savePageEdit(D, { texts: { "top.h1": x } }, "0")));
     expect(rs.map((r) => r.status).sort()).toEqual(["conflict", "conflict", "saved"]);
   });
-  it("битый файл: сайт показывает исходный текст, сохранение его не затирает", async () => {
+  it("битый файл: сайт показывает исходный текст, правки начинаются заново, файл откладывается рядом", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mkdirSync(path.dirname(file()), { recursive: true });
     writeFileSync(file(), "{битый");
     expect(await S.pageEdit("proba")).toEqual({ texts: {} });
-    await expect(S.savePageEdit(D, { texts: { "top.h1": "x" } }, "0")).rejects.toThrow();
+    expect(await S.savePageEdit(D, { texts: { "top.h1": "x" } }, "0")).toEqual({ status: "conflict" });
     expect(readFileSync(file(), "utf8")).toBe("{битый");
+    const f = await S.openPageFile("proba");
+    expect((await S.savePageEdit(D, { texts: { "top.h1": "x" } }, S.revOf(f))).status).toBe("saved");
+    const kept = readdirSync(path.dirname(file())).find((n) => n.includes(".broken-"))!;
+    expect(readFileSync(path.join(path.dirname(file()), kept), "utf8")).toBe("{битый");
   });
   it("чужие пути в имени страницы — отказ", async () => {
     for (const id of ["../orders", "stati/../../orders", "a/b", "", "stati/"]) await expect(S.readPageFile(id)).rejects.toThrow();

@@ -1,12 +1,13 @@
 import "server-only";
 import { getArticle as rawArticle, listPublished as rawPublished, articlePath, SECTIONS, sectionOf, type Article, type Block, type Section } from "../content";
-import { valueOf } from "./edit";
+import { fitEdit, valueOf } from "./edit";
 import { articleEdits, pageEdit } from "./store";
 import { faq, line, list, rows, seoBlock, seoDesc, seoTitle, text, type Field, type PageDef, type PageEdit, type Row, type TextBlock } from "./types";
 
 /**
  * Статьи правятся в том же редакторе, что и страницы. Статьи пишет и обновляет SEO-агент (app/content), поэтому правка
- * владельца хранится отдельно и привязана к исходному абзацу: агент переписал абзац — действует новый текст, остальные правки целы.
+ * владельца хранится отдельно и привязана к исходному тексту (хеш в ключе поля): агент переписал абзац — действует новый текст,
+ * остальные правки целы, даже если сменился подзаголовок раздела.
  */
 const hash = (s: string) => {
   let h = 5381;
@@ -42,12 +43,14 @@ function walk(a: Article) {
   const blocks: Record<string, TextBlock> = {};
   const places: { i: number; key: string; slot: Slot }[] = [];
   const free = (o: object, k: string) => { let id = k; for (let n = 2; Object.hasOwn(o, id); n++) id = `${k}_${n}`; return id; };
+  const ids = {}; // ключ поля один на всю статью: по нему правка находится и в другом разделе
   let cur = "body";
   a.blocks.forEach((b, i) => {
     if (b.type === "h2") cur = free(blocks, `s_${hash(b.text)}`);
     for (const slot of slotsOf(b)) {
       blocks[cur] ??= { name: b.type === "h2" ? b.text : "Начало статьи", fields: {} };
-      const f = free(blocks[cur].fields, slot.key);
+      const f = free(ids, slot.key);
+      Object.assign(ids, { [f]: 1 });
       blocks[cur].fields[f] = slot.field;
       places.push({ i, key: `${cur}.${f}`, slot });
     }
@@ -55,10 +58,14 @@ function walk(a: Article) {
   return { blocks, places };
 }
 
-const HEAD = (a: Article) => ({
-  seo: seoBlock({ title: seoTitle(a.title), description: seoDesc(a.description) }),
-  top: { name: "Заголовок и короткий ответ", fields: { h1: line("Главный заголовок", a.h1), ...(a.answer ? { answer: text("Короткий ответ", a.answer, { max: 600 }) } : {}) } as Record<string, Field> },
-});
+const headKeys = (a: Article) => ({ title: `title_${hash(a.title)}`, description: `description_${hash(a.description)}`, h1: `h1_${hash(a.h1)}`, answer: `answer_${hash(a.answer ?? "")}` });
+const HEAD = (a: Article) => {
+  const k = headKeys(a);
+  return {
+    seo: seoBlock({ [k.title]: seoTitle(a.title), [k.description]: seoDesc(a.description) }),
+    top: { name: "Заголовок и короткий ответ", fields: { [k.h1]: line("Главный заголовок", a.h1), ...(a.answer ? { [k.answer]: text("Короткий ответ", a.answer, { max: 600 }) } : {}) } as Record<string, Field> },
+  };
+};
 
 export function articleDef(a: Article): PageDef {
   return {
@@ -68,16 +75,16 @@ export function articleDef(a: Article): PageDef {
   };
 }
 
-export function applyEdit(a: Article, e: PageEdit): Article {
-  if (!Object.keys(e.texts).length) return a;
-  const head = HEAD(a);
-  const s = (f: Field, key: string) => valueOf(f, e, key) as string;
+export function applyEdit(a: Article, saved: PageEdit): Article {
+  if (!Object.keys(saved.texts).length) return a;
+  const d = articleDef(a), k = headKeys(a), e = fitEdit(d, saved);
+  const s = (block: string, key: string) => valueOf(d.blocks[block].fields[key], e, `${block}.${key}`) as string;
   const blocks = [...a.blocks];
   for (const { i, key, slot } of walk(a).places) if (Object.hasOwn(e.texts, key)) blocks[i] = slot.apply(blocks[i], valueOf(slot.field, e, key));
   return {
     ...a, blocks,
-    title: s(head.seo.fields.title, "seo.title"), description: s(head.seo.fields.description, "seo.description"), h1: s(head.top.fields.h1, "top.h1"),
-    ...(a.answer ? { answer: s(head.top.fields.answer, "top.answer") } : {}),
+    title: s("seo", k.title), description: s("seo", k.description), h1: s("top", k.h1),
+    ...(a.answer ? { answer: s("top", k.answer) } : {}),
   };
 }
 

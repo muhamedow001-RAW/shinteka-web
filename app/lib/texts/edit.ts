@@ -1,6 +1,7 @@
 /** Проверка, сравнение и применение правок страницы. Чистая логика без файлов — её же проверяют тесты. */
 import { normPhone } from "../phone";
 import { markupError, safeHref } from "./markup";
+import { GLOBAL_VARS } from "./types";
 import type { Change, CustomBlock, Field, PageDef, PageEdit, Row, Value } from "./types";
 
 export const MAX_ITEMS = 40;
@@ -30,15 +31,42 @@ function cleanValue(f: Field, raw: unknown): Value {
 
 const isEmpty = (v: Value) => v.length === 0;
 
-function fieldError(d: PageDef, f: Field, v: Value): string | null {
+const usedVars = (v: Value) => [...JSON.stringify(v).matchAll(/\{([^{}"\\\n]{1,40})\}/g)].map((m) => m[1]);
+/**
+ * Какие подстановки действуют в блоке: те, что есть в его исходных текстах, и общие. Код страницы передаёт значения
+ * по блокам, поэтому чужая подстановка вышла бы на сайт пустым местом. В своих блоках — все подстановки страницы.
+ */
+export function blockVars(d: PageDef, id: string): Record<string, string> {
+  if (d.plain) return {};
+  const b = d.blocks[id];
+  if (!b) return { ...d.vars, ...GLOBAL_VARS };
+  const used = new Set(Object.values(b.fields).flatMap((f) => usedVars(f.def)));
+  return { ...Object.fromEntries(Object.entries(d.vars ?? {}).filter(([k]) => used.has(k))), ...GLOBAL_VARS };
+}
+
+/** Статью переписывает агент: абзац мог переехать в другой раздел или под новый подзаголовок. Правку находим по самому абзацу */
+const part = (key: string) => key.slice(key.indexOf(".") + 1);
+export function fitEdit(d: PageDef, e: PageEdit): PageEdit {
+  if (!d.plain) return e;
+  const at = new Map(fieldsOf(d).map((f) => [part(f.key), f.key]));
+  return { ...e, texts: Object.fromEntries(Object.entries(e.texts).map(([k, v]) => [at.get(part(k)) ?? k, v])) };
+}
+/** Правки, которым на странице больше нет места: исходный текст с тех пор переписали. Храним и показываем владельцу */
+export function orphansOf(d: PageDef, e: PageEdit): Record<string, Value> {
+  const known = new Set(fieldsOf(d).map((f) => f.key));
+  return Object.fromEntries(Object.entries(e.texts).filter(([k]) => !known.has(k)));
+}
+
+function fieldError(d: PageDef, block: string, f: Field, v: Value): string | null {
   const one = (s: string, max: number, o: { plain?: boolean; href?: boolean; phone?: boolean } = {}): string | null => {
     if (s.length > max) return `Слишком длинно: ${s.length} знаков, можно до ${max}`;
     if (o.href) return s && !safeHref(s) ? "Адрес ссылки: страница сайта (/dostavka/) или https://…" : null;
     if (o.phone) return s && !normPhone(s) ? "Проверьте номер: нужен российский, например +7 (900) 000-00-00" : null;
     if (d.plain) return null;
     // подписи без разметки, но подстановки в них работают
-    return markupError(o.plain ? s.replace(/[[\]*]/g, "") : s, d.vars);
+    return markupError(o.plain ? s.replace(/[[\]*]/g, "") : s, vars);
   };
+  const vars = f.noVars ? {} : blockVars(d, block);
   if (typeof v === "string") return one(v, f.max, f);
   for (const [i, x] of v.entries()) {
     if (typeof x === "string") {
@@ -53,22 +81,24 @@ function fieldError(d: PageDef, f: Field, v: Value): string | null {
   return null;
 }
 
+const EMPTY: PageEdit = { texts: {} };
 export type EditErrors = Record<string, string>;
 
 /**
  * Правки из админки → то, что хранится: без совпадающего с исходным, пустых обязательных полей и чужих ключей.
- * Пустое обязательное поле — не ошибка: на сайте остаётся исходный текст.
+ * Пустое обязательное поле — не ошибка: остаётся прежний текст (prev — что сохранено сейчас).
  */
-export function normalizeEdit(d: PageDef, input: unknown): { edit: PageEdit; errors: EditErrors } {
+export function normalizeEdit(d: PageDef, input: unknown, prev: PageEdit = EMPTY): { edit: PageEdit; errors: EditErrors } {
   const raw = (input && typeof input === "object" ? input : {}) as Partial<Record<keyof PageEdit, unknown>>;
   const src = (raw.texts && typeof raw.texts === "object" ? raw.texts : {}) as Record<string, unknown>;
   const errors: EditErrors = {};
   const edit: PageEdit = { texts: {} };
-  for (const { key, field } of fieldsOf(d)) {
+  for (const { key, block, field } of fieldsOf(d)) {
     if (!Object.hasOwn(src, key)) continue;
-    const v = cleanValue(field, src[key]);
-    if ((isEmpty(v) && !field.emptyOk) || sameValue(v, field.def)) continue;
-    const e = fieldError(d, field, v);
+    let v = cleanValue(field, src[key]);
+    if (isEmpty(v) && !field.emptyOk) v = valueOf(field, prev, key);
+    if (sameValue(v, field.def)) continue;
+    const e = fieldError(d, block, field, v);
     if (e) errors[key] = e;
     edit.texts[key] = v;
   }
@@ -79,7 +109,7 @@ export function normalizeEdit(d: PageDef, input: unknown): { edit: PageEdit; err
       if (!/^t\d{1,9}$/.test(b.id) || custom.some((c) => c.id === b.id)) continue;
       if (!b.title && !b.text && !b.label) continue;
       const e = (b.title.length > 160 && "Заголовок длиннее 160 знаков") || (b.text.length > 3000 && "Текст длиннее 3000 знаков") || (b.label.length > 60 && "Подпись кнопки длиннее 60 знаков")
-        || (Boolean(b.label) !== Boolean(b.href) && "Для кнопки нужны и подпись, и адрес") || (b.href && !safeHref(b.href) && "Адрес кнопки: страница сайта (/dostavka/) или https://…") || markupError(b.title, d.vars) || markupError(b.text, d.vars);
+        || (Boolean(b.label) !== Boolean(b.href) && "Для кнопки нужны и подпись, и адрес") || (b.href && !safeHref(b.href) && "Адрес кнопки: страница сайта (/dostavka/) или https://…") || markupError(b.title, blockVars(d, b.id)) || markupError(b.text, blockVars(d, b.id)) || markupError(b.label.replace(/[[\]*]/g, ""), blockVars(d, b.id));
       if (e) errors[`custom.${b.id}`] = e;
       custom.push(b);
     }
@@ -89,14 +119,14 @@ export function normalizeEdit(d: PageDef, input: unknown): { edit: PageEdit; err
   const order = strings(raw.order).filter((x, i, a) => known.includes(x) && a.indexOf(x) === i);
   const full = [...order, ...known.filter((x) => !order.includes(x))];
   if (order.length && full.join() !== known.join()) edit.order = full;
-  const hidden = strings(raw.hidden).filter((x, i, a) => a.indexOf(x) === i && (d.blocks[x]?.hide || known.includes(x)));
+  const hidden = strings(raw.hidden).filter((x, i, a) => a.indexOf(x) === i && canHide(d, x) && (d.blocks[x] || known.includes(x)));
   if (hidden.length) edit.hidden = hidden.sort();
   return { edit, errors };
 }
 const strings = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : []);
 
 const movable = (d: PageDef) => Object.keys(d.blocks).filter((b) => d.blocks[b].move);
-export const canHide = (d: PageDef, id: string) => Boolean(d.blocks[id]?.hide || d.blocks[id]?.move) || /^t\d+$/.test(id);
+export const canHide = (d: PageDef, id: string) => Boolean(d.blocks[id] && !d.blocks[id].keep && (d.blocks[id].hide || d.blocks[id].move)) || /^t\d+$/.test(id);
 
 /** Порядок переставляемых блоков; блок, появившийся в коде позже правки, встаёт на своё место */
 export function orderOf(d: PageDef, e: PageEdit): string[] {
@@ -130,6 +160,8 @@ export function diffEdits(d: PageDef, a: PageEdit, b: PageEdit): Change[] {
     const was = valueOf(field, a, key), now = valueOf(field, b, key);
     if (!sameValue(was, now)) out.push({ name: `${d.blocks[block].name} → ${field.name}`, was: show(was), now: show(now) });
   }
+  const lost = orphansOf(d, a), left = orphansOf(d, b);
+  for (const k of Object.keys(lost)) if (!Object.hasOwn(left, k)) out.push({ name: "Правка к прежнему тексту (уже не действовала)", was: show(lost[k]), now: "убрана" });
   const ca = new Map((a.custom ?? []).map((c) => [c.id, c])), cb = new Map((b.custom ?? []).map((c) => [c.id, c]));
   const showC = (c?: CustomBlock) => (c ? [c.title, c.text, c.label && `[${c.label}] ${c.href}`].filter(Boolean).join("\n") : "");
   for (const id of new Set([...ca.keys(), ...cb.keys()])) if (showC(ca.get(id)) !== showC(cb.get(id))) out.push({ name: "Свой блок", was: showC(ca.get(id)) || "блока не было", now: showC(cb.get(id)) || "блок удалён" });

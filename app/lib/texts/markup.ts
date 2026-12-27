@@ -2,7 +2,7 @@
  * Простая разметка внутри текстов из админки: [слова](/адрес/), **жирно**, {подстановка}.
  * Разбирается в список кусков и рисуется элементами React — HTML из текста никогда не исполняется.
  */
-import { GLOBAL_VARS, type Vars } from "./types";
+import type { Vars } from "./types";
 
 export type Token = { t: "text"; s: string } | { t: "b"; c: Token[] } | { t: "a"; href: string; c: Token[] };
 
@@ -57,7 +57,7 @@ export const plain = (s: string, vars: Vars = {}): string => parse(s, vars).map(
 /** Что не так с разметкой — человеческими словами; null — всё в порядке */
 export function markupError(s: string, vars: Record<string, string> = {}): string | null {
   for (const m of s.matchAll(RE)) if (m[2] && m[2] !== PHONE_LINK && !safeHref(m[2])) return `Ссылка «${m[2]}» не подходит: нужна страница сайта (/dostavka/) или адрес с https://`;
-  for (const m of s.matchAll(VAR)) if (!Object.hasOwn(GLOBAL_VARS, m[1]) && !Object.hasOwn(vars, m[1])) return `Неизвестная подстановка {${m[1]}} — уберите фигурные скобки или верните как было`;
+  for (const m of s.matchAll(VAR)) if (!Object.hasOwn(vars, m[1])) return `Подстановка {${m[1]}} здесь не работает — уберите её вместе с фигурными скобками или верните как было`;
   const bare = (x: string) => x.replace(RE, (_, a, _h, b) => a ?? b ?? "");
   const rest = bare(bare(s)); // жирное внутри ссылки и наоборот
   if (/\]\(/.test(rest)) return "Проверьте ссылку: [слова](/адрес/) — без пробелов в адресе";

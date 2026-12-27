@@ -119,22 +119,23 @@ export default function CartView({ points, zones, t }: { points: P[]; zones: Z[]
   if (!ready) return <p className="muted">Загружаем корзину…</p>;
   if (state.ok) {
     const p = points.find((x) => x.id === pointId);
+    const done = (k: string) => (t[`done.${k}` as keyof typeof t] ?? "").replaceAll("{точка}", p?.name ?? "");
     return (
       <div className="done" role="status" ref={doneRef} tabIndex={-1}>
-        <div className="ok-box"><b>{t["done.thanks"]}</b> {state.message}</div>
-        <h2>{t["done.h2"]}</h2>
+        <div className="ok-box"><b>{done("thanks")}</b> {state.message}</div>
+        <h2>{done("h2")}</h2>
         <ol className="next-steps">
-          <li><b>{t["done.s1"]}</b><span>{t[how === "pickup" ? "done.s1pickup" : "done.s1delivery"]}</span></li>
-          <li><b>{t["done.s2"]}</b><span>{t["done.s2text"]}</span></li>
+          <li><b>{done("s1")}</b><span>{done(how === "pickup" ? "s1pickup" : "s1delivery")}</span></li>
+          <li><b>{done("s2")}</b><span>{done("s2text")}</span></li>
           {how === "pickup" && p ? (
-            <li><b>{t["done.s3"].replace("{точка}", p.name)}</b><span>{p.address} · {p.hours.toLowerCase()} · <a href={`https://yandex.ru/maps/?rtext=~${p.lat},${p.lng}`} target="_blank" rel="noopener">маршрут</a> · {t["done.pay"]}</span></li>
+            <li><b>{done("s3")}</b><span>{p.address} · {p.hours.toLowerCase()} · <a href={`https://yandex.ru/maps/?rtext=~${p.lat},${p.lng}`} target="_blank" rel="noopener">маршрут</a> · {done("pay")}</span></li>
           ) : (
-            <li><b>{t["done.s3d"]}</b><span>{t["done.s3dText"]}</span></li>
+            <li><b>{done("s3d")}</b><span>{done("s3dText")}</span></li>
           )}
         </ol>
         {state.url && (
           <div className="order-follow">
-            <p><b>Статус заказа</b> — на <a href={state.url}>странице заказа</a>. {t["done.keep"]}</p>
+            <p><b>Статус заказа</b> — на <a href={state.url}>странице заказа</a>. {done("keep")}</p>
             {(state.follow?.tg || state.follow?.max) && (
               <div className="row">
                 {state.follow.tg && <a className="btn btn-secondary" href={state.follow.tg} target="_blank" rel="noopener noreferrer">Следить в Telegram</a>}
@@ -144,8 +145,8 @@ export default function CartView({ points, zones, t }: { points: P[]; zones: Z[]
           </div>
         )}
         <div className="row">
-          {state.url && <a href={state.url} className="btn btn-primary">{t["done.open"]}</a>}
-          <Link href="/shiny/" className="btn btn-quiet">{t["done.back"]}</Link>
+          {state.url && <a href={state.url} className="btn btn-primary">{done("open")}</a>}
+          <Link href="/shiny/" className="btn btn-quiet">{done("back")}</Link>
         </div>
       </div>
     );
