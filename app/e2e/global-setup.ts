@@ -9,7 +9,7 @@ import path from "node:path";
 const KEEP = new Set<string>();
 
 export default function globalSetup() {
-  const dir = path.join(__dirname, "..", "data-e2e");
+  const dir = path.join(__dirname, "..", `data-e2e${process.env.E2E_PART === "2" ? "2" : ""}`);
   if (!existsSync(dir)) return;
   rmSync(path.join(dir, "backups"), { recursive: true, force: true }); // версии настроек от прошлых прогонов
   rmSync(path.join(dir, "texts"), { recursive: true, force: true }); // правки текстов

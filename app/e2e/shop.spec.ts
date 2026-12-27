@@ -82,3 +82,16 @@ test("страница размера и диаметра: таблица «це
   await expect(page.locator("h1")).toContainText("Шины");
   await expect(page).toHaveURL(/\/shiny\/[a-z]+\/[a-z0-9-]+\/$/);
 });
+
+test("поиск по части размера: «шины 215» → выбор размера → страница размера; «16 радиус» → все R16", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/poisk/?q=" + encodeURIComponent("шины 215 r16"));
+  const rows = page.locator("section[aria-labelledby=poisk-sizes] li a");
+  await expect(rows).toHaveCount(2); // 215/60 R16 и 215/65 R16
+  await expect(rows.first()).toContainText("от");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await rows.filter({ hasText: "215/65 R16" }).click();
+  await expect(page.locator("h1")).toContainText("215/65 R16");
+  await page.goto("/poisk/?q=" + encodeURIComponent("шины 16 радиус"));
+  await expect(page).toHaveURL(/\/shiny\/(zimnie\/|letnie\/)?r16\/$/);
+});

@@ -42097,7 +42097,7 @@
     "shop": {
       "label": "Шины в наличии"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -42177,8 +42177,8 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-27T04:12:25.908Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-27T08:07:06.578Z",
+    "reviewNote": "Проверено: факты, прайс, уникальность"
   },
   {
     "slug": "klinit-koleso-chto-delat",
@@ -42373,7 +42373,7 @@
       "label": "Зимние шины в наличии",
       "season": "winter"
     },
-    "status": "draft",
+    "status": "published",
     "checks": [
       {
         "name": "Slug",
@@ -42463,7 +42463,7 @@
     ],
     "author": "agent",
     "createdAt": "2026-12-27T04:12:26.010Z",
-    "publishedAt": null,
-    "reviewNote": ""
+    "publishedAt": "2026-12-27T08:07:06.579Z",
+    "reviewNote": "Проверено: факты, прайс, уникальность"
   }
 ]

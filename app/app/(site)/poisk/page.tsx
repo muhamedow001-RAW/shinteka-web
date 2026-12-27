@@ -8,8 +8,9 @@ import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import TireCard from "@/components/TireCard";
 import { Crumbs } from "@/components/JsonLd";
-import { brandsInStock, canonicalPath, filterPath, popularSizes, rub, sizeLabel } from "@/lib/catalog";
-import { absentBrandFor, brandLandingFor, carLandingFor, foundModels, landingFor, modelLandingFor, parseBrand, renamed, searchText } from "./parse";
+import SizeRows from "@/components/SizeRows";
+import { brandsInStock, canonicalPath, filterPath, isLightTruck, popularSizes, rub, sizeLabel, totalQty } from "@/lib/catalog";
+import { absentBrandFor, brandLandingFor, carLandingFor, foundModels, foundSizes, landingFor, modelLandingFor, parseBrand, parsePartial, renamed, saidFilter, searchText } from "./parse";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
@@ -46,6 +47,9 @@ export default async function Poisk(props: Props) {
   const brand = q && !exact.length ? brandsInStock().find((b) => b.slug === parseBrand(q)) : undefined;
   const found = brand ? searchText(brand.slug) : exact;
   const models = foundModels(found);
+  // «шины 215», «225 r17» — сначала выбор размера: у каждого своя страница с ценами
+  const sizes = q && exact.length && parsePartial(q) ? foundSizes(exact) : [];
+  const said = sizes.length ? saidFilter(q) : {};
   // карточки — в том же порядке, что модели: сначала то, что искали
   const cards = models.flatMap((m) => m.items).slice(0, MAX);
   const popular = popularSizes().slice(0, 8);
@@ -70,6 +74,19 @@ export default async function Poisk(props: Props) {
 
       {found.length > 0 ? (
         <>
+          {sizes.length > 0 && (
+            <section className="section-tight" aria-labelledby="poisk-sizes">
+              <h2 id="poisk-sizes">{t.r("found.sizes")}</h2>
+              <SizeRows label={t.s("found.sizes")} rows={sizes.map((s) => {
+                const full = s.items.filter((x) => totalQty(x) >= 4).map((x) => x.price);
+                return {
+                  key: s.slug, href: canonicalPath({ ...said, width: s.width, profile: s.profile, diameter: s.diameter }),
+                  label: sizeLabel(s) + (s.items.every(isLightTruck) ? "C" : ""), note: `моделей: ${s.models}`, price: `от ${rub(s.min)}`,
+                  sum: full.length ? `4 шт от ${rub(Math.min(...full) * 4)}` : "меньше 4 шт",
+                };
+              })} />
+            </section>
+          )}
           <section className="section-tight" aria-labelledby="poisk-models">
             <h2 id="poisk-models">{models.length > 1 ? "Модели" : "Модель"}</h2>
             <div className="brand-models">

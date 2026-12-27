@@ -16,3 +16,7 @@ next-env.d.ts
 .claude/worktrees/
 app/.next-e2e/
 app/.next-lead/
+app/data-e2e2/
+app/.next-e2e2/
+app/playwright-report2/
+app/test-results2/

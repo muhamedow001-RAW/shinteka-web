@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Tire } from "@/lib/types";
 
 const mk = (id: string, brandSlug: string, brand: string, model: string, diameter: number, studded = true) =>
@@ -19,7 +19,7 @@ vi.mock("@/lib/catalog", async (orig) => ({
   brandsInStock: () => STOCK,
   allBrands: () => [...STOCK, { slug: "kumho", name: "Kumho" }, { slug: "formula", name: "Formula" }],
 }));
-import { absentBrandFor, modelLandingFor, searchText } from "@/app/(site)/poisk/parse";
+import { absentBrandFor, foundSizes, landingFor, modelLandingFor, parsePartial, parseSize, searchText } from "@/app/(site)/poisk/parse";
 
 const ids = (q: string) => searchText(q).map((t) => t.id).sort();
 
@@ -48,5 +48,46 @@ describe("поиск моделей из каталога TS по-русски",
     expect(absentBrandFor("кумхо винтер")).toBe("/shiny/kumho/");
     expect(absentBrandFor("пирелли формула айс")).toBe("/shiny/formula/");
     expect(absentBrandFor("абракадабра")).toBeNull();
+  });
+});
+
+describe("неполный размер: «шины 215», «215 r16», «225 17»", () => {
+  const at = (id: string, width: number, profile: number, diameter: number, studded = true) => ({ ...mk(id, "ikon", "Ikon Tyres", "Ikon Autograph Ice 9", diameter, studded), width, profile }) as Tire;
+  const extra = [at("a", 215, 65, 16), at("b", 215, 60, 16, false), at("c", 215, 55, 17), at("d", 225, 45, 18)];
+  beforeAll(() => { LIST.push(...extra); });
+  afterAll(() => { LIST.splice(-extra.length); });
+
+  it("разбор", () => {
+    expect(parsePartial("шины 215 в спб")).toEqual({ width: 215 });
+    expect(parsePartial("215/65")).toEqual({ width: 215, profile: 65 });
+    expect(parsePartial("215 r16")).toEqual({ width: 215, diameter: 16 });
+    expect(parsePartial("215 р16")).toEqual({ width: 215, diameter: 16 });
+    expect(parsePartial("225 17")).toEqual({ width: 225, diameter: 17 });
+    expect(parsePartial("зимние шины r17 225")).toEqual({ width: 225, diameter: 17 });
+    expect(parsePartial("215 16 радиус")).toEqual({ width: 215, diameter: 16 });
+  });
+  it("полный размер, номер модели и мусор — не сюда", () => {
+    for (const q of ["205/55 r16", "2055516", "норд фрост 200", "шины 999", "р16", "215 99"]) expect(parsePartial(q), q).toBeNull();
+  });
+  it("«16 радиус» — это диаметр", () => {
+    expect(parseSize("шины 16 радиус")).toEqual({ diameter: 16 });
+    expect(parseSize("резина радиус 17")).toEqual({ diameter: 17 });
+    expect(parseSize("колеса 15 радиуса")).toEqual({ diameter: 15 });
+  });
+  it("ширина не теряется, шипы и модель учитываются", () => {
+    expect(ids("купить шины 215 в спб")).toEqual(["a", "b", "c"]);
+    expect(ids("зимние шины 215 r16")).toEqual(["a", "b"]);
+    expect(ids("шины 16 215 шипованные")).toEqual(["a"]);
+    expect(ids("айс 9 225")).toEqual(["d"]);
+    expect(ids("пирелли 215")).toEqual([]);
+  });
+  it("несколько размеров — список, один — его страница, нет ширины — страница диаметра", () => {
+    expect(landingFor("шины 215")).toBeNull();
+    expect(landingFor("215 r16")).toBeNull();
+    expect(foundSizes(searchText("шины 215")).map((s) => s.slug)).toEqual(["215-65-r16", "215-60-r16", "215-55-r17"]);
+    expect(landingFor("225 18")).toBe("/shiny/225-45-r18/");
+    expect(landingFor("айс 9 225")).toBeNull();
+    expect(modelLandingFor("айс 9 225")).toBeNull();
+    expect(landingFor("175 r16")).toMatch(/r16\/$/);
   });
 });

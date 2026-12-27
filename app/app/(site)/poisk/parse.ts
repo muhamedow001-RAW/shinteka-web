@@ -1,4 +1,4 @@
-import { allBrands, brandsInStock, catalog, applyFilter, filterPath, type Filter } from "@/lib/catalog";
+import { allBrands, brandsInStock, catalog, applyFilter, filterPath, sizeSlug, type Filter } from "@/lib/catalog";
 import { brandModels, modelPath, type ModelLine } from "@/lib/models";
 import type { Season, Tire } from "@/lib/types";
 import { carLanding } from "@/lib/cars";
@@ -9,7 +9,7 @@ const BRAND_ALIASES: Record<string, string> = { нокиан: "nokian", мишл
 const aliasOf = (w: string): string | undefined => brandFromRu(w) ?? BRAND_ALIASES[w];
 
 /** Слова, которые не относятся к названию шины: «шины айкон характер купить в спб» → айкон характер */
-const NOISE = /^(шин[аыу]?|резин[аыу]|покрышк[аиу]|колес[ао]|купить|цен[аы]|стоимость|отзывы?|недорого|дешево|наличи[ие]|спб|санкт|петербурге?|в|на|с|и|для|suv|r)$/;
+const NOISE = /^(шин[аыу]?|резин[аыу]|покрышк[аиу]|колес[ао]|купить|цен[аы]|стоимость|отзывы?|недорого|дешево|наличи[ие]|спб|санкт|петербурге?|размер[аы]?|радиус[аы]?|ширин[аы]|в|на|с|и|для|suv|r)$/;
 
 const SEASON_WORDS: [RegExp, Season][] = [
   [/всесез|all ?season/, "allseason"],
@@ -25,15 +25,34 @@ export const words = (q: string) =>
 
 /** Размер или диаметр из строки: 205/55 R16, 205 55 16, 205-55-16, 2055516, 205/55ZR16, r16 (в т.ч. кириллическая «р») */
 export function parseSize(q: string): Pick<Filter, "width" | "profile" | "diameter"> | null {
-  const s = words(q).replace(/р/g, "r");
+  const s = words(q).replace(/радиус[а-я]*/g, " радиус ").replace(/р(?!адиус)/g, "r").replace(/ +/g, " ");
   const full = s.match(/(?:^|\D)(\d{3}) ?(\d{2}) ?z?r? ?(\d{2})(?!\d)/);
   if (full) {
     const [w, p, d] = [+full[1], +full[2], +full[3]];
     if (okSize(w, p, d)) return { width: w, profile: p, diameter: d };
   }
-  const diam = s.match(/(?:^|[^a-z\d])r ?(\d{2})(?!\d)/);
-  if (diam && +diam[1] >= 12 && +diam[1] <= 24) return { diameter: +diam[1] };
+  // «r16», «16 радиус», «радиус 16»
+  const m = s.match(/(?:^|[^a-z\d])r ?(\d{2})(?!\d)/) ?? s.match(/(?:^|\D)(\d{2}) ?радиус/) ?? s.match(/радиус (\d{2})(?!\d)/);
+  if (m && +m[1] >= 12 && +m[1] <= 24) return { diameter: +m[1] };
   return null;
+}
+
+const PARTIAL = /(^| )(\d{3})(?: (\d{2}))?(?: ?z?[rр] ?(\d{2}))?(?= |$)/;
+/**
+ * Неполный размер: «215», «215/65», «215 r16», «225 17», «r17 225». Так ищут чаще, чем полным размером.
+ * Ширина шины всегда кончается на 5 — поэтому «Nord Frost 200» сюда не попадает. Полный размер — это parseSize.
+ */
+export function parsePartial(q: string): Pick<Filter, "width" | "profile" | "diameter"> | null {
+  const size = parseSize(q);
+  const m = size?.width ? null : words(q).match(PARTIAL);
+  if (!m) return null;
+  const width = +m[2], n = m[3] ? +m[3] : undefined;
+  if (width % 10 !== 5 || width < 125 || width > 355) return null;
+  // второе число: до 24 — диаметр, от 25 — профиль
+  const byN = n !== undefined && n >= 12 && n <= 24 ? n : undefined;
+  if (n !== undefined && !byN && (n < 25 || n > 90)) return null;
+  const diameter = m[4] ? +m[4] : byN ?? size?.diameter;
+  return { width, ...(n !== undefined && !byN ? { profile: n } : {}), ...(diameter ? { diameter } : {}) };
 }
 
 export function parseBrand(q: string): string | undefined {
@@ -45,12 +64,10 @@ export function parseBrand(q: string): string | undefined {
   return undefined;
 }
 
-/** Куда вести запрос: путь посадочной (если в строке есть размер/диаметр) или null — тогда ищем по тексту */
-export function landingFor(q: string): string | null {
-  const size = parseSize(q);
-  if (!size) return null;
+/** Что уточнили кроме размера: сезон, шипы, бренд */
+export function saidFilter(q: string): Pick<Filter, "season" | "studded" | "brand"> {
   const s = words(q);
-  const f: Filter = { ...size };
+  const f: Pick<Filter, "season" | "studded" | "brand"> = {};
   const season = SEASON_WORDS.find(([re]) => re.test(s))?.[1];
   if (season) f.season = season;
   if (/нешип|липуч/.test(s)) f.studded = false;
@@ -58,6 +75,21 @@ export function landingFor(q: string): string | null {
   if (f.studded !== undefined) f.season = "winter";
   const brand = parseBrand(q);
   if (brand) f.brand = brand;
+  return f;
+}
+
+/** Куда вести запрос: путь посадочной (если в строке есть размер/диаметр) или null — тогда ищем по тексту */
+export function landingFor(q: string): string | null {
+  let size = parseSize(q);
+  if (parsePartial(q)) {
+    const found = searchText(q);
+    const sizes = foundSizes(found);
+    // несколько размеров или названа модель — список на странице поиска; размер один — сразу на его страницу
+    if (sizes.length > 1 || (found.length && modelQuery(q).need.some((w) => !/^\d+$/.test(w)))) return null;
+    if (sizes.length === 1) size = { width: sizes[0].width, profile: sizes[0].profile, diameter: sizes[0].diameter };
+  }
+  if (!size) return null;
+  const f: Filter = { ...size, ...saidFilter(q) };
   // если уточнения дают пустую выдачу — откатываемся к одному размеру (пустая посадочная бесполезна)
   return filterPath(applyFilter(f).length ? f : size);
 }
@@ -83,26 +115,29 @@ export function renamed(q: string) {
 function modelQuery(q: string) {
   const old = renamed(q);
   const brand = old?.brand ?? parseBrand(q);
+  const part = parsePartial(q);
   const text = (old ? old.rest.join(" ") : words(q))
+    .replace(part ? PARTIAL : /$^/, " ")
     .replace(/(^| )\d{3} ?\d{2} ?z?[rр]? ?\d{2}(?= |$)/g, " ")
     .replace(/(^| )[rр] ?\d{2}(?= |$)/g, " ");
   const need = text.split(" ")
     // другой бренд в запросе («пирелли формула айс») — не лишнее слово, а условие
     .filter((w) => w && w !== brand && (!brand || aliasOf(w) !== brand) && !NOISE.test(w) && !/шип|липуч|^зим|^лет|всесез/.test(w))
     .map((w) => aliasOf(w) ?? latinWord(w));
-  return { old, brand, text, need };
+  return { old, brand, text, need, part };
 }
 
 /** Поиск по бренду и модели: каждое слово запроса должно встретиться в «бренд модель»; кириллица и прежние названия понимаются */
 export function searchText(q: string): Tire[] {
-  const { old, brand, text, need } = modelQuery(q);
-  if (!brand && !need.length) return [];
+  const { old, brand, text, need, part } = modelQuery(q);
+  if (!brand && !need.length && !part) return [];
   const season = SEASON_WORDS.find(([re]) => re.test(text))?.[1];
   const studded = /нешип|липуч/.test(text) ? false : /шип/.test(text) ? true : undefined;
   const find = (list: string[]) => catalog().filter((t) => {
     if (brand && t.brandSlug !== brand) return false;
     if (season && t.season !== season) return false;
     if (studded !== undefined && t.studded !== studded) return false;
+    if (part && (t.width !== part.width || (part.profile && t.profile !== part.profile) || (part.diameter && t.diameter !== part.diameter))) return false;
     const hay = words(`${t.brand} ${t.model}`);
     const tokens = hay.split(" ");
     const compact = hay.replace(/ /g, "");
@@ -116,6 +151,20 @@ export function searchText(q: string): Tire[] {
   return exact.length ? exact : find(line);
 }
 
+/** Найденные шины по размерам — для запроса с неполным размером («шины 215»): от меньшего диаметра к большему */
+export function foundSizes(found: Tire[]) {
+  const by = new Map<string, Tire[]>();
+  for (const t of found) {
+    const k = sizeSlug(t.width, t.profile, t.diameter);
+    by.set(k, [...(by.get(k) ?? []), t]);
+  }
+  return [...by].map(([slug, items]) => ({
+    slug, items, width: items[0].width, profile: items[0].profile, diameter: items[0].diameter,
+    min: Math.min(...items.map((t) => t.price)),
+    models: new Set(items.map((t) => modelPath(t.brandSlug, t.brand, t.model))).size,
+  })).sort((a, b) => a.diameter - b.diameter || a.width - b.width || b.profile - a.profile);
+}
+
 /** Найденные шины по моделям: ближе всего к запросу — первой («айс зеро» → Ice Zero, а не Ice Zero Friction), затем по выбору размеров */
 export function foundModels(found: Tire[]): ModelLine[] {
   return [...new Set(found.map((t) => t.brandSlug))].flatMap((b) => brandModels(found, b))
@@ -125,9 +174,9 @@ export function foundModels(found: Tire[]): ModelLine[] {
 /** Запрос однозначно про одну модель («айкон автограф айс 9», «ikon autograph ice 9 r17») → её страница; иначе null */
 export function modelLandingFor(q: string): string | null {
   const size = parseSize(q);
-  const { old, need } = modelQuery(q);
+  const { old, need, part } = modelQuery(q);
   // прежнее название ведём в список: там пояснение, во что оно превратилось
-  if (size?.width || old || !need.length) return null;
+  if (size?.width || part || old || !need.length) return null;
   const found = searchText(q);
   const paths = new Set(found.map((t) => modelPath(t.brandSlug, t.brand, t.model)));
   if (paths.size !== 1) return null;

@@ -165,7 +165,7 @@ test.describe("страница модели", () => {
   });
 
   test("модель ушла из каталога: страница жива, предлагает замену; проданная карточка ведёт на неё", async ({ page }) => {
-    const file = path.join(__dirname, "..", "data-e2e", "models-seen.json");
+    const file = path.join(__dirname, "..", `data-e2e${process.env.E2E_PART === "2" ? "2" : ""}`, "models-seen.json");
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify({ "ikon/test-ice-1": { brandSlug: "ikon", slug: "test-ice-1", brand: "Ikon Tyres", line: "Test Ice 1", name: "Ikon Tyres Test Ice 1", season: "winter", studded: true, hasSuv: false, sizes: ["205/55 R16"], count: 5, cards: ["ikon-tyres-ikon-test-ice-1"], seenAt: new Date().toISOString().slice(0, 10) } }));
     try {
