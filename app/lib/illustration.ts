@@ -90,7 +90,7 @@ export function illustration(a: Pick<Article, "slug" | "h1">, tires: Tire[], use
 export function illustrations<A extends Pick<Article, "slug" | "h1">>(list: A[], tires: Tire[]): (A & { pic: Illustration })[] {
   const last: string[] = [];
   return list.map((a) => {
-    const pic = illustration(a, tires, new Set(last));
+    const pic = illustration(a, tires, new Set([...new Set([...last].reverse())].reverse())); // порядок — по последнему показу
     if (pic.kind === "stock") last.push(pic.src.slice("/img/stock/".length, -".jpg".length));
     if (last.length > 8) last.shift();
     return { ...a, pic };

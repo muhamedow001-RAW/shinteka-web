@@ -106,10 +106,10 @@ export const STOCK_ALT: Record<Stock, string> = {
 };
 
 const seed = (s: string) => parseInt(createHash("md5").update(s).digest("hex").slice(0, 6), 16);
-/** Два разных кадра к теме: первый — на обложку, второй — в чистом виде. used — что было в последних постах */
+/** Два разных кадра к теме: первый — на обложку, второй — в чистом виде. used — что было недавно, от старых к новым: если показаны все, берём самый давний */
 export function stockFor(a: Pick<Article, "slug" | "h1">, used: ReadonlySet<string> = new Set()): [Stock, Stock] {
   const pool = [...new Set(RULES.find(([re]) => re.test(a.h1))?.[1] ?? TYRES)], n = seed(a.slug) % pool.length;
-  const turn = [...pool.slice(n), ...pool.slice(0, n)], fresh = turn.filter((p) => !used.has(p)), old = turn.filter((p) => used.has(p));
+  const turn = [...pool.slice(n), ...pool.slice(0, n)], fresh = turn.filter((p) => !used.has(p)), old = [...used].filter((p): p is Stock => (turn as string[]).includes(p));
   const [first, second] = [...fresh, ...old];
   return [first, second];
 }
