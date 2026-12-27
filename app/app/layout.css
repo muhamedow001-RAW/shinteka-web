@@ -124,6 +124,7 @@
 .secbar-i:hover { background: var(--c-bg); transform: translateY(-2px); }
 .secbar-ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--c-ink); background: linear-gradient(145deg, #fff, #E4E7EB); box-shadow: 0 4px 10px rgba(31,41,51,.12), inset 0 1px 0 #fff; transition: background .15s; }
 .secbar-i:hover .secbar-ic { background: linear-gradient(145deg, #FFE48A, #F2B705); }
+@media (min-width: 961px) { .secbar-in { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 @media (max-width: 960px) { .secbar-in { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 760px) { .secbar { display: none; } .logo { font-size: 0; } .logo-word { display: none; } }
 
