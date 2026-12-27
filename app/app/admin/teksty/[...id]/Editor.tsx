@@ -55,7 +55,7 @@ export default function Editor({ def, edit, rev: rev0, history: history0, previe
     const custom = JSON.stringify(st.custom) === JSON.stringify(base.custom) ? theirs.custom : [...st.custom.filter((c) => !gone(c)).map((c) => ({ ...c, id: to(c.id) })), ...fresh];
     const known = [...theirs.order.filter((x) => !/^t\d/.test(x)), ...custom.map((c) => c.id)];
     const order = pick(st.order, base.order, theirs.order).map(to).filter((x) => known.includes(x));
-    setSt({ texts, custom, hidden: pick(st.hidden, base.hidden, theirs.hidden).map(to), order: [...order, ...known.filter((x) => !order.includes(x))] });
+    setSt({ texts, custom, hidden: pick(st.hidden.map(to), base.hidden, theirs.hidden), order: [...order, ...known.filter((x) => !order.includes(x))] });
     setSaved(JSON.stringify(theirs)); setRev(r.rev ?? "0"); setHistory(r.history ?? []); setErrors(clash);
     setOpen((o) => ({ ...o, ...Object.fromEntries(Object.keys(clash).map((k) => [k.slice(0, k.indexOf(".")), true])) }));
   };
