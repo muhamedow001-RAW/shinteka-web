@@ -300,6 +300,7 @@ const openTexts = async (id: string) => {
 const block = (name: string) => page.locator(".hb").filter({ has: page.locator(".tx-open b", { hasText: new RegExp(`^${name}$`) }) });
 const save = async (msg: string | RegExp = "на сайте уже новый текст") => {
   await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.locator(".adm-savebar.is-dirty")).toHaveCount(0); // всплывающее сообщение могло остаться от прошлого раза
   await expect(page.locator(".adm-toast").filter({ hasText: msg }).last()).toBeVisible();
 };
 
