@@ -52,12 +52,7 @@ export function hitLimit(key: string, limit: number, windowMs: number): boolean 
   return true;
 }
 
-/** Телефон РФ → +7XXXXXXXXXX или null */
-export function normPhone(raw: string): string | null {
-  const d = raw.replace(/\D/g, "");
-  const n = d.length === 11 && (d[0] === "7" || d[0] === "8") ? d.slice(1) : d.length === 10 ? d : null;
-  return n && n[0] === "9" ? `+7${n}` : n && /^[3-8]/.test(n) ? `+7${n}` : null;
-}
+export { normPhone } from "./phone";
 
 /** Убираем управляющие символы и обрезаем длину — данные идут в админку и в Tires Sync */
 export const clean = (s: unknown, max = 200) =>

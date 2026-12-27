@@ -2,7 +2,8 @@ import { OG_BASE, OG_IMAGE, fitDesc, fitTitle } from "./seo";
 import type { Metadata } from "next";
 import { catalog } from "./catalog";
 import { illustration, shareImage } from "./illustration";
-import { getArticle, listPublished, articlePath, sectionOf, type Article, type Section } from "@/lib/content";
+import { getArticle, listPublished } from "@/lib/texts/articles";
+import { articlePath, sectionOf, type Article, type Section } from "@/lib/content";
 
 /** Общие функции страниц рубрик: опубликованная статья своей рубрики или null (→ 404) */
 export async function publishedIn(section: Section, slug: string): Promise<Article | null> {

@@ -1,4 +1,5 @@
-import { getArticle, listPublished, type Article } from "@/lib/content";
+import type { Article } from "@/lib/content";
+import { getArticle, listPublished } from "@/lib/texts/articles";
 
 // Чтение статей для публичных страниц. Страницы /sovety/* пересобираются раз в минуту (revalidate = 60),
 // админка сбрасывает их сразу через revalidatePath; статьи, которые агент публикует сам, появятся не позже чем через минуту.

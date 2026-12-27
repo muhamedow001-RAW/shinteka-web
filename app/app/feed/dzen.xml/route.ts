@@ -1,5 +1,5 @@
 import { catalog } from "@/lib/catalog";
-import { listPublished } from "@/lib/content";
+import { listPublished } from "@/lib/texts/articles";
 import { SITE } from "@/lib/site";
 import { dzenFeed } from "@/lib/social";
 

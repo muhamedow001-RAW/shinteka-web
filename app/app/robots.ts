@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { SITEMAP_IDS } from "./sitemap";
 
-const DISALLOW = ["/korzina", "/zakaz", "/oformlenie", "/zapis", "/admin", "/api", "/poisk"];
+const DISALLOW = ["/korzina", "/zakaz", "/oformlenie", "/zapis", "/admin", "/prosmotr", "/api", "/poisk"];
 // Адреса с параметрами целиком («/*?») не закрываем. Для Яндекса Disallow сильнее Clean-param: ссылки с метками (utm, ysclid)
 // были бы запрещёнными страницами и не передавали вес чистому адресу. Google по меткам ведёт canonical — его надо увидеть.
 const FILTERS = ["/*?*sort=", "/*?*tochka=", "/*?*komplekt="];

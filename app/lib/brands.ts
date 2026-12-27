@@ -5,6 +5,7 @@
  */
 import type { Season, Tire } from "./types";
 import { lineOf } from "./model-line";
+import type { Vars } from "./texts/types";
 
 export interface BrandText {
   /** одна строка под заголовком */
@@ -87,8 +88,6 @@ export function normalizeBrandTexts(input: unknown, known: string[]): BrandTexts
   return out;
 }
 
-export interface QuickAnswer { q: string; a: string }
-
 const rubS = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
 const pl = (n: number, one: string, few: string, many: string) => {
   const m10 = n % 10, m100 = n % 100;
@@ -96,42 +95,33 @@ const pl = (n: number, one: string, few: string, many: string) => {
 };
 
 /**
- * «Коротко о бренде» — короткие ответы для быстрых ответов поисковиков (указание владельца 04.12).
- * Только факты: первое предложение одобренного описания и данные каталога. Выдуманного не пишем.
+ * Данные для текстов страницы бренда (lib/texts/pages/catalog.ts, «brend»): «Коротко о бренде», вопросы.
+ * Только факты: первое предложение одобренного описания и данные каталога. Чего нет — null, и предложение с этим не показывается.
  */
-export function brandQuick(bs: BrandSummary, about: string | undefined, points: string[]): QuickAnswer[] {
-  const out: QuickAnswer[] = [];
-  const first = (about ?? "").split(/\n{2,}/)[0]?.match(/^.+?[.!?](?=\s|$)/)?.[0];
-  if (first) out.push({ q: `Что за бренд ${bs.name}?`, a: first });
-  const nm = bs.models.length, nz = bs.sizes.length;
-  out.push({
-    q: `Сколько стоят шины ${bs.name}?`,
-    a: bs.min === bs.max
-      ? `${rubS(bs.min)} за штуку.`
-      : `От ${rubS(bs.min)} до ${rubS(bs.max)} за штуку: в наличии ${nm} ${pl(nm, "модель", "модели", "моделей")} в ${nz} ${pl(nz, "размере", "размерах", "размерах")}.`,
-  });
+export function brandVars(b: BrandSummary | { name: string }, about: string | undefined, points: string[]): Vars {
+  const common: Vars = {
+    "бренд": b.name,
+    "что за бренд": (about ?? "").split(/\n{2,}/)[0]?.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? null,
+    "как забрать": points.length ? `заберите на точке (${points.join(", ")}) или закажите доставку по СПб и Ленинградской области` : "закажите доставку по СПб и Ленинградской области",
+  };
+  if (!("models" in b)) return common;
+  const nm = b.models.length, nz = b.sizes.length;
   const kinds = [
-    bs.models.some((m) => m.season === "winter" && m.studded) && "зимние шипованные",
-    bs.models.some((m) => m.season === "winter" && !m.studded) && "зимние нешипованные",
-    bs.seasons.summer > 0 && "летние",
-    bs.seasons.allseason > 0 && "всесезонные",
+    b.models.some((m) => m.season === "winter" && m.studded) && "зимние шипованные",
+    b.models.some((m) => m.season === "winter" && !m.studded) && "зимние нешипованные",
+    b.seasons.summer > 0 && "летние",
+    b.seasons.allseason > 0 && "всесезонные",
   ].filter(Boolean) as string[];
-  const names = bs.models.slice(0, 5).map((m) => m.model).join(", ");
-  out.push({ q: `Какие шины ${bs.name} есть в наличии?`, a: `${kinds.join(", ").replace(/^./, (c) => c.toUpperCase())}. Модели: ${names}${nm > 5 ? " и другие" : ""}.` });
-  const ds = [...new Set(bs.sizes.map((z) => z.diameter))];
-  out.push({ q: `Какие диаметры шин ${bs.name} есть?`, a: ds.length > 1 ? `От R${Math.min(...ds)} до R${Math.max(...ds)}.` : `R${ds[0]}.` });
-  const where = points.length ? `заберите на точке (${points.join(", ")}) или закажите доставку по СПб и Ленинградской области` : "закажите доставку по СПб и Ленинградской области";
-  out.push({ q: `Где купить шины ${bs.name} в Петербурге?`, a: `В Шинтеке: оформите заказ на сайте, ${where}. Оплата при получении, монтаж — в день покупки.` });
-  return out;
-}
-
-/** Короткие ответы для бренда, которого сейчас нет в наличии: только описание и подтверждённые факты магазина */
-export function brandQuickNoStock(name: string, about: string | undefined, points: string[]): QuickAnswer[] {
-  const out: QuickAnswer[] = [];
-  const first = (about ?? "").split(/\n{2,}/)[0]?.match(/^.+?[.!?](?=\s|$)/)?.[0];
-  if (first) out.push({ q: `Что за бренд ${name}?`, a: first });
-  out.push({ q: `Есть ли шины ${name} в наличии?`, a: `Сейчас шин ${name} в наличии нет: ассортимент обновляется каждую неделю. Посмотрите шины нужного размера в каталоге или позвоните — подскажем по наличию.` });
-  const where = points.length ? `заберите на точке (${points.join(", ")}) или закажите доставку по СПб и Ленинградской области` : "закажите доставку по СПб и Ленинградской области";
-  out.push({ q: `Где купить шины в Петербурге?`, a: `В Шинтеке: оформите заказ на сайте, ${where}. Оплата при получении, монтаж — в день покупки.` });
-  return out;
+  const ds = [...new Set(b.sizes.map((z) => z.diameter))];
+  const models = `${nm} ${pl(nm, "модель", "модели", "моделей")}`;
+  return {
+    ...common,
+    "моделей": models, "позиций": `${b.count} ${pl(b.count, "позиция", "позиции", "позиций")}`, "цена": rubS(b.min),
+    "цены": b.min === b.max ? rubS(b.min) : `От ${rubS(b.min)} до ${rubS(b.max)}`,
+    "сколько": b.min === b.max ? "" : `: в наличии ${models} в ${nz} ${pl(nz, "размере", "размерах", "размерах")}`,
+    "какие": kinds.join(", ").replace(/^./, (c) => c.toUpperCase()),
+    "модели": `${b.models.slice(0, 5).map((m) => m.model).join(", ")}${nm > 5 ? " и другие" : ""}`,
+    "диаметры": ds.length > 1 ? `От R${Math.min(...ds)} до R${Math.max(...ds)}` : `R${ds[0]}`,
+    "страна": b.countries.length ? b.countries.join(", ") : null,
+  };
 }

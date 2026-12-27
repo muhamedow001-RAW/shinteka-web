@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { catalog, totalQty } from "./catalog";
-import { articlePath, listPublished } from "./content";
+import { articlePath } from "./content";
+import { listPublished } from "./texts/articles";
 import { SITE } from "./site";
 import { landingPaths } from "@/app/sitemap";
 

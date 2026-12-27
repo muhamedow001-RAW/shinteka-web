@@ -1,34 +1,24 @@
-import type { Metadata } from "next";
-import { og } from "@/lib/seo";
-import Link from "@/components/Link";
+import { Fragment } from "react";
 import { Crumbs } from "@/components/JsonLd";
 import Operator, { PdContact } from "@/components/Operator";
 import { getLegal } from "@/lib/store";
+import { pageMeta, pageTexts } from "@/lib/texts/render";
 
-export const metadata: Metadata = {
-  title: "Согласие на обработку персональных данных",
-  description: "Текст согласия на обработку персональных данных, которое покупатель даёт при оформлении заказа в интернет-магазине Шинтека.",
-  alternates: { canonical: "/soglasie/" }, openGraph: og("/soglasie/"),
-};
+export const generateMetadata = () => pageMeta("soglasie", "/soglasie/");
 export const dynamic = "force-dynamic";
 
 export default async function Soglasie() {
-  const legal = await getLegal();
+  const [legal, t] = await Promise.all([getLegal(), pageTexts("soglasie")]);
   return (
     <div className="wrap prose section-tight" style={{ maxWidth: 820 }}>
       <Crumbs items={[{ name: "Согласие на обработку персональных данных" }]} />
-      <h1>Согласие на обработку персональных данных</h1>
-      <p className="lead">Отмечая «Согласен на обработку персональных данных» при оформлении заказа, вы свободно, своей волей и в своём интересе даёте согласие на обработку ваших персональных данных на условиях ниже (статья 9 Федерального закона № 152-ФЗ «О персональных данных»).</p>
+      <h1>{t.r("hero.h1")}</h1>
+      {t.p("hero.lead", { className: "lead" })}
       <Operator legal={legal} />
-      <h2>Какие данные</h2>
-      <p>Имя, номер телефона, адрес доставки (если выбрана доставка), комментарий к заказу.</p>
-      <h2>Цель</h2>
-      <p>Оформление и выполнение заказа: связь с вами по заказу, подтверждение наличия и цены, выдача или доставка товара, шиномонтаж, гарантийное обслуживание и рассмотрение претензий.</p>
-      <h2>Действия с данными</h2>
-      <p>Сбор, запись, систематизация, накопление, хранение, уточнение, использование, передача службе доставки в объёме, нужном для доставки, обезличивание, блокирование, удаление и уничтожение — с использованием средств автоматизации и без них.</p>
-      <h2>Срок и отзыв</h2>
-      <p>Согласие действует до достижения цели обработки или до его отзыва. Отозвать согласие можно в любой момент — напишите <PdContact email={legal.email} />. После отзыва обработка прекращается, а данные удаляются в течение 30 дней, кроме тех, что мы обязаны хранить по закону.</p>
-      <p>Подробнее — в <Link href="/politika/">политике обработки персональных данных</Link>.</p>
+      {t.rows("body.list").map((x, i) => <Fragment key={i}><h2>{t.rich(x.title)}</h2><p>{t.rich(x.text)}</p></Fragment>)}
+      <h2>{t.r("end.h2")}</h2>
+      <p>{t.r("end.ask")} <PdContact email={legal.email} />{t.r("end.askEnd")}</p>
+      {t.p("end.more")}
     </div>
   );
 }

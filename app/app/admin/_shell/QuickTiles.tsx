@@ -5,13 +5,13 @@ import { Icon, type IconName } from "./icons";
 export default function QuickTiles({ siteVersion, drafts }: { siteVersion: 1 | 2; drafts: number }) {
   const tiles: { href: string; icon: IconName; title: string; text: string; out?: boolean }[] = [
     { href: "/", icon: "home", title: "Посмотреть сайт", text: "как его видит покупатель", out: true },
+    { href: "/admin/teksty/", icon: "article", title: "Изменить тексты сайта", text: "заголовки, вопросы, кнопки, телефоны" },
     { href: "/admin/zakazy/", icon: "cart", title: "Открыть заказы", text: "кто заказал, поменять статус" },
     { href: "/admin/ceny/", icon: "tag", title: "Поменять цены монтажа", text: "прайс, диски, хранение" },
     { href: "/admin/dostavka/", icon: "truck", title: "Поменять доставку", text: "зоны и цены" },
     { href: "/admin/glavnaya/", icon: "dashboard", title: `Выбрать вид сайта`, text: `сейчас версия ${siteVersion} из 2` },
     { href: "/admin/stati/", icon: "article", title: "Проверить статьи", text: drafts ? `ждут одобрения: ${drafts}` : "новых черновиков нет" },
     { href: "/admin/tochki/", icon: "pin", title: "Изменить точки", text: "адреса, часы, телефоны" },
-    { href: "/admin/rekvizity/", icon: "building", title: "Внести реквизиты", text: "ИП, ИНН, почта" },
   ];
   return (
     <section className="adm-quick" aria-labelledby="adm-quick-h">

@@ -15,7 +15,7 @@ const csp = [
   "font-src 'self' https://fonts.gstatic.com",
   `img-src 'self' data: blob: https://*.yandex.ru https://*.yandex.net https://*.maps.yandex.net https://yastatic.net ${IH.img.join(" ")}`,
   `connect-src 'self' https://*.yandex.ru https://*.yandex.net ${IH.connect.join(" ")}${isDev ? " ws: wss:" : ""}`,
-  `frame-src https://*.yandex.ru ${IH.frame.join(" ")}`,
+  `frame-src 'self' https://*.yandex.ru ${IH.frame.join(" ")}`,
   // Вебвизор Метрики показывает сайт во фрейме своих доменов; у админки своё значение — adminCsp ниже
   "frame-ancestors 'self' https://metrika.yandex.ru https://metrika.yandex.by https://metrica.yandex.com https://webvisor.com https://*.webvisor.com",
   "base-uri 'self'",
@@ -74,6 +74,8 @@ const nextConfig: NextConfig = {
       // страница заказа: личная ссылка не уходит в Referer и в индекс
       { source: "/zakaz/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       // админку во фрейм нельзя никому
+      // предпросмотр правок: только внутри админки, без индекса и кеша
+      { source: "/prosmotr/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "no-store" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: adminCsp }] },
     ];
   },

@@ -46,3 +46,6 @@ export const B2B_PAGES = [
   { href: "/partneram/bez-sklada/", title: "Продажа шин без склада", short: "Без склада" },
   { href: "/partneram/punkt-vydachi/", title: "Пункт выдачи шин", short: "Пункт выдачи" },
 ] as const;
+
+/** Подстановки в текстах раздела (lib/texts/pages/business.ts) */
+export const B2B_VARS = { "выгода": rub(SELL_MAX), "доход выдачи": rub(PICKUP_MAX) };

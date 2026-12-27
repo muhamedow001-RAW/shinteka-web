@@ -10,7 +10,8 @@ import { stampLastmod } from "@/lib/lastmod";
 import { modelPages } from "@/lib/models-seen";
 import { brandModels, modelDiameters, modelDiamIndexable, modelDiamPath } from "@/lib/models";
 import { SITE } from "@/lib/site";
-import { SECTIONS, articlePath, listPublished } from "@/lib/content";
+import { SECTIONS, articlePath } from "@/lib/content";
+import { listPublished } from "@/lib/texts/articles";
 import type { Season } from "@/lib/types";
 
 // Несколько файлов: /sitemap/pages.xml, /sitemap/landings.xml, /sitemap/tires.xml (их перечисляет robots.txt)

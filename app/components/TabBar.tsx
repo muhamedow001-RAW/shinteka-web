@@ -9,7 +9,7 @@ const I = ({ d }: { d: string }) => (
 );
 
 /** Нижняя панель на телефоне: главное — каталог, точки, корзина, звонок */
-export default function TabBar({ phoneHref, v2 }: { phoneHref: string; v2?: boolean }) {
+export default function TabBar({ phoneHref, call, v2 }: { phoneHref: string; call: string; v2?: boolean }) {
   const path = usePathname();
   const { count } = useCart();
   const on = (p: string) => (path === p ? " on" : "");
@@ -23,7 +23,7 @@ export default function TabBar({ phoneHref, v2 }: { phoneHref: string; v2?: bool
         <Link href="/tochki/" className={`tb${on("/tochki/")}`}><I d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5" />Точки</Link>
       )}
       <Link href="/korzina/" className={`tb${on("/korzina/")}`}><I d="M3 4h2l2.4 11h10.2L20 7H6.2M9 20a1 1 0 1 0 0-.01M17 20a1 1 0 1 0 0-.01" />Корзина{count > 0 && <span className="tb-n">{count}</span>}</Link>
-      <a href={phoneHref} className="tb"><I d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />Позвонить</a>
+      <a href={phoneHref} className="tb"><I d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />{call}</a>
     </nav>
   );
 }

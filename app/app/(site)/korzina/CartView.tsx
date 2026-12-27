@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useCart } from "@/components/cart";
 import { cartTires, createOrder, type FormState } from "@/app/actions";
 import type { CartTire } from "@/lib/cart-tires";
+import type { korzina } from "@/lib/texts/pages/more";
+import type { KeyOf } from "@/lib/texts/types";
 
 type T = CartTire;
 interface P { id: string; name: string; address: string; hours: string; lat: number; lng: number }
@@ -36,7 +38,8 @@ const FIELD_ID: [string, string][] = [["address", "ca"], ["name", "cn"], ["phone
 
 type Svc = "replace" | "assemble" | "none";
 
-export default function CartView({ points, zones }: { points: P[]; zones: Z[] }) {
+/** t — тексты из админки «Страницы и тексты» (lib/texts/pages/more.ts, «korzina») */
+export default function CartView({ points, zones, t }: { points: P[]; zones: Z[]; t: Record<KeyOf<typeof korzina>, string> }) {
   const [how, setHow] = useState<"pickup" | "delivery">("pickup");
   const [zoneId, setZone] = useState(zones[0]?.id ?? "");
   const { items, set, clear, ready } = useCart();
@@ -53,7 +56,7 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
   const load = useCallback(async (ids: string[]) => {
     try {
       const list = await cartTires(ids);
-      setKnown((k) => ({ ...k, ...Object.fromEntries(ids.map((id) => [id, list.find((t) => t.id === id) ?? null])) }));
+      setKnown((k) => ({ ...k, ...Object.fromEntries(ids.map((id) => [id, list.find((x) => x.id === id) ?? null])) }));
       setLoadErr(false);
       return list;
     } catch {
@@ -70,7 +73,7 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
     return () => clearTimeout(timer);
   }, [ready, missing, load]);
   // пока шина лежала в корзине, остаток мог уменьшиться — предлагаем столько, сколько есть
-  const rows = items.flatMap((i) => { const t = known[i.tireId]; return t ? [{ tireId: i.tireId, qty: Math.min(i.qty, t.max), cut: i.qty > t.max, t }] : []; });
+  const rows = items.flatMap((i) => { const x = known[i.tireId]; return x ? [{ tireId: i.tireId, qty: Math.min(i.qty, x.max), cut: i.qty > x.max, t: x }] : []; });
   const gone = items.filter((i) => known[i.tireId] === null);
   const goods = rows.reduce((a, r) => a + r.qty * r.t.price, 0);
   const wheels = rows.reduce((a, r) => a + r.qty, 0);
@@ -102,7 +105,7 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
     const m = /^([\w-]{1,20})\.(\d{1,2})\.([\w-]{1,30})\.([01])$/.exec(new URLSearchParams(window.location.search).get("zakaz") ?? "");
     if (!m) return;
     window.history.replaceState(null, "", window.location.pathname); // обновление страницы не вернёт удалённое
-    void cartTires([m[1]]).then((list) => { const t = list[0]; if (t && +m[2] > 0) set(t.id, Math.min(+m[2], t.max)); }).catch(() => {});
+    void cartTires([m[1]]).then((list) => { const x = list[0]; if (x && +m[2] > 0) set(x.id, Math.min(+m[2], x.max)); }).catch(() => {});
     setTimeout(() => { if (points.some((p) => p.id === m[3])) setPoint(m[3]); setSvc(m[4] === "1" ? "replace" : "none"); });
   }, [ready, points, set]);
 
@@ -118,20 +121,20 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
     const p = points.find((x) => x.id === pointId);
     return (
       <div className="done" role="status" ref={doneRef} tabIndex={-1}>
-        <div className="ok-box"><b>Спасибо!</b> {state.message}</div>
-        <h2>Что дальше</h2>
+        <div className="ok-box"><b>{t["done.thanks"]}</b> {state.message}</div>
+        <h2>{t["done.h2"]}</h2>
         <ol className="next-steps">
-          <li><b>Готовим заказ 1–2 дня</b><span>{how === "pickup" ? "и бесплатно привозим шины на выбранную точку" : "и передаём в доставку"}</span></li>
-          <li><b>Сообщим, когда готов</b><span>уведомление или звонок менеджера — гадать и ждать не нужно</span></li>
+          <li><b>{t["done.s1"]}</b><span>{t[how === "pickup" ? "done.s1pickup" : "done.s1delivery"]}</span></li>
+          <li><b>{t["done.s2"]}</b><span>{t["done.s2text"]}</span></li>
           {how === "pickup" && p ? (
-            <li><b>Заберите: {p.name}</b><span>{p.address} · {p.hours.toLowerCase()} · <a href={`https://yandex.ru/maps/?rtext=~${p.lat},${p.lng}`} target="_blank" rel="noopener">маршрут</a> · оплата при получении</span></li>
+            <li><b>{t["done.s3"].replace("{точка}", p.name)}</b><span>{p.address} · {p.hours.toLowerCase()} · <a href={`https://yandex.ru/maps/?rtext=~${p.lat},${p.lng}`} target="_blank" rel="noopener">маршрут</a> · {t["done.pay"]}</span></li>
           ) : (
-            <li><b>Доставка</b><span>время согласуем по телефону · оплата при получении</span></li>
+            <li><b>{t["done.s3d"]}</b><span>{t["done.s3dText"]}</span></li>
           )}
         </ol>
         {state.url && (
           <div className="order-follow">
-            <p><b>Статус заказа</b> — на <a href={state.url}>странице заказа</a>. Сохраните ссылку: регистрация не нужна.</p>
+            <p><b>Статус заказа</b> — на <a href={state.url}>странице заказа</a>. {t["done.keep"]}</p>
             {(state.follow?.tg || state.follow?.max) && (
               <div className="row">
                 {state.follow.tg && <a className="btn btn-secondary" href={state.follow.tg} target="_blank" rel="noopener noreferrer">Следить в Telegram</a>}
@@ -141,8 +144,8 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
           </div>
         )}
         <div className="row">
-          {state.url && <a href={state.url} className="btn btn-primary">Открыть страницу заказа</a>}
-          <Link href="/shiny/" className="btn btn-quiet">Вернуться в каталог</Link>
+          {state.url && <a href={state.url} className="btn btn-primary">{t["done.open"]}</a>}
+          <Link href="/shiny/" className="btn btn-quiet">{t["done.back"]}</Link>
         </div>
       </div>
     );
@@ -152,10 +155,10 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
     : <p className="muted" role="status">Загружаем корзину…</p>;
   if (!rows.length) return gone.length ? goneNote : (
     <div className="panel stack">
-      <h2>Корзина пуста</h2>
-      <p className="muted">Выберите размер — покажем шины в наличии с ценой за комплект и монтажом. Размер написан на боковине, например 205/55 R16.</p>
+      <h2>{t["empty.h2"]}</h2>
+      <p className="muted">{t["empty.text"]}</p>
       <SizePicker />
-      <p><Link href="/shiny/">Все шины в наличии</Link></p>
+      <p><Link href="/shiny/">{t["empty.all"]}</Link></p>
     </div>
   );
 
@@ -193,28 +196,28 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
         ))}
         <button type="button" className="btn btn-quiet btn-sm" style={{ alignSelf: "flex-start" }} onClick={clear}>Очистить корзину</button>
         <div className="panel stack">
-        <h2 className="h3">Получение и монтаж</h2>
+        <h2 className="h3">{t["get.h2"]}</h2>
         <div className="mc-group" role="radiogroup" aria-label="Как получить">
-          <button type="button" role="radio" aria-checked={how === "pickup"} className={`chip${how === "pickup" ? " on" : ""}`} onClick={() => setHow("pickup")}>Забрать на точке</button>
-          <button type="button" role="radio" aria-checked={how === "delivery"} className={`chip${how === "delivery" ? " on" : ""}`} onClick={() => setHow("delivery")}>Доставка</button>
+          <button type="button" role="radio" aria-checked={how === "pickup"} className={`chip${how === "pickup" ? " on" : ""}`} onClick={() => setHow("pickup")}>{t["get.pickup"]}</button>
+          <button type="button" role="radio" aria-checked={how === "delivery"} className={`chip${how === "delivery" ? " on" : ""}`} onClick={() => setHow("delivery")}>{t["get.delivery"]}</button>
         </div>
         {how === "delivery" && <>
           <div className={`field${err.delivery ? " err" : ""}`}><label htmlFor="cz">Зона доставки</label>
             <select id="cz" value={zoneId} onChange={(e) => setZone(e.target.value)}>{zones.map((z) => <option key={z.id} value={z.id}>{z.name} — {rub(z.price)}</option>)}</select>
-            <span className="small muted"><Link href="/dostavka/" target="_blank">Карта зон</Link> — посмотрите, в какую попадает ваш адрес.</span>
+            <span className="small muted"><Link href="/dostavka/" target="_blank">{t["get.zones"]}</Link> {t["get.zonesText"]}</span>
           </div>
           <div className={`field${err.address ? " err" : ""}`}><label htmlFor="ca">Адрес доставки</label><input id="ca" aria-invalid={Boolean(err.address)} aria-describedby="ca-e" className="ym-disable-keys" name="address" required maxLength={200} autoComplete="street-address" />{err.address && <span id="ca-e" className="small err-text">{err.address}</span>}</div>
         </>}
-        {how === "pickup" && <div className="field"><label htmlFor="cp">Где забрать и поставить</label>
+        {how === "pickup" && <div className="field"><label htmlFor="cp">{t["get.point"]}</label>
           <select id="cp" value={pointId} onChange={(e) => setPoint(e.target.value)}>{points.map((p) => <option key={p.id} value={p.id}>{p.name} — {shortAddress(p.address)}</option>)}</select>
           {points.filter((p) => p.id === pointId).map((p) => <span key={p.id} className="small muted">{p.address} · {p.hours.toLowerCase()}</span>)}
         </div>}
         {how === "pickup" && <fieldset className="mount-opts">
           <legend>Шиномонтаж · {wheels} {wheels === 1 ? "колесо" : wheels < 5 ? "колеса" : "колёс"}</legend>
           {([
-            ["replace", "Полный шиномонтаж", "снимем колёса, поставим новые шины, отбалансируем", mountOf("replace")],
-            ["assemble", "Сборка колёс", "шины на ваши диски с балансировкой, колёса заберёте готовыми", mountOf("assemble")],
-            ["none", "Без шиномонтажа", "только шины", undefined],
+            ["replace", t["get.full"], t["get.fullText"], mountOf("replace")],
+            ["assemble", t["get.part"], t["get.partText"], mountOf("assemble")],
+            ["none", t["get.none"], t["get.noneText"], undefined],
           ] as const).map(([v, name, note, price]) => (
             <label key={v} className="mount-opt">
               <input type="radio" name="svc" value={v} checked={svc === v} onChange={() => setSvc(v)} />
@@ -224,14 +227,14 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
           {bigExtra > 0 && (
             <label className="mount-opt mount-extra">
               <input type="checkbox" checked={bigCar} onChange={(e) => setBigCar(e.target.checked)} />
-              <span>Кроссовер, внедорожник или минивэн<span className="num"> · +{rub(bigExtra)}</span></span>
+              <span>{t["get.big"]}<span className="num"> · +{rub(bigExtra)}</span></span>
             </label>
           )}
-          {withMount && rows.some((r) => r.t.lp) && <p className="small muted mount-extra">Доплата за низкий профиль и RunFlat уже в цене.</p>}
+          {withMount && rows.some((r) => r.t.lp) && <p className="small muted mount-extra">{t["get.low"]}</p>}
         </fieldset>}
         </div>
         <div className="panel stack">
-        <h2 className="h3">Контакты</h2>
+        <h2 className="h3">{t["order.h2"]}</h2>
         <div className="cart-2">
         <div className={`field${err.name ? " err" : ""}`}><label htmlFor="cn">Имя</label><input id="cn" aria-invalid={Boolean(err.name)} aria-describedby="cn-e" className="ym-disable-keys" name="name" autoComplete="name" required maxLength={60} />{err.name && <div id="cn-e" className="msg">{err.name}</div>}</div>
         <div className={`field${err.phone ? " err" : ""}`}><label htmlFor="ct">Телефон</label><input id="ct" aria-invalid={Boolean(err.phone)} aria-describedby="ct-e" className="ym-disable-keys" name="phone" type="tel" autoComplete="tel" required maxLength={30} />{err.phone && <div id="ct-e" className="msg">{err.phone}</div>}</div>
@@ -240,17 +243,17 @@ export default function CartView({ points, zones }: { points: P[]; zones: Z[] })
         </div>
       </div>
       <div className="panel stack cart-sum">
-        <h2 className="h3">Ваш заказ</h2>
+        <h2 className="h3">{t["order.sum"]}</h2>
         <div className="total-line num">
           <div><span>Шины, {wheels} шт</span><span>{rub(goods)}</span></div>
           {mount > 0 && <div><span>Монтаж</span><span>{rub(mount)}</span></div>}
           {ship > 0 && <div><span>Доставка</span><span>{rub(ship)}</span></div>}
           <div><span>Итого</span><b>{rub(goods + mount + ship)}</b></div>
         </div>
-        <p className="small" style={{ color: "var(--c-success)" }}>Оплата при получении.</p>
+        <p className="small" style={{ color: "var(--c-success)" }}>{t["order.pay"]}</p>
         <label className="row small" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" name="consent" required /> <span>Согласен на <Link href="/soglasie/" target="_blank">обработку персональных данных</Link> по <Link href="/politika/" target="_blank">политике</Link></span></label>
         {state.message && !state.ok && <p role="alert" style={{ color: "var(--c-error)" }}>{state.message}</p>}
-        <button className="btn btn-primary" disabled={pending}>{pending ? "Оформляем…" : `Оформить заказ · ${rub(total)}`}</button>
+        <button className="btn btn-primary" disabled={pending}>{pending ? "Оформляем…" : `${t["order.btn"]} · ${rub(total)}`}</button>
       </div>
       </form>
   );

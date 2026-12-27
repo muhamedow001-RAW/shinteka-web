@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
-import { fitDesc, fitTitle, og } from "@/lib/seo";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
 import Link from "@/components/Link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
+import { B2B_VARS, PICKUP_MAX, SELL_MAX, rub } from "@/lib/b2b";
+import { pageMeta, pageTexts } from "@/lib/texts/render";
 import PartnerForm from "./PartnerForm";
 import { B2BBar, MoneyTable, serviceLd } from "./parts";
-import { PICKUP_MAX, SELL_MAX, rub } from "@/lib/b2b";
 
 /**
  * «Шинтека для бизнеса» — одностраничник B2B с входом в кабинет партнёра (владелец 23.12).
@@ -14,117 +13,22 @@ import { PICKUP_MAX, SELL_MAX, rub } from "@/lib/b2b";
  * скидка 2/3/4 %, процент за выдачу 1/1,25/1,5 %, доставка на точку 1–2 дня; ИП/ООО не нужно (03.12).
  * Проценты — мелко, крупно — ₽ с комплекта от средней цены шины (lib/b2b.ts, владелец 23.12).
  * Не писать: наш заработок, потолок ₽ за выданную шину, сумму бонуса за переданного клиента.
+ * Тексты — lib/texts/pages/business.ts, правятся в админке «Страницы и тексты».
  * SEO (plans/2026-12-23-b2b-seo/plan.md): ядро «шины оптом (спб)», «поставщики шин», «шины для шиномонтажа».
  */
-const DESC = "Шины оптом для шиномонтажей, СТО и продавцов шин в СПб: без склада, цена ниже розничной, доставка на точку за 1–2 дня, личный кабинет партнёра.";
-export const metadata: Metadata = {
-  title: fitTitle("Шины оптом для шиномонтажей и СТО в СПб — партнёрам"),
-  description: fitDesc(DESC),
-  alternates: { canonical: "/partneram/" }, openGraph: og("/partneram/"),
-};
+export const generateMetadata = () => pageMeta("partneram", "/partneram/", B2B_VARS);
 
-type Format = {
-  id: string;
-  title: string;
-  lead: string;
-  benefits: string[];
-  steps: string[];
-  money?: "sell" | "pickup";
-  more?: string;
-  note?: string;
-};
+/** Форматы: id — якорь на странице, more — подробная страница */
+const FORMATS = [
+  { b: "f1", id: "prodavat", money: "sell", more: "/partneram/bez-sklada/" },
+  { b: "f2", id: "punkt-vydachi", money: "pickup", more: "/partneram/punkt-vydachi/" },
+  { b: "f3", id: "peredat-klienta", money: null, more: "" },
+] as const;
+const FOR = [{ n: 1, href: "/partneram/shinomontazham/" }, { n: 2, href: "/partneram/bez-sklada/" }, { n: 3, href: "/partneram/punkt-vydachi/" }] as const;
 
-const FORMATS: Format[] = [
-  {
-    id: "prodavat",
-    title: "Продавайте шины без склада",
-    lead: "Подбирайте шины своим клиентам из нашего каталога — без закупки на склад и вложений.",
-    benefits: [
-      "Без склада и замороженных денег — заказываете под клиента.",
-      "Доставка на вашу точку за 1–2 дня.",
-      "Партнёрская цена ниже розничной, а цену для клиента назначаете вы.",
-      "Чем больше шин за месяц, тем лучше условия: три уровня, пересчёт раз в месяц.",
-      "Личный кабинет: каталог с вашими ценами, статусы заказов, ваш уровень и выгода.",
-    ],
-    steps: [
-      "Клиент пришёл к вам за шинами — вы подбираете размер в нашем каталоге в личном кабинете.",
-      "Видите свою партнёрскую цену и рекомендованную розничную, назначаете клиенту свою цену.",
-      "Оформляете заказ в кабинете — мы привозим шины на вашу точку за 1–2 дня.",
-      "Отдаёте шины клиенту и ставите их на шиномонтаже: ваш заработок — разница в цене и услуга монтажа.",
-      "В кабинете видно заказы и статусы, ваш уровень, сколько шин осталось до следующего и выгоду за месяц.",
-    ],
-    money: "sell",
-    more: "/partneram/bez-sklada/",
-  },
-  {
-    id: "punkt-vydachi",
-    title: "Пункт выдачи шин",
-    lead: "Выдавайте нашим покупателям их заказы у себя на точке — получайте доход с каждой шины и новых клиентов на шиномонтаж.",
-    benefits: [
-      "Доход с каждой выданной шины — процент от её цены, растёт с объёмом.",
-      "Новые клиенты к вам: покупатель забирает шины у вас и часто ставит их там же.",
-      "Ничего не закупаете — шины привозим к вам за 1–2 дня.",
-      "Выплата деньгами или зачётом в оплату ваших закупок, если вы ещё и продаёте.",
-      "Всё прозрачно в личном кабинете: сколько выдано, начислено и к выплате.",
-      "Пришёл свой клиент, которому нужны шины, — продайте сами или передайте нам и получите бонус.",
-    ],
-    steps: [
-      "Покупатель оформляет заказ на сайте и выбирает вашу точку для получения.",
-      "Мы привозим шины к вам за 1–2 дня.",
-      "Вы выдаёте заказ — и предлагаете покупателю шиномонтаж у себя.",
-      "Доход за выданные шины начисляется в личном кабинете — к выплате деньгами или в зачёт закупок.",
-    ],
-    money: "pickup",
-    more: "/partneram/punkt-vydachi/",
-    note: "Подробные условия выплат — в договоре.",
-  },
-  {
-    id: "peredat-klienta",
-    title: "Передавайте клиентов",
-    lead: "Не хотите заниматься продажей — передайте клиента нам в один клик и получите бонус, когда он купит.",
-    benefits: [
-      "Не нужно подбирать шины и держать цены в голове.",
-      "Передача клиента — одна кнопка в личном кабинете.",
-      "Бонус за каждого купившего клиента — деньгами или в зачёт ваших закупок.",
-      "Шины можем привезти к вам на точку — тогда вы ещё и выдаёте их, и ставите.",
-      "Всё видно в кабинете: кого передали, кто купил, начисленный бонус.",
-    ],
-    steps: [
-      "Клиент спросил шины, а у вас нет нужных или нет времени подбирать.",
-      "Нажимаете «Передать клиента» в кабинете: имя, телефон, что ищет.",
-      "Мы подбираем, продаём и привозим — можно к вам на точку, тогда вы ещё и выдаёте, и ставите шины.",
-      "Клиент купил — бонус приходит вам на баланс: деньгами или в зачёт ваших закупок.",
-    ],
-    note: "Правило простое: на одного клиента — либо вы продаёте сами, либо передаёте нам за бонус.",
-  },
-];
-
-const FOR = [
-  { title: "Шиномонтажам и СТО", text: "Клиент пришёл без шин — заказываете в кабинете, шины на точке через 1–2 дня, монтаж остаётся у вас.", href: "/partneram/shinomontazham/", more: "Шины для шиномонтажей" },
-  { title: "Продавцам шин", text: "Продавайте наш каталог без закупки: партнёрская цена ниже розничной, свою цену для клиента ставите сами.", href: "/partneram/bez-sklada/", more: "Продажа шин без склада" },
-  { title: "Точкам с потоком людей", text: "Выдавайте заказы наших покупателей у себя — доход с каждой шины и новые клиенты.", href: "/partneram/punkt-vydachi/", more: "Как стать пунктом выдачи" },
-];
-
-const CABINET = [
-  "Каталог шин с вашими партнёрскими ценами и рекомендованной розничной",
-  "Заказ из каталога и статусы: «едет на точку», «на точке», «выдано»",
-  "Ваш уровень за месяц и сколько шин до следующего",
-  "Выгода и начисления за выдачу — к выплате деньгами или в зачёт закупок",
-  "Передача клиента одной кнопкой и бонусы за купивших",
-  "Чат с офисом прямо в кабинете",
-];
-
-const FAQ = [
-  { q: "Можно ли совмещать форматы?", a: "Да. Можно продавать шины без склада, работать пунктом выдачи и передавать клиентов — в любом сочетании." },
-  { q: "Какая партнёрская цена?", a: `На 2% ниже розничной при 0–11 шинах в месяц, на 3% — при 12–35, на 4% — при 36 и больше. С комплекта из 4 шин средней цены это примерно до ${rub(SELL_MAX)}. Уровень пересчитывается раз в месяц.` },
-  { q: "Сколько получает пункт выдачи?", a: `Процент от цены каждой выданной шины: 1% при 0–35 шинах в месяц, 1,25% — при 36–99, 1,5% — при 100 и больше. За комплект из 4 шин средней цены это примерно до ${rub(PICKUP_MAX)}. Подробные условия — в договоре.` },
-  { q: "Как быстро шины приезжают на точку?", a: "За 1–2 дня после оформления заказа." },
-  { q: "Как получать выплаты?", a: "Деньгами или зачётом в оплату ваших закупок — как удобнее. Начисления видны в личном кабинете." },
-  { q: "Нужно ли ИП или ООО?", a: "Нет, оформлять ИП или ООО для партнёрства не нужно." },
-  { q: "Как войти в личный кабинет?", a: "Кнопка «Личный кабинет» — вверху страницы. Доступ открываем после заявки: позвоним, ответим на вопросы и выдадим вход." },
-];
-
-export default function Partneram() {
+export default async function Partneram() {
+  const t = await pageTexts("partneram", B2B_VARS);
+  const formats = FORMATS.filter((f) => t.on(f.b));
   return (
     <>
       <B2BBar current="/partneram/" />
@@ -133,74 +37,74 @@ export default function Partneram() {
           <Crumbs items={[{ name: "Партнёрам" }]} />
           <div className="partner-hero">
             <div>
-              <h1>Шины оптом для шиномонтажей и сервисов в СПб</h1>
-              <p className="lead">Подбирайте шины своим клиентам по партнёрской цене — без закупки на склад. Заказываете в личном кабинете, мы привозим на вашу точку за 1–2 дня.</p>
+              <h1>{t.r("hero.h1")}</h1>
+              {t.p("hero.lead", { className: "lead" })}
               <ul className="partner-stats" aria-label="Коротко об условиях">
-                <li><b>≈ {rub(SELL_MAX)}</b><span>выгода с комплекта</span><span className="b2b-stat-note">2–4 % ниже розницы</span></li>
-                <li><b>≈ {rub(PICKUP_MAX)}</b><span>за выданный комплект</span><span className="b2b-stat-note">1–1,5 % цены шин</span></li>
-                <li><b>1–2 дня</b><span>доставка на точку</span></li>
-                <li><b>Без склада</b><span>и без ИП/ООО</span></li>
+                <li><b>≈ {rub(SELL_MAX)}</b><span>{t.r("hero.s1")}</span><span className="b2b-stat-note">{t.r("hero.s1n")}</span></li>
+                <li><b>≈ {rub(PICKUP_MAX)}</b><span>{t.r("hero.s2")}</span><span className="b2b-stat-note">{t.r("hero.s2n")}</span></li>
+                <li><b>{t.r("hero.s3")}</b><span>{t.r("hero.s3n")}</span></li>
+                <li><b>{t.r("hero.s4")}</b><span>{t.r("hero.s4n")}</span></li>
               </ul>
               <div className="row" style={{ marginTop: 16, alignItems: "center" }}>
-                <a href="#zayavka" className="btn btn-primary">Стать партнёром</a>
+                <a href="#zayavka" className="btn btn-primary">{t.s("hero.btn")}</a>
                 <CallButton />
                 <CallbackButton />
               </div>
             </div>
-            <aside className="hero-side" aria-label="Форматы партнёрства">
-              <b>Три формата</b>
+            {formats.length > 0 && <aside className="hero-side" aria-label="Форматы партнёрства">
+              <b>{t.r("hero.side")}</b>
               <ol className="partner-flow">
-                {FORMATS.map((f) => <li key={f.id}><a href={`#${f.id}`} className="pf-jump">{f.title}</a></li>)}
+                {formats.map((f) => <li key={f.id}><a href={`#${f.id}`} className="pf-jump">{t.s(`${f.b}.h2`)}</a></li>)}
               </ol>
-              <span className="small" style={{ color: "#CBD2D9" }}>Можно совмещать.</span>
-            </aside>
+              <span className="small" style={{ color: "#CBD2D9" }}>{t.r("hero.sideNote")}</span>
+            </aside>}
           </div>
         </div>
       </section>
 
       <div className="wrap">
-        <section className="section-tight">
-          <h2>Кому подходит</h2>
+        {t.on("for") && <section className="section-tight">
+          <h2>{t.r("for.h2")}</h2>
           <ul className="b2b-for">
-            {FOR.map((f) => <li key={f.href}><b>{f.title}</b><span>{f.text}</span><Link href={f.href}>{f.more}</Link></li>)}
+            {FOR.map((f) => <li key={f.href}><b>{t.r(`for.t${f.n}`)}</b><span>{t.r(`for.x${f.n}`)}</span><Link href={f.href}>{t.s(`for.l${f.n}`)}</Link></li>)}
           </ul>
-        </section>
+        </section>}
 
-        {FORMATS.map((f, i) => (
+        {formats.map((f, i) => (
           <section key={f.id} id={f.id} className="section-tight pf">
             <p className="eyebrow">Формат {i + 1}</p>
-            <h2>{f.title}</h2>
-            <p className="lead pf-lead">{f.lead}</p>
-            <ul className="pf-benefits">{f.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
+            <h2>{t.r(`${f.b}.h2`)}</h2>
+            {t.p(`${f.b}.lead`, { className: "lead pf-lead" })}
+            <ul className="pf-benefits">{t.li(`${f.b}.benefits`)}</ul>
             {f.money && <MoneyTable kind={f.money} />}
             <details className="pf-more">
               <summary>Как это работает</summary>
-              <ol className="pf-steps">{f.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-              {f.note && <p className="small muted">{f.note}</p>}
+              <ol className="pf-steps">{t.li(`${f.b}.steps`)}</ol>
+              {t.p(`${f.b}.note`, { className: "small muted" })}
             </details>
-            {f.more && <p><Link href={f.more}>Подробно о формате «{f.title}»</Link></p>}
+            {f.more && t.s(`${f.b}.more`) && <p><Link href={f.more}>{t.s(`${f.b}.more`)}</Link></p>}
           </section>
         ))}
 
-        <section className="section-tight">
-          <h2>Что в личном кабинете партнёра</h2>
-          <ul className="b2b-cab-list">{CABINET.map((c) => <li key={c}>{c}</li>)}</ul>
-        </section>
+        {t.on("cabinet") && <section className="section-tight">
+          <h2>{t.r("cabinet.h2")}</h2>
+          <ul className="b2b-cab-list">{t.li("cabinet.list")}</ul>
+        </section>}
 
         <section className="section-tight" id="zayavka">
-          <h2>Заявка на партнёрство</h2>
-          <p className="muted" style={{ marginTop: -8, marginBottom: 16 }}>Пара минут: позвоним, ответим на вопросы и откроем доступ к личному кабинету.</p>
-          <PartnerForm />
+          <h2>{t.r("form.h2")}</h2>
+          {t.p("form.text", { className: "muted", style: { marginTop: -8, marginBottom: 16 } })}
+          <PartnerForm t={t.all()} />
         </section>
 
-        <section className="section-tight">
-          <h2>Частые вопросы</h2>
-          {FAQ.map((f) => <details key={f.q} className="faq"><summary>{f.q}</summary><p>{f.a}</p></details>)}
-          <p className="small muted" style={{ marginTop: 12 }}>Покупаете шины для себя? Вам в <Link href="/shiny/">каталог</Link>.</p>
-        </section>
+        {t.on("faq") && <section className="section-tight">
+          <h2>{t.r("faq.h2")}</h2>
+          {t.faq("faq.list")}
+          {t.p("faq.more", { className: "small muted", style: { marginTop: 12 } })}
+        </section>}
       </div>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
-      <JsonLd data={serviceLd("Шины оптом для шиномонтажей и СТО в СПб", "/partneram/", DESC)} />
+      {t.on("faq") && t.faqLd("faq.list")}
+      <JsonLd data={serviceLd("Шины оптом для шиномонтажей и СТО в СПб", "/partneram/", t.s("seo.description"))} />
     </>
   );
 }

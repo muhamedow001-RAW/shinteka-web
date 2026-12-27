@@ -1,5 +1,6 @@
 import { ShMark } from "@/components/Logo";
 import { og } from "@/lib/seo";
+import { pageTexts } from "@/lib/texts/render";
 import CallButton from "@/components/CallButton";
 import CallbackButton from "@/components/CallbackButton";
 import type { Metadata } from "next";
@@ -48,21 +49,22 @@ export default async function Poisk(props: Props) {
   // карточки — в том же порядке, что модели: сначала то, что искали
   const cards = models.flatMap((m) => m.items).slice(0, MAX);
   const popular = popularSizes().slice(0, 8);
+  const t = await pageTexts("poisk", { "запрос": q, "бренд": brand?.name ?? "", "найдено": found.length, "было": was?.was ?? "", "стало": was?.now ?? "" });
 
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Поиск" }]} />
       <section className="section-tight">
-        <h1>{q ? <>Поиск: «{q}»</> : "Поиск шин"}</h1>
-        {brand && <p className="lead">Такой модели в наличии нет. Вот все шины {brand.name}, которые есть сейчас.</p>}
+        <h1>{t.r(q ? "head.h1q" : "head.h1")}</h1>
+        {brand && t.p("head.brand", { className: "lead" })}
         {q && !brand && found.length > 0 && <p className="lead">Найдено: {found.length}{found.length > MAX ? `, показаны первые ${MAX}` : ""}.</p>}
-        {was && found.length > 0 && <p>{was.was} в России теперь выпускают под названием {was.now} — показываем эти шины. <Link href="/blog/kak-teper-nazyvayutsya-shiny-nokian/">Что во что переименовали</Link></p>}
+        {was && found.length > 0 && t.p("head.was")}
         <form action="/poisk/" role="search" className="row" style={{ marginTop: 16, maxWidth: 560 }}>
           <div className="field" style={{ flex: 1, minWidth: 220 }}>
-            <label htmlFor="poisk-q">Размер, бренд или модель</label>
-            <input id="poisk-q" name="q" defaultValue={q} placeholder="Например, 205/55 R16 или Cordiant" maxLength={100} />
+            <label htmlFor="poisk-q">{t.s("head.field")}</label>
+            <input id="poisk-q" name="q" defaultValue={q} placeholder={t.s("head.hint")} maxLength={100} />
           </div>
-          <button className="btn btn-secondary" type="submit" style={{ alignSelf: "flex-end" }}>Найти</button>
+          <button className="btn btn-secondary" type="submit" style={{ alignSelf: "flex-end" }}>{t.s("head.btn")}</button>
         </form>
       </section>
 
@@ -74,35 +76,33 @@ export default async function Poisk(props: Props) {
               {models.slice(0, 12).map((m) => (
                 <Link key={`${m.brandSlug}/${m.slug}`} href={`/shiny/${m.brandSlug}/${m.slug}/`} className="brand-model">
                   <b>{m.name}</b>
-                  <span className="small muted">размеров: {new Set(m.items.map((t) => sizeLabel(t))).size}{m.studded === true ? " · шипы" : m.studded === false && m.season === "winter" ? " · липучка" : ""}</span>
+                  <span className="small muted">размеров: {new Set(m.items.map((x) => sizeLabel(x))).size}{m.studded === true ? " · шипы" : m.studded === false && m.season === "winter" ? " · липучка" : ""}</span>
                   <span className="num">от {rub(m.min)}</span>
                 </Link>
               ))}
             </div>
-            <p className="small muted" style={{ marginTop: 12 }}>Знаете размер? Допишите его в строку поиска, например «205/55 R16», — останутся шины только этого размера.</p>
+            {t.p("found.note", { className: "small muted", style: { marginTop: 12 } })}
           </section>
-          <h2>Шины в наличии</h2>
-          <div className="grid-4">{cards.map((t) => <TireCard key={t.id} t={t} />)}</div>
+          <h2>{t.r("found.h2")}</h2>
+          <div className="grid-4">{cards.map((x) => <TireCard key={x.id} t={x} />)}</div>
         </>
       ) : (
         <div className="advice">
           <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
           <div>
-            <h3>{q ? "Ничего не нашлось" : "Что ищем?"}</h3>
-            <p className="muted">
-              Проще всего искать по размеру — он написан на боковине шины, например <b>205/55 R16</b>. Подойдут и записи «205 55 16», «205-55-16». Можно добавить сезон: «зимние 205/55 R16».
-            </p>
-            <div className="row" style={{ alignItems: "center" }}><span className="muted">Не нашли нужное?</span><CallButton variant="link" label="Спросить по телефону" /><CallbackButton label="Перезвоните мне" /></div>
+            <h3>{t.r(q ? "none.h3" : "none.h3empty")}</h3>
+            {t.p("none.text", { className: "muted" })}
+            <div className="row" style={{ alignItems: "center" }}><span className="muted">{t.r("none.ask")}</span><CallButton variant="link" label={t.s("none.call")} /><CallbackButton label={t.s("none.cb")} /></div>
           </div>
         </div>
       )}
 
       <section className="section-tight">
-        <h2>Популярные размеры</h2>
+        <h2>{t.r("end.sizes")}</h2>
         <div className="row">{popular.map((s) => <Link key={s.slug} className="chip" href={canonicalPath({ width: s.width, profile: s.profile, diameter: s.diameter })}>{sizeLabel(s)}</Link>)}</div>
-        <h2 style={{ marginTop: 32 }}>Бренды</h2>
+        <h2 style={{ marginTop: 32 }}>{t.r("end.brands")}</h2>
         <div className="row">{brandsInStock().map((b) => <Link key={b.slug} className="chip" href={filterPath({ brand: b.slug })}>{b.name}</Link>)}</div>
-        <p style={{ marginTop: 24 }}><Link href="/shiny/">Весь каталог шин →</Link></p>
+        <p style={{ marginTop: 24 }}><Link href="/shiny/">{t.s("end.all")}</Link></p>
       </section>
     </div>
   );

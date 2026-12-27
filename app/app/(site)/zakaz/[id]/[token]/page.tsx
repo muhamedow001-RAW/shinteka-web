@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import CallButton from "@/components/CallButton";
 import { catalog, rub, sizeFull } from "@/lib/catalog";
 import { getPoints } from "@/lib/store";
-import { SITE } from "@/lib/site";
+import { contacts } from "@/lib/contacts";
+import { pageTexts } from "@/lib/texts/render";
 import { followLinks, currentStatus, orderByToken } from "@/lib/order-notify";
 import { CUSTOMER_LABEL, STEPS_DELIVERY, STEPS_PICKUP, mskTime, statusText } from "@/lib/order-status";
 
@@ -18,7 +19,7 @@ export default async function OrderPage({ params }: Props) {
   const { id, token } = await params;
   const o = await orderByToken(id, token);
   if (!o) notFound();
-  const [status, points] = await Promise.all([currentStatus(o), getPoints()]);
+  const [status, points, { phone }, t] = await Promise.all([currentStatus(o), getPoints(), contacts(), pageTexts("zakaz")]);
   const point = points.find((p) => p.id === o.pointId);
   const delivery = Boolean(o.delivery);
   const steps = delivery ? STEPS_DELIVERY : STEPS_PICKUP;
@@ -26,8 +27,8 @@ export default async function OrderPage({ params }: Props) {
   const when = (s: string) => hist.filter((h) => h.s === s).at(-1)?.at;
   const curIdx = steps.indexOf(status);
   const follow = followLinks(o);
-  const text = statusText(status, { pointName: point?.name ?? "точка", hours: point?.hours ?? "Ежедневно 9:00–20:00", delivery, phone: SITE.phone });
-  const tire = (tid: string) => catalog().find((t) => t.id === tid);
+  const text = statusText(status, { pointName: point?.name ?? "точка", hours: point?.hours ?? "Ежедневно 9:00–20:00", delivery, phone });
+  const tire = (tid: string) => catalog().find((x) => x.id === tid);
 
   return (
     <div className="wrap order-page">
@@ -52,10 +53,10 @@ export default async function OrderPage({ params }: Props) {
         </ol>
       )}
 
-      {(follow.tg || follow.max) && status !== "done" && status !== "cancelled" && (
+      {(follow.tg || follow.max) && status !== "done" && status !== "cancelled" && t.on("follow") && (
         <section className="section-tight order-follow">
-          <h2>Узнать о готовности сразу</h2>
-          <p className="muted">Нажмите кнопку — бот пришлёт сообщение, когда статус заказа изменится. Отписаться — написать боту «стоп».</p>
+          <h2>{t.r("follow.h2")}</h2>
+          {t.p("follow.text", { className: "muted" })}
           <div className="row">
             {follow.tg && <a className="btn btn-secondary" href={follow.tg} target="_blank" rel="noopener noreferrer">Следить в Telegram</a>}
             {follow.max && <a className="btn btn-secondary" href={follow.max} target="_blank" rel="noopener noreferrer">Следить в Макс</a>}
@@ -65,29 +66,29 @@ export default async function OrderPage({ params }: Props) {
 
       <section className="section-tight grid-2">
         <div>
-          <h2>Состав заказа</h2>
+          <h2>{t.r("order.h2")}</h2>
           <table className="t num">
             <tbody>
               {o.lines.map((l) => {
-                const t = tire(l.tireId);
-                return <tr key={l.tireId}><td>{t ? <Link href={`/shina/${t.slug}/`}>{l.name ?? `${t.brand} ${t.model} ${sizeFull(t)}`}</Link> : l.name ?? "Шина"}</td><td>{l.qty} шт × {rub(l.price)}</td></tr>;
+                const x = tire(l.tireId);
+                return <tr key={l.tireId}><td>{x ? <Link href={`/shina/${x.slug}/`}>{l.name ?? `${x.brand} ${x.model} ${sizeFull(x)}`}</Link> : l.name ?? "Шина"}</td><td>{l.qty} шт × {rub(l.price)}</td></tr>;
               })}
               {o.withMounting && <tr><td>Шиномонтаж{o.bigCar ? " (кроссовер, внедорожник, минивэн)" : ""}</td><td>{rub(o.mountingPrice)}</td></tr>}
               {o.delivery && <tr><td>Доставка ({o.delivery.zoneName})</td><td>{rub(o.delivery.price)}</td></tr>}
               <tr><th>Итого</th><th>{rub(o.total)}</th></tr>
             </tbody>
           </table>
-          <p className="small muted">Оплата при получении.</p>
+          {t.p("order.pay", { className: "small muted" })}
         </div>
         <div>
-          <h2>{delivery ? "Доставка" : "Где забрать"}</h2>
+          <h2>{t.r(delivery ? "order.delivery" : "order.pickup")}</h2>
           {delivery ? <p>{o.delivery!.address}</p> : point && (
             <>
               <p><b>{point.name}</b><br />{point.address}<br /><span className="muted">{point.hours}</span></p>
-              <p><a href={`https://yandex.ru/maps/?rtext=~${point.lat},${point.lng}`} target="_blank" rel="noopener noreferrer">Маршрут в Яндекс Картах</a></p>
+              <p><a href={`https://yandex.ru/maps/?rtext=~${point.lat},${point.lng}`} target="_blank" rel="noopener noreferrer">{t.s("order.route")}</a></p>
             </>
           )}
-          <div className="row" style={{ marginTop: 12 }}><CallButton label="Позвонить" /></div>
+          <div className="row" style={{ marginTop: 12 }}><CallButton /></div>
         </div>
       </section>
     </div>

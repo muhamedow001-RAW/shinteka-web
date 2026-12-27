@@ -7,7 +7,6 @@ import { shared } from "./shared";
 import type { Booking, Order, Point } from "./types";
 import { SEED_PRICES, type Prices } from "./prices";
 import { SEED_DELIVERY, type Delivery } from "./delivery";
-import { SEED_HOME, type HomeBlock } from "./home";
 import { SEED_BRANDS, type BrandTexts } from "./brands";
 import { EMPTY_LEGAL, type Legal } from "./legal";
 import { DEFAULT_SECTIONS, normalizeSections, type SectionsCfg } from "./sections";
@@ -73,6 +72,19 @@ async function read<T>(name: string, seed: T): Promise<T> {
   }
 }
 
+/** Файл, которого может не быть: возвращает null и ничего не создаёт */
+export async function readIfExists<T>(name: string): Promise<T | null> {
+  try {
+    return JSON.parse(await fs.readFile(path.join(DIR, name), "utf8")) as T;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw e;
+  }
+}
+
+/** Имена файлов в папке данных; папки нет — пусто */
+export const listDataDir = (dir: string) => fs.readdir(path.join(DIR, dir)).catch(() => [] as string[]);
+
 /**
  * Первичное создание файла сидом. При сборке воркеры next build делают это одновременно,
  * а rename поверх файла, который в этот же момент заменяет другой процесс, на Windows даёт EPERM.
@@ -95,7 +107,7 @@ async function seedFile<T>(name: string, data: T) {
 // ---------- Бэкапы настроек ----------
 // Перед каждой записью настроек из админки прежняя версия файла кладётся в data/backups/<файл>/<время>.json
 // (последние BACKUP_KEEP версий) — в админке есть «Откатить». Заказы и заявки сюда не входят: их пишет сайт, а не владелец.
-export const BACKUP_FILES = ["prices.json", "delivery.json", "home.json", "integrations.json", "legal.json", "brands.json", "season.json", "points.json", "sections.json"] as const;
+export const BACKUP_FILES = ["prices.json", "delivery.json", "integrations.json", "legal.json", "brands.json", "season.json", "points.json", "sections.json"] as const;
 export type BackupFile = (typeof BACKUP_FILES)[number];
 export const BACKUP_KEEP = 10;
 const BACKUP_ID = /^\d{8}T\d{9}Z(-\d+)?$/; // 20261207T141516123Z — только такие имена, никаких путей
@@ -164,11 +176,11 @@ export async function restoreBackup(name: BackupFile, id: string): Promise<boole
 }
 
 const queue = shared("store.queue", () => ({ chain: Promise.resolve() as Promise<unknown>, tx: Promise.resolve() as Promise<unknown> }));
-async function write<T>(name: string, data: T) {
+export async function write<T>(name: string, data: T) {
   // последовательная запись, чтобы два запроса не затёрли друг друга
   const run = queue.chain.catch(() => {}).then(async () => {
-    await fs.mkdir(DIR, { recursive: true });
     const file = path.join(DIR, name);
+    await fs.mkdir(path.dirname(file), { recursive: true });
     const json = JSON.stringify(data, null, 2);
     await backupBeforeWrite(name, json);
     if (name === "orders.json") await dailyOrdersCopy();
@@ -190,8 +202,6 @@ export const getPrices = () => read<Prices>("prices.json", SEED_PRICES);
 export const savePrices = (p: Prices) => write("prices.json", p);
 export const getDelivery = () => read<Delivery>("delivery.json", SEED_DELIVERY);
 export const saveDelivery = (d: Delivery) => write("delivery.json", d);
-export const getHome = () => read<HomeBlock[]>("home.json", SEED_HOME);
-export const saveHome = (b: HomeBlock[]) => write("home.json", b);
 /** Сохранённое в админке важнее описаний по умолчанию; новые бренды из SEED_BRANDS подхватываются сами */
 export const getBrandTexts = async (): Promise<BrandTexts> => ({ ...SEED_BRANDS, ...(await read<BrandTexts>("brands.json", {})) });
 export const saveBrandTexts = (b: BrandTexts) => write("brands.json", b);

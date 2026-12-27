@@ -1,4 +1,5 @@
-import { articlePath, listPublished } from "@/lib/content";
+import { articlePath } from "@/lib/content";
+import { listPublished } from "@/lib/texts/articles";
 import { rssFeed } from "@/lib/feeds";
 import { SITE } from "@/lib/site";
 

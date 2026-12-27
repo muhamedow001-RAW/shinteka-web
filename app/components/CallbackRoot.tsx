@@ -2,7 +2,10 @@
 import Link from "@/components/Link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createCallback, type CallbackState } from "@/app/callback-actions";
-import { CALLBACK_WHEN, WORK_HOURS, isNight } from "@/lib/callbacks";
+import { CALLBACK_WHEN, isNight } from "@/lib/callbacks";
+
+/** Тексты окна — из админки «Страницы и тексты» (lib/texts/pages/more.ts, «obshee») */
+type T = Record<`callback.${"day" | "dayText" | "night" | "nightText" | "q" | "qHint" | "when" | "btn" | "thanks"}`, string>;
 
 /**
  * Одно окно на весь сайт (владелец 07.12):
@@ -10,7 +13,7 @@ import { CALLBACK_WHEN, WORK_HOURS, isNight } from "@/lib/callbacks";
  *  — с 22:00 до 9:00 по Москве любой tel:-номер на сайте не набирается: вместо звонка — «Сейчас поздно» и та же форма.
  * Кнопки могут быть серверными компонентами — клики ловим здесь, делегированием.
  */
-export default function CallbackRoot() {
+export default function CallbackRoot({ t }: { t: T }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [night, setNight] = useState(false);
   const [round, setRound] = useState(0);
@@ -26,10 +29,10 @@ export default function CallbackRoot() {
       requestAnimationFrame(() => { d.scrollTop = 0; (d.querySelector(".cb-x") as HTMLElement | null)?.focus({ preventScroll: true }); });
     };
     const onClick = (e: MouseEvent) => {
-      const t = e.target as Element | null;
-      if (!t?.closest) return;
-      if (t.closest("[data-callback]")) { e.preventDefault(); open(isNight()); return; }
-      const tel = t.closest('a[href^="tel:"]');
+      const el = e.target as Element | null;
+      if (!el?.closest) return;
+      if (el.closest("[data-callback]")) { e.preventDefault(); open(isNight()); return; }
+      const tel = el.closest('a[href^="tel:"]');
       if (tel && !tel.closest("[data-allow-night]") && isNight()) { e.preventDefault(); open(true); }
     };
     document.addEventListener("click", onClick);
@@ -40,7 +43,7 @@ export default function CallbackRoot() {
   return (
     <dialog ref={ref} className="cb-dlg" aria-labelledby="cb-title" onClick={(e) => { if (e.target === ref.current) close(); }}>
       <button type="button" className="cb-x" onClick={close} aria-label="Закрыть">×</button>
-      {round > 0 && <CallbackForm key={round} night={night} onDone={close} />}
+      {round > 0 && <CallbackForm key={round} t={t} night={night} onDone={close} />}
     </dialog>
   );
 }
@@ -56,14 +59,14 @@ function Moon() {
   );
 }
 
-function CallbackForm({ night, onDone }: { night: boolean; onDone: () => void }) {
+function CallbackForm({ t, night, onDone }: { t: T; night: boolean; onDone: () => void }) {
   const [st, action, pending] = useActionState<CallbackState, FormData>(createCallback, { ok: false, message: "" });
   const e = st.errors ?? {};
   if (st.ok)
     return (
       <div className="cb-body" role="status">
         <span className="cb-ok" aria-hidden="true">✓</span>
-        <h2 id="cb-title" className="h3">Спасибо!</h2>
+        <h2 id="cb-title" className="h3">{t["callback.thanks"]}</h2>
         <p className="muted">{st.message}</p>
         <button type="button" className="btn btn-quiet" onClick={onDone}>Закрыть</button>
       </div>
@@ -73,13 +76,13 @@ function CallbackForm({ night, onDone }: { night: boolean; onDone: () => void })
       {night ? (
         <div className="cb-night">
           <span className="cb-moon"><Moon /></span>
-          <h2 id="cb-title" className="h3">Сейчас поздно для звонка</h2>
-          <p>Мы на связи {WORK_HOURS}. Оставьте номер — перезвоним утром, после 9:00.</p>
+          <h2 id="cb-title" className="h3">{t["callback.night"]}</h2>
+          <p>{t["callback.nightText"]}</p>
         </div>
       ) : (
         <>
-          <h2 id="cb-title" className="h3">Перезвоним вам</h2>
-          <p className="muted small">Оставьте номер — менеджер позвонит в рабочее время, {WORK_HOURS}.</p>
+          <h2 id="cb-title" className="h3">{t["callback.day"]}</h2>
+          <p className="muted small">{t["callback.dayText"]}</p>
         </>
       )}
       <div className={`field${e.phone ? " err" : ""}`}>
@@ -92,11 +95,11 @@ function CallbackForm({ night, onDone }: { night: boolean; onDone: () => void })
         <input id="cb-name" name="name" autoComplete="given-name" maxLength={60} />
       </div>
       <div className="field">
-        <label htmlFor="cb-q">Что хотели уточнить? <span className="muted small">— необязательно</span></label>
-        <textarea id="cb-q" name="comment" maxLength={500} rows={3} placeholder="Например: размер для моей машины, наличие на точке, цена монтажа. Подготовимся и перезвоним с ответом." />
+        <label htmlFor="cb-q">{t["callback.q"]} <span className="muted small">— необязательно</span></label>
+        <textarea id="cb-q" name="comment" maxLength={500} rows={3} placeholder={t["callback.qHint"]} />
       </div>
       <fieldset className="field cb-when">
-        <legend>Когда удобно</legend>
+        <legend>{t["callback.when"]}</legend>
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           {Object.entries(CALLBACK_WHEN).map(([k, label]) => (
             <label key={k} className="chip-radio"><input type="radio" name="when" value={k} defaultChecked={k === (night ? "morning" : "asap")} /> {label}</label>
@@ -110,7 +113,7 @@ function CallbackForm({ night, onDone }: { night: boolean; onDone: () => void })
         <span>Согласен на <Link href="/soglasie/" target="_blank">обработку персональных данных</Link></span>
       </label>
       {e.consent && <span className="small err-text">{e.consent}</span>}
-      <button className="btn btn-primary" disabled={pending}>{pending ? "Отправляем…" : "Жду звонка"}</button>
+      <button className="btn btn-primary" disabled={pending}>{pending ? "Отправляем…" : t["callback.btn"]}</button>
       {st.message && !st.ok && <span role="status" className="small err-text">{st.message}</span>}
     </form>
   );

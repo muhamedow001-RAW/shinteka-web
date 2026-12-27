@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { og } from "@/lib/seo";
-import Link from "@/components/Link";
+import { pageMeta, pageTexts } from "@/lib/texts/render";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import { catalog, totalQty } from "@/lib/catalog";
@@ -41,28 +40,14 @@ function catalogSizes(): CalcSize[] {
   });
 }
 
-const TITLE = "Шинный калькулятор — сравнить размеры шин онлайн";
-const DESC = "Сравните два размера шин: диаметр, клиренс, спидометр, посадка на диск и вылет ET, альтернативные размеры в наличии. Метрический и американский формат.";
-
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const q = await searchParams;
-  return {
-    title: TITLE,
-    description: DESC,
-    alternates: { canonical: "/sovety/kalkulyator-shin/" }, openGraph: og("/sovety/kalkulyator-shin/"),
-    // ссылки с размерами в ?a=&b= — дубли одной страницы
-    ...(q.a || q.b || q.rim ? { robots: { index: false, follow: true } } : {}),
-  };
+  // ссылки с размерами в ?a=&b= — дубли одной страницы
+  return pageMeta("kalkulyator", "/sovety/kalkulyator-shin/", {}, q.a || q.b || q.rim ? { robots: { index: false, follow: true } } : {});
 }
 
-const FAQ = [
-  ["Насколько можно менять диаметр колеса?", "Разница наружного диаметра до 1,5% — оптимально, до 3% — допустима, если шина не задевает арки и подвеску. Больше 3% — ошибки спидометра, ABS и ESP."],
-  ["Почему спидометр врёт с другим размером?", "Спидометр считает обороты колеса. Колесо больше проходит за оборот больше пути — реальная скорость выше показаний, меньше — ниже."],
-  ["Какая ширина диска нужна?", "Обычно 70–85% ширины шины. Калькулятор показывает этот диапазон в дюймах; точное значение — в таблице производителя шины."],
-];
-
 export default async function TireCalcPage({ searchParams }: Props) {
-  const q = await searchParams;
+  const [q, t] = await Promise.all([searchParams, pageTexts("kalkulyator")]);
   const a = parseSize(q.a) ?? DEFAULT_A;
   const b = parseSize(q.b) ?? DEFAULT_B;
   const rims = q.rim === "1" ? { on: true, a: parseRim(q.ra) ?? defaultRim(a), b: parseRim(q.rb) ?? defaultRim(b) } : null;
@@ -70,15 +55,15 @@ export default async function TireCalcPage({ searchParams }: Props) {
     <div className="wrap">
       <Crumbs items={[{ name: "Советы", href: "/sovety/" }, { name: "Шинный калькулятор" }]} />
       <section className={`section-tight ${s.page}`}>
-        <h1>Шинный калькулятор</h1>
-        <p className="lead">Выберите штатный и новый размер: покажем, подойдёт ли, что изменится в машине и какие шины этого размера есть в наличии.</p>
+        <h1>{t.r("hero.h1")}</h1>
+        {t.p("hero.lead", { className: "lead" })}
         <Calculator initialA={a} initialB={b} initialRims={rims} catalog={catalogSizes()} />
       </section>
-      <section className="section-tight prose">
-        <h2>Частые вопросы</h2>
-        {FAQ.map(([q2, ans]) => <details key={q2} className="faq"><summary>{q2}</summary><p>{ans}</p></details>)}
-        <p className="small muted" style={{ marginTop: 16 }}>Расчёт по номинальным размерам; реальные шины отличаются на 1–2%. Сомневаетесь — <Link href="/kontakty/">спросите мастера</Link>.</p>
-      </section>
+      {t.on("faq") && <section className="section-tight prose">
+        <h2>{t.r("faq.h2")}</h2>
+        {t.faq("faq.list")}
+        {t.p("faq.note", { className: "small muted", style: { marginTop: 16 } })}
+      </section>}
       <JsonLd data={{
         "@context": "https://schema.org",
         "@type": "WebApplication",
@@ -89,7 +74,7 @@ export default async function TireCalcPage({ searchParams }: Props) {
         offers: { "@type": "Offer", price: 0, priceCurrency: "RUB" },
         inLanguage: "ru",
       }} />
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q2, ans]) => ({ "@type": "Question", name: q2, acceptedAnswer: { "@type": "Answer", text: ans } })) }} />
+      {t.on("faq") && t.faqLd("faq.list")}
     </div>
   );
 }

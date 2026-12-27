@@ -25,7 +25,8 @@ export const NAV: NavGroup[] = [
     title: "Главное",
     items: [
       { href: "/admin/", label: "Сводка", icon: "dashboard", keywords: "дашборд метрики главная админки" },
-      { href: "/admin/glavnaya/", label: "Главная страница", icon: "home", site: "/", keywords: "блоки витрина сезон баннеры" },
+      { href: "/admin/glavnaya/", label: "Главная страница", icon: "home", site: "/", keywords: "версия витрина сезон разделы плитки" },
+      { href: "/admin/teksty/", label: "Страницы и тексты", icon: "article", keywords: "тексты правка заголовки описание кнопки вопросы контакты телефон блоки меню подвал шапка" },
     ],
   },
   {
@@ -48,7 +49,7 @@ export const NAV: NavGroup[] = [
   {
     title: "Контент и бизнес",
     items: [
-      { href: "/admin/stati/", label: "Статьи и SEO", icon: "article", badge: "articles", site: "/blog/", keywords: "статьи блог вопросы советы seo агент" },
+      { href: "/admin/stati/", label: "Статьи и SEO", icon: "search", badge: "articles", site: "/blog/", keywords: "статьи блог вопросы советы seo агент" },
       { href: "/admin/rekvizity/", label: "Реквизиты", icon: "building", site: "/politika/", keywords: "инн огрн ип оператор пд" },
     ],
   },

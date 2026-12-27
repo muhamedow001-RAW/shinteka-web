@@ -1,32 +1,30 @@
 import type { Metadata } from "next";
 import Link from "@/components/Link";
 import CallbackButton from "@/components/CallbackButton";
-import JsonLd, { Crumbs } from "@/components/JsonLd";
+import { Crumbs } from "@/components/JsonLd";
 import { CARS_PATH, MAKES, bar, carPath, carTires, makeCars, makePath, makeRows, pressureText, type Make, type MakeSizeRow } from "@/lib/cars";
 import { SEASON_NAME, canonicalPath, rub, sizeLabel, totalQty } from "@/lib/catalog";
 import { seasonRank } from "@/lib/season";
 import { wheelFull, wheelKind } from "@/lib/prices";
-import { fitDesc, fitTitle, og } from "@/lib/seo";
+import { pageMeta, pageTexts } from "@/lib/texts/render";
 import { getPrices } from "@/lib/store";
 
 const list = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} и ${a.at(-1)}`);
 /** «LADA Niva Travel» → «Niva Travel»: марка уже в заголовке */
 const short = (name: string) => name.split(" ").slice(1).join(" ");
 
-export function makeMetadata(m: Make): Metadata {
+export async function makeMetadata(m: Make): Promise<Metadata> {
   const cars = makeCars(m);
   const prices = cars.flatMap((c) => c.sizes.flatMap((x) => carTires(x))).map((t) => t.price);
   const diams = [...new Set(cars.flatMap((c) => c.sizes.map((x) => x.diameter)))].sort((a, b) => a - b);
-  return {
-    title: fitTitle(`Шины на ${m.acc} R${diams[0]}–R${diams.at(-1)}: размеры и цены в СПб`),
-    description: fitDesc(`${m.ru}: заводские размеры шин для ${list(cars.map((c) => short(c.name)))}. ${prices.length ? `В наличии от ${rub(Math.min(...prices))}, ` : ""}цена комплекта с монтажом.`),
-    alternates: { canonical: makePath(m) },
-    openGraph: og(makePath(m)),
-  };
+  return pageMeta("marka", makePath(m), {
+    "марку": m.acc, "марки": m.ru, "По-русски": m.ru, "диаметры": `R${diams[0]}–R${diams.at(-1)}`, "модели": list(cars.map((c) => short(c.name))), "наличие": prices.length ? `В наличии от ${rub(Math.min(...prices))}, ` : "",
+  });
 }
 
 export default async function MakeView({ make }: { make: Make }) {
   const cars = makeCars(make);
+  const names = list(cars.map((c) => short(c.name)));
   const prices = await getPrices();
   const winter = makeRows(prices, cars, "winter");
   const summer = makeRows(prices, cars, "summer");
@@ -43,13 +41,15 @@ export default async function MakeView({ make }: { make: Make }) {
   const cheap = mounts[0], dear = mounts[mounts.length - 1];
 
   const norms = cars.flatMap((c) => { const text = pressureText(c); return text ? [{ c, text }] : []; });
-  const FAQ: [string, string][] = [
-    [`Какие шины подходят на ${make.acc}?`, `Размер зависит от модели. ${cars.map((c) => `${short(c.name)}: ${[...new Set(c.sizes.map(sizeLabel))].join(", ")}`).join(". ")}. Точный размер написан на табличке в проёме водительской двери и на боковине шины.`],
-    ...(winter.length ? [[`Сколько стоят зимние шины на ${make.acc}?`, `Четыре шины вместе с полным шиномонтажом: ${[spikes.length ? `с шипами от ${rub(min(spikes))}` : "", friction.length ? `липучка от ${rub(min(friction))}` : ""].filter(Boolean).join(", ")}. Цена зависит от размера и модели шины.`] as [string, string]] : []),
-    ...(summer.length ? [[`Сколько стоят летние шины на ${make.acc}?`, `Четыре шины вместе с полным шиномонтажом — от ${rub(min(summer))}. Цена зависит от размера и модели шины.`] as [string, string]] : []),
-    [`Сколько стоит шиномонтаж на ${make.acc}?`, `Полный шиномонтаж четырёх колёс — от ${rub(cheap.sum)} (R${cheap.d})${dear.sum > cheap.sum ? ` до ${rub(dear.sum)} (R${dear.d})` : ""}. Туда входят снятие и установка, замена шины, балансировка и мойка.`],
-    [`Какое давление в шинах ${make.ru}?`, `${norms.length ? `По руководствам к машинам: ${norms.map((n) => `${short(n.c.name)} — ${n.text}`).join(". ")}. ` : "Норма своя у каждой модели и каждого размера. "}Точная цифра указана на табличке в проёме водительской двери и в руководстве к машине. Проверяйте давление на холодных шинах.`],
-  ];
+  const winterFrom = [spikes.length ? `с шипами от ${rub(min(spikes))}` : "", friction.length ? `липучка от ${rub(min(friction))}` : ""].filter(Boolean).join(", ");
+  const base = await pageTexts("marka", {
+    "марку": make.acc, "марки": make.ru, "модели": names, "комплект": winter.length + summer.length > 0 ? rub(min([...winter, ...summer])) : null,
+    "размеры моделей": cars.map((c) => `${short(c.name)}: ${[...new Set(c.sizes.map(sizeLabel))].join(", ")}`).join(". "),
+    "зимние цены": winter.length ? winterFrom : null, "летний комплект": summer.length ? rub(min(summer)) : null,
+    "монтаж": `от ${rub(cheap.sum)} (R${cheap.d})${dear.sum > cheap.sum ? ` до ${rub(dear.sum)} (R${dear.d})` : ""}`,
+    "нет размеров": missing.length ? `Полного комплекта сейчас нет в ${missing.length > 1 ? "размерах" : "размере"} ${list(missing)}` : null,
+  });
+  const t = base.with({ "нормы": norms.length ? `${base.s("faq.norms")}: ${norms.map((n) => `${short(n.c.name)} — ${n.text}`).join(". ")}.` : base.s("faq.noNorms") });
 
   const table = (rows: MakeSizeRow[]) => (
     <div className="table-scroll">
@@ -72,15 +72,12 @@ export default async function MakeView({ make }: { make: Make }) {
     <div className="wrap">
       <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "По марке авто", href: CARS_PATH }, { name: make.name }]} />
       <section className="section-tight">
-        <h1>Шины на {make.acc}: размеры и цены</h1>
-        <p className="lead">
-          Заводские размеры для {list(cars.map((c) => short(c.name)))}.
-          {winter.length + summer.length > 0 ? ` Четыре шины вместе с шиномонтажом — от ${rub(min([...winter, ...summer]))}.` : ""}
-        </p>
+        <h1>{t.r("hero.h1")}</h1>
+        {t.p("hero.lead", { className: "lead" })}
       </section>
 
       <section className="section-tight" aria-labelledby="make-cars">
-        <h2 id="make-cars">Размер шин {make.ru} по моделям</h2>
+        <h2 id="make-cars">{t.r("cars.h2")}</h2>
         <div className="table-scroll">
           <table className="t t-fit">
             <thead><tr><th scope="col">Машина</th><th scope="col">Размеры</th></tr></thead>
@@ -95,19 +92,19 @@ export default async function MakeView({ make }: { make: Make }) {
           </table>
         </div>
         <p style={{ marginTop: 12, maxWidth: "65ch" }}>{make.about}</p>
-        <p className="small muted">Размеры взяты у производителя или его официального дилера, источник указан на странице каждой машины.</p>
+        {t.p("cars.note", { className: "small muted" })}
       </section>
 
       {seasons.map(({ s, rows }) => (
         <section key={s} className="section-tight">
-          <h2>{SEASON_NAME[s].many} шины на {make.acc}</h2>
+          <h2>{t.with({ "Сезон": SEASON_NAME[s].many }).r("cars.season")}</h2>
           {table(rows)}
         </section>
       ))}
 
-      {norms.length > 0 && (
+      {norms.length > 0 && t.on("pressure") && (
         <section className="section-tight" aria-labelledby="davlenie">
-          <h2 id="davlenie">Давление в шинах {make.ru}</h2>
+          <h2 id="davlenie">{t.r("pressure.h2")}</h2>
           <div className="table-scroll">
             <table className="t t-fit">
               <thead><tr><th scope="col">Машина и шины</th><th scope="col">Перед / зад, бар</th></tr></thead>
@@ -118,30 +115,30 @@ export default async function MakeView({ make }: { make: Make }) {
               </tbody>
             </table>
           </div>
-          <p style={{ marginTop: 12, maxWidth: "65ch" }}>Это нормы из руководств для холодных шин и обычной загрузки. Цифры для полной загрузки, если завод их даёт, — на странице машины.</p>
+          {t.p("pressure.text", { style: { marginTop: 12, maxWidth: "65ch" } })}
         </section>
       )}
 
-      <section className="section-tight">
+      {t.on("ask") && <section className="section-tight">
         <div className="panel">
-          <h2>Не нашли свою машину или размер?</h2>
-          <p style={{ marginBottom: 12, maxWidth: "65ch" }}>{missing.length > 0 && `Полного комплекта сейчас нет в ${missing.length > 1 ? "размерах" : "размере"} ${list(missing)}. `}Ассортимент обновляется каждую неделю. Оставьте телефон, и мы позвоним, расскажем, что есть под вашу машину.</p>
-          <CallbackButton label="Перезвоните мне" />
+          <h2>{t.r("ask.h2")}</h2>
+          {t.p("ask.text", { style: { marginBottom: 12, maxWidth: "65ch" } })}
+          <CallbackButton label={t.s("ask.cb")} />
         </div>
-      </section>
+      </section>}
 
-      <section className="section-tight prose">
-        <h2>Частые вопросы</h2>
-        {FAQ.map(([q, a]) => <details key={q} className="faq"><summary>{q}</summary><p>{a}</p></details>)}
-        <p>Подробнее: <Link href="/voprosy/skolko-kachat-kolesa/">где найти норму давления</Link>, <Link href="/blog/datchiki-davleniya-tpms/">датчики давления и ошибка на панели</Link>, <Link href="/shinomontazh/ceny/">цены на шиномонтаж</Link>.</p>
-      </section>
+      {t.on("faq") && <section className="section-tight prose">
+        <h2>{t.r("faq.h2")}</h2>
+        {t.faq("faq.list")}
+        {t.p("faq.more")}
+        {t.faqLd("faq.list")}
+      </section>}
 
       <section className="section-tight">
-        <h2>Шины на другие марки</h2>
+        <h2>{t.r("others.h2")}</h2>
         <div className="row">{MAKES.filter((m) => m.slug !== make.slug).map((m) => <Link key={m.slug} className="chip" href={makePath(m)}>{m.name}</Link>)}</div>
-        <p style={{ marginTop: 12 }}><Link href={CARS_PATH}>Все машины →</Link></p>
+        <p style={{ marginTop: 12 }}><Link href={CARS_PATH}>{t.s("others.all")}</Link></p>
       </section>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
     </div>
   );
 }

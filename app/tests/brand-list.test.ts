@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { allBrands, brandsInStock, parseSegments } from "@/lib/catalog";
 import { SITE_BRANDS } from "@/lib/brand-list";
 import { SEED_BRANDS, canonicalBrandSlug } from "@/lib/brands-seed";
-import { brandQuickNoStock } from "@/lib/brands";
+import { brandVars } from "@/lib/brands";
+import { pageTexts } from "@/lib/texts/render";
 
 describe("бренды сайта", () => {
   it("каждый бренд списка имеет описание", () => {
@@ -24,8 +25,8 @@ describe("бренды сайта", () => {
     expect(parseSegments(["zimnie", extra.slug])).toBeNull();
     expect(parseSegments([extra.slug, "205-55-r16"])).toBeNull();
   });
-  it("короткие ответы без наличия — без выдумок", () => {
-    const q = brandQuickNoStock("Tunga", SEED_BRANDS.tunga.about, ["Юнона"]);
+  it("короткие ответы без наличия — без выдумок", async () => {
+    const q = (await pageTexts("brend", brandVars({ name: "Tunga" }, SEED_BRANDS.tunga.about, ["Юнона"]))).qa("quick.none");
     expect(q[0].q).toBe("Что за бренд Tunga?");
     expect(q.map((x) => x.a).join(" ")).not.toMatch(/под заказ|лучш|самы|запиш/i);
   });

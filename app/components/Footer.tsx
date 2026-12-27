@@ -3,19 +3,20 @@ import Link from "@/components/Link";
 import CallbackButton from "./CallbackButton";
 import { profileName } from "@/lib/integrations";
 import { getActivePoints, getIntegrations } from "@/lib/store";
-import { SITE } from "@/lib/site";
+import { contacts } from "@/lib/contacts";
+import { pageTexts } from "@/lib/texts/render";
 
 /** Год по Москве: сервер может жить по UTC */
 const mskYear = () => new Date(Date.now() + 3 * 3600e3).getUTCFullYear();
 
 export default async function Footer() {
-  const [points, integrations] = await Promise.all([getActivePoints(), getIntegrations()]);
+  const [points, integrations, tel, t] = await Promise.all([getActivePoints(), getIntegrations(), contacts(), pageTexts("obshee", { "год": mskYear() })]);
   const profiles = (integrations.profiles ?? []).map((url) => ({ url, name: profileName(url) })).filter((p) => p.name);
   return (
     <footer className="ftr">
       <div className="wrap ftr-grid">
         <div>
-          <p className="ftr-h">Шины</p>
+          <p className="ftr-h">{t.r("footer.h1")}</p>
           <ul>
             <li><Link href="/shiny/zimnie/">Зимние</Link></li>
             <li><Link href="/shiny/zimnie/shipovannye/">Зимние шипованные</Link></li>
@@ -30,7 +31,7 @@ export default async function Footer() {
           </ul>
         </div>
         <div>
-          <p className="ftr-h">Шиномонтаж</p>
+          <p className="ftr-h">{t.r("footer.h2")}</p>
           <ul>
             <li><Link href="/shinomontazh/ceny/">Цены</Link></li>
             <li><Link href="/shinomontazh/remont-shin/">Ремонт шин</Link></li>
@@ -40,7 +41,7 @@ export default async function Footer() {
           </ul>
         </div>
         <div>
-          <p className="ftr-h">Покупателям</p>
+          <p className="ftr-h">{t.r("footer.h3")}</p>
           <ul>
             <li><Link href="/dostavka/">Доставка и оплата</Link></li>
             <li><Link href="/garantiya/">Гарантия и возврат</Link></li>
@@ -56,8 +57,8 @@ export default async function Footer() {
           </ul>
         </div>
         <div>
-          <p className="ftr-h">Контакты</p>
-          <p><a href={SITE.phoneHref} className="ftr-tel nowrap">{SITE.phone}</a><br /><a href={SITE.phone2Href} className="ftr-tel nowrap">{SITE.phone2}</a></p>
+          <p className="ftr-h">{t.r("footer.h4")}</p>
+          <p><a href={tel.phoneHref} className="ftr-tel nowrap">{tel.phone}</a>{tel.phone2 && <><br /><a href={tel.phone2Href} className="ftr-tel nowrap">{tel.phone2}</a></>}</p>
           <p><CallbackButton className="ftr-cb" /></p>
           {/* адреса текстом — для локального поиска; данные из админки */}
           <ul className="ftr-addr">
@@ -68,8 +69,8 @@ export default async function Footer() {
       </div>
       <div className="wrap ftr-bottom ftr-dim">
         <span role="img" aria-label="Шинтека"><Logo /></span>
-        <span>© {mskYear()} Шинтека. Шины и шиномонтаж в СПб и Ленобласти.</span>
-        <span>Информация на сайте не является публичной офертой, цены и наличие подтверждаем при заказе.</span>
+        <span>{t.r("footer.copy")}</span>
+        <span>{t.r("footer.offer")}</span>
       </div>
     </footer>
   );

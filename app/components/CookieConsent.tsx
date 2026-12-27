@@ -1,5 +1,4 @@
 "use client";
-import Link from "@/components/Link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { isPrivatePath } from "@/lib/private-path";
@@ -48,18 +47,17 @@ export function ConsentGate({ children }: { children: React.ReactNode }) {
   return c === "all" ? <>{children}</> : null;
 }
 
+export interface BannerText { text: React.ReactNode; no: string; yes: string }
 /** Баннер внизу экрана; показывается, только если подключены счётчики и выбор ещё не сделан */
-export default function CookieBanner() {
+export default function CookieBanner({ t }: { t: BannerText }) {
   const [c, ready] = useChoice();
   if (!ready || c) return null;
   return (
     <div className="cookie-bar" role="dialog" aria-label="Cookie">
-      <p className="small">
-        Мы используем cookie: нужные для работы сайта — всегда, для статистики посещений — с вашего согласия. Подробнее — в <Link href="/politika/">политике обработки данных</Link>.
-      </p>
+      <p className="small">{t.text}</p>
       <div className="row">
-        <button className="btn btn-quiet btn-sm" onClick={() => setChoice("necessary")}>Только нужные</button>
-        <button className="btn btn-primary btn-sm" onClick={() => setChoice("all")}>Принять</button>
+        <button className="btn btn-quiet btn-sm" onClick={() => setChoice("necessary")}>{t.no}</button>
+        <button className="btn btn-primary btn-sm" onClick={() => setChoice("all")}>{t.yes}</button>
       </div>
     </div>
   );

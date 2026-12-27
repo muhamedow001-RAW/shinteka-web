@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { articlePath, listPublished, type Article, type Block } from "./content";
+import { articlePath, type Article, type Block } from "./content";
 import { filterPath, popularSizes, rub, sizeLabel, totalQty } from "./catalog";
 import type { Zone } from "./delivery";
 import { lineName } from "./models";
@@ -458,9 +458,9 @@ let started = false;
 const FRESH_MS = 48 * 3600e3;
 export const freshTires = (list: Tire[] | null, at: string | null | undefined, now = Date.now()): Tire[] => (list && at && now - Date.parse(at) < FRESH_MS ? list : []);
 export async function socialData(): Promise<SocialData> {
-  const [store, { readStockAt }] = await Promise.all([import("./store"), import("./sync/freshness")]);
+  const [store, { readStockAt }, { listPublished }, { contacts }] = await Promise.all([import("./store"), import("./sync/freshness"), import("./texts/articles"), import("./contacts")]);
   const [articles, prices, delivery, points, stockAt] = await Promise.all([listPublished(), store.getPrices(), store.getDelivery(), store.getActivePoints(), readStockAt()]);
-  return { articles, tires: freshTires(tsCatalog(), stockAt), prices, zones: delivery.zones, points, phone: SITE.phone };
+  return { articles, tires: freshTires(tsCatalog(), stockAt), prices, zones: delivery.zones, points, phone: (await contacts()).phone };
 }
 
 export function startSocial(load = socialData) {

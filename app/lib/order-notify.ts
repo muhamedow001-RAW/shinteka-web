@@ -3,6 +3,7 @@ import { randomBytes, timingSafeEqual } from "crypto";
 import type { Order } from "./types";
 import { getOrders, getPoints, saveOrders, transaction } from "./store";
 import { getTsOrderState } from "./sync/orders";
+import { contacts } from "./contacts";
 import { SITE } from "./site";
 import { SMS_ON, customerStatus, isFinal, siteStatus, startPayload, statusMessage, type CustomerStatus } from "./order-status";
 import { sendSms, smsConfigured } from "./sms";
@@ -51,7 +52,7 @@ type Notice = NonNullable<Order["notices"]>[number];
 
 /** Отправить покупателю сообщение о статусе по всем доступным каналам; вернуть журнал */
 async function deliver(o: Order, s: CustomerStatus): Promise<Notice[]> {
-  const info = { id: o.id, ...(await pointInfo(o)), delivery: Boolean(o.delivery), url: o.token ? orderUrl(o) : "", phone: SITE.phone };
+  const info = { id: o.id, ...(await pointInfo(o)), delivery: Boolean(o.delivery), url: o.token ? orderUrl(o) : "", phone: (await contacts()).phone };
   const at = new Date().toISOString();
   const out: Notice[] = [];
   const buttons = o.token ? [{ text: "Открыть заказ", url: orderUrl(o) }] : [];
@@ -143,8 +144,8 @@ export async function unsubscribe(ch: "tg" | "max", chatId: number): Promise<num
 /** Ответ бота на подписку */
 export async function subscribeReply(ch: "tg" | "max", chatId: number, id: string, token: string): Promise<{ text: string; buttons: { text: string; url: string }[] }> {
   const r = await subscribe(ch, chatId, id, token);
-  if (!r) return { text: "Не нашли такой заказ. Откройте ссылку со страницы заказа ещё раз или позвоните нам: " + SITE.phone, buttons: [] };
-  const info = { id: r.order.id, ...(await pointInfo(r.order)), delivery: Boolean(r.order.delivery), url: "", phone: SITE.phone };
+  if (!r) return { text: "Не нашли такой заказ. Откройте ссылку со страницы заказа ещё раз или позвоните нам: " + (await contacts()).phone, buttons: [] };
+  const info = { id: r.order.id, ...(await pointInfo(r.order)), delivery: Boolean(r.order.delivery), url: "", phone: (await contacts()).phone };
   const now = statusMessage(r.status, info);
   const head = isFinal(r.status) ? "" : `Готово: сообщу здесь, когда статус заказа ${r.order.id} изменится. Отписаться — напишите «стоп».\n\nСейчас: `;
   return { text: head + now, buttons: [{ text: "Открыть заказ", url: orderUrl(r.order) }] };

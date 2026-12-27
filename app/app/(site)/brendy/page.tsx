@@ -1,5 +1,4 @@
-import type { Metadata } from "next";
-import { fitDesc, fitTitle, og } from "@/lib/seo";
+import { pageMeta, pageTexts } from "@/lib/texts/render";
 import Link from "@/components/Link";
 import BrandLogo, { hasBrandLogo } from "@/components/BrandLogo";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
@@ -11,24 +10,19 @@ import { SITE } from "@/lib/site";
 // цены и остатки из Tires Sync обновляются в фоне — страница пересобирается не реже раза в 5 минут
 export const revalidate = 300;
 
-export function generateMetadata(): Metadata {
-  return {
-  title: fitTitle("Бренды шин в Санкт-Петербурге — все производители"),
-  description: fitDesc(`Шины ${allBrands().slice(0, 6).map((b) => b.name).join(", ")} и ещё ${allBrands().length - 6} брендов: описание, модели, размеры и цены по каждому бренду в Шинтеке.`),
-  alternates: { canonical: "/brendy/" }, openGraph: og("/brendy/"),
-  };
-}
+export const generateMetadata = () => pageMeta("brendy", "/brendy/", { "первые бренды": allBrands().slice(0, 6).map((b) => b.name).join(", "), "ещё": allBrands().length - 6 });
 
 export default async function Brands() {
   const texts = await getBrandTexts();
   const list = brandsInStock().map((b) => brandSummary(catalog(), b.slug)).filter((x) => x !== null).sort((a, b) => b.count - a.count);
   const rest = allBrands().filter((b) => !list.some((x) => x.slug === b.slug)).sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  const t = await pageTexts("brendy", { "брендов": list.length + rest.length, "в наличии": list.length });
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шины", href: "/shiny/" }, { name: "Бренды" }]} />
       <section className="section-tight">
-        <h1>Бренды шин</h1>
-        <p className="lead">{list.length + rest.length} брендов, {list.length} из них сейчас в наличии. На странице бренда — описание, модели, размеры и поиск только по его шинам.</p>
+        <h1>{t.r("hero.h1")}</h1>
+        {t.p("hero.lead", { className: "lead" })}
       </section>
       <div className="brand-models brand-index">
         {list.map((b) => (
@@ -42,8 +36,8 @@ export default async function Brands() {
       </div>
       {rest.length > 0 && (
         <section className="section-tight">
-          <h2>Другие бренды</h2>
-          <p className="muted">Сейчас не в наличии — ассортимент обновляется каждую неделю.</p>
+          <h2>{t.r("rest.h2")}</h2>
+          {t.p("rest.text", { className: "muted" })}
           <div className="brand-models brand-index">
             {rest.map((b) => (
               <Link key={b.slug} href={filterPath({ brand: b.slug })} className="brand-model">

@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-import { fitDesc, fitTitle, og } from "@/lib/seo";
 import Link from "@/components/Link";
 import JsonLd, { Crumbs } from "@/components/JsonLd";
 import MountCalc from "@/components/MountCalc";
@@ -7,33 +5,37 @@ import { rub } from "@/lib/catalog";
 import { setFull } from "@/lib/prices";
 import { getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
+import { pageMeta, pageTexts } from "@/lib/texts/render";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const p = await getPrices();
+const vars = async () => {
+  const p = await getPrices(), [car] = p.mount;
+  const set = (d: number) => rub(setFull(p, "car", d));
   return {
-    title: fitTitle("Цены на шиномонтаж в СПб: R13–R23, прайс и расчёт"),
-    description: fitDesc(`Прайс на шиномонтаж в СПб: ${[15, 16, 17, 18].map((d) => `R${d} — ${rub(setFull(p, "car", d))}`).join(", ")} за 4 колеса. Низкий профиль, RunFlat, Газель (кат. C), ремонт дисков.`),
-    alternates: { canonical: "/shinomontazh/ceny/" }, openGraph: og("/shinomontazh/ceny/"),
+    "цены R15–R18": [15, 16, 17, 18].map((d) => `R${d} — ${set(d)}`).join(", "), "монтаж R15": set(15), "монтаж R16": set(16), "монтаж R17": set(17),
+    "снять и поставить R16": rub((car.rows.find((r) => r.id === "wheel")?.cells[car.cols.indexOf("R16")] ?? 0) * 4),
   };
-}
+};
+export const generateMetadata = async () => pageMeta("ceny", "/shinomontazh/ceny/", await vars());
 
 export default async function MountPrices() {
-  const [p, points] = await Promise.all([getPrices(), getPoints()]);
+  const [p, points, t] = await Promise.all([getPrices(), getPoints(), vars().then((v) => pageTexts("ceny", v))]);
   const [car, lp] = p.mount;
   const storagePoint = points.find((x) => x.id === p.storage.pointId);
   return (
     <div className="wrap">
       <Crumbs items={[{ name: "Шиномонтаж", href: "/shinomontazh/" }, { name: "Цены" }]} />
       <section className="section-tight">
-        <h1>Цены на шиномонтаж в Санкт-Петербурге</h1>
-        <p className="lead">Введите размер шин — посчитаем цену за колесо и за комплект. Со своими шинами — по тем же ценам.</p>
+        <h1>{t.r("hero.h1")}</h1>
+        {t.p("hero.lead", { className: "lead" })}
       </section>
 
       <MountCalc prices={p} />
 
+      {t.flow({
+        full: (
       <section className="section-tight">
-        <h2>Полный шиномонтаж</h2>
-        <p className="muted">Снятие и установка колеса, перебортовка, балансировка и мойка — цена за 1 колесо и за комплект из 4.</p>
+        <h2>{t.r("full.h2")}</h2>
+        {t.p("full.text", { className: "muted" })}
         <div className="table-scroll">
           <table className="t num pr-main">
             <thead>
@@ -53,43 +55,44 @@ export default async function MountPrices() {
         </div>
         <p className="small muted" style={{ marginTop: 8 }}>{car.note} {lp.note}</p>
       </section>
-
+        ),
+        swap: (
       <section className="section-tight prose">
-        <h2>Сколько стоит переобуть машину</h2>
-        <p>Если шины нужно снять с дисков и поставить другие, легковая машина обойдётся в {rub(setFull(p, "car", 15))} за четыре колеса R15, {rub(setFull(p, "car", 16))} — R16, {rub(setFull(p, "car", 17))} — R17. Если второй комплект уже на своих дисках, платите только за снятие и установку: для R16 это {rub((car.rows.find((r) => r.id === "wheel")?.cells[car.cols.indexOf("R16")] ?? 0) * 4)}. Со своими шинами цена та же.</p>
-        <p><Link href="/blog/shinomontazh-svoih-shin/">Что взять с собой, если шины свои →</Link></p>
+        <h2>{t.r("swap.h2")}</h2>
+        {t.p("swap.text")}
       </section>
-
+        ),
+        ops: (
       <section className="section-tight">
-        <h2>Из чего складывается цена</h2>
-        {p.mount.map((t) => (
-          <details key={t.kind} className="faq">
-            <summary>{t.title} — по операциям, за 1 колесо</summary>
+        <h2>{t.r("ops.h2")}</h2>
+        {p.mount.map((m) => (
+          <details key={m.kind} className="faq">
+            <summary>{m.title} — по операциям, за 1 колесо</summary>
             <div className="table-scroll">
               <table className="t num">
-                <thead><tr><th>Операция</th>{t.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+                <thead><tr><th>Операция</th>{m.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
                 <tbody>
-                  {t.rows.map((r) => <tr key={r.id}><td>{r.name}</td>{r.cells.map((v, i) => <td key={i}>{v}</td>)}</tr>)}
-                  <tr><td><b>Итого за колесо</b></td>{t.total1.map((v, i) => <td key={i}><b>{v}</b></td>)}</tr>
+                  {m.rows.map((r) => <tr key={r.id}><td>{r.name}</td>{r.cells.map((v, i) => <td key={i}>{v}</td>)}</tr>)}
+                  <tr><td><b>Итого за колесо</b></td>{m.total1.map((v, i) => <td key={i}><b>{v}</b></td>)}</tr>
                 </tbody>
               </table>
             </div>
           </details>
         ))}
       </section>
-
+        ),
+        rims: (
       <section className="section-tight grid-2">
         <div>
-          <h2>Ремонт дисков</h2>
-          <h3 className="pr-sub">Правка литых дисков</h3>
+          <h2>{t.r("rims.h2")}</h2>
+          <h3 className="pr-sub">{t.r("rims.cast")}</h3>
           <div className="pr-tiles">{p.rimsCast.cols.map((c, i) => <div key={c} className="pr-tile"><span className="small muted">{c}</span><b className="num">от {rub(p.rimsCast.from[i])}</b></div>)}</div>
-          <h3 className="pr-sub">Правка стальных дисков</h3>
+          <h3 className="pr-sub">{t.r("rims.steel")}</h3>
           <div className="pr-tiles"><div className="pr-tile"><span className="small muted">Любой диаметр</span><b className="num">от {rub(p.rimsSteelFrom)}</b></div></div>
-          <p style={{ marginTop: 12 }}><Link href="/shinomontazh/remont-diskov/">О ремонте дисков →</Link></p>
-          <p><Link href="/shinomontazh/remont-shin/">Ремонт шин и проколов →</Link></p>
+          {t.list("rims.links").map((x, i) => <p key={i} style={i ? undefined : { marginTop: 12 }}>{t.rich(x)}</p>)}
         </div>
         <div>
-          <h2 id="hranenie">Хранение шин</h2>
+          <h2 id="hranenie">{t.r("rims.storage")}</h2>
           <p className="muted">{p.storage.note}{storagePoint && <> Адрес: <Link href={`/shinomontazh/${storagePoint.slug}/`}>{storagePoint.address}</Link>.</>}</p>
           <table className="t num" style={{ marginTop: 12 }}>
             <thead><tr><th></th>{p.storage.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
@@ -100,12 +103,15 @@ export default async function MountPrices() {
           </table>
         </div>
       </section>
-
+        ),
+        extras: (
       <section className="section-tight">
-        <h2>Дополнительные работы</h2>
+        <h2>{t.r("extras.h2")}</h2>
         <ul className="pr-list">{p.extras.map((x) => <li key={x.name}><span>{x.name}</span><i aria-hidden="true" /><b className="num">{x.price} ₽</b></li>)}</ul>
-        <p className="small muted" style={{ marginTop: 12 }}>{p.footnote} Работаем ежедневно, машины обслуживаем в порядке живой очереди — <Link href="/tochki/">адреса точек</Link>.</p>
+        <p className="small muted" style={{ marginTop: 12 }}>{p.footnote} {t.r("extras.note")}</p>
       </section>
+        ),
+      })}
 
       <JsonLd data={{
         "@context": "https://schema.org",

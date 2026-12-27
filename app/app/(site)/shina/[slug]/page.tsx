@@ -14,7 +14,8 @@ import { canonicalPath, catalog, SEASON_NAME, filterPath, getTire, pointQty, rub
 import { landingLink } from "@/lib/landing-link";
 import { lineName, modelPath } from "@/lib/models";
 import { modelPathOfCard } from "@/lib/models-seen";
-import { FRESH_TEXT, SUPPLIER_DAYS, stockWords } from "@/lib/stock";
+import { SUPPLIER_DAYS, stockWords } from "@/lib/stock";
+import { pageTexts } from "@/lib/texts/render";
 import { ORG_ID, RETURN_POLICY, shippingLd } from "@/lib/ld";
 import { getDelivery, getPoints, getPrices } from "@/lib/store";
 import { SITE } from "@/lib/site";
@@ -28,10 +29,13 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = getTire((await params).slug);
   if (!t) return {};
-  const name = `${t.brand} ${t.model} ${sizeFull(t)} ${t.loadIndex}${t.speedIndex}`;
+  const x = await pageTexts("kartochka", {
+    "шина": `${t.brand} ${t.model} ${sizeFull(t)} ${t.loadIndex}${t.speedIndex}`, "цена": rub(t.price), "комплект": totalQty(t) >= 4 ? `, ${rub(t.price * 4)} за комплект` : "",
+    "нагрузка": `${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}`,
+  });
   return {
-    title: fitTitle(`${name} купить в СПб — ${rub(t.price)}`),
-    description: fitDesc(`Купить ${name} в Санкт-Петербурге: ${rub(t.price)} за шт${totalQty(t) >= 4 ? `, ${rub(t.price * 4)} за комплект` : ""}.${loadKg(t.loadIndex) ? ` Нагрузка до ${loadKg(t.loadIndex)} кг` : ""}${speedKmh(t.speedIndex) ? `, скорость до ${speedKmh(t.speedIndex)} км/ч` : ""}. Шиномонтаж в день покупки.`),
+    title: fitTitle(x.s("seo.title")),
+    description: fitDesc(x.s("seo.description")),
     alternates: { canonical: `/shina/${t.slug}/` }, // превью для соцсетей — фото шины через наш оптимизатор картинок (адрес на нашем домене, как требуют превью мессенджеров)
     openGraph: og(`/shina/${t.slug}/`, t.image ? { images: [{ url: `${SITE.url}/_next/image/?url=${encodeURIComponent(t.image.replace(SITE.url, ""))}&w=640&q=75`, width: 640, height: 640, alt: `${t.brand} ${t.model}` }] } : {}),
   };
@@ -69,6 +73,9 @@ export default async function TirePage({ params }: Props) {
     { f: { brand: t.brandSlug, ...size }, label: `${t.brand} ${sizeLabel(t)}` },
     { f: { season: t.season, diameter: t.diameter }, label: `${many} R${t.diameter}` },
   ].map(({ f, label }) => ({ ...landingLink(f)!, label })).filter((x, i, a) => a.findIndex((y) => y.href === x.href) === i);
+  const x = await pageTexts("kartochka", {
+    "доплата": bigCar > 0 ? rub(bigCar) : null, "когда": pointQty(t) > 0 ? "сегодня" : `через ${SUPPLIER_DAYS}, до точки привезём бесплатно`, "модель": name, "размер": sizeLabel(t), "сезонные": many.toLowerCase(),
+  });
   const pName = (id: string) => (id === "supplier" ? "Склад поставщика" : points.find((p) => p.id === id)?.name ?? id);
 
   return (
@@ -96,29 +103,27 @@ export default async function TirePage({ params }: Props) {
             <div className="pdp-total num">
               Шины {rub(set)} <span className="muted">+</span> монтаж R{t.diameter}{t.lightTruck ? "C" : ""} {rub(mount)} <span className="muted">=</span> <b>{rub(set + mount)}</b>
             </div>
-            {bigCar > 0 ? <p className="small muted mount-extra">Кроссовер, внедорожник или минивэн — монтаж +{rub(bigCar)}</p> : tireKind(t) === "lp" && <p className="small muted mount-extra">Доплата за низкий профиль и RunFlat уже в цене монтажа</p>}
+            {bigCar > 0 ? <p className="small muted mount-extra">{x.r("buy.big")}</p> : tireKind(t) === "lp" && <p className="small muted mount-extra">{x.r("buy.low")}</p>}
             <AddToCart tireId={t.id} max={totalQty(t)} bar={{ price: t.price, mount: mountForWheel(prices, "replace", tireKind(t), t.diameter, t.lightTruck) }} />
           </div>
           <ol className="next-steps" aria-label="Как получить">
-            <li><b>Оформите заказ</b><span>оплата при получении</span></li>
-            <li><b>Заберите на <Link href="/tochki/">точке</Link></b><span>{pointQty(t) > 0 ? "сегодня" : `через ${SUPPLIER_DAYS}, до точки привезём бесплатно`} или <Link href="/dostavka/">доставка</Link></span></li>
-            <li><b>Поставим в день получения</b><span><Link href="/shinomontazh/ceny/">цены на монтаж</Link></span></li>
+            {x.rows("buy.steps").map((s) => <li key={s.title}><b>{x.rich(s.title)}</b>{s.text && <span>{x.rich(s.text)}</span>}</li>)}
           </ol>
-          <p className="small muted pdp-ask">Сомневаетесь, подойдёт ли шина? <CallbackButton label="Перезвоните мне" /> — подскажем по размеру и монтажу.</p>
-          <h2 className="h3" style={{ marginTop: 8 }}>Наличие</h2>
+          <p className="small muted pdp-ask">{x.r("buy.ask")} <CallbackButton label={x.s("buy.cb")} /> {x.r("buy.askEnd")}</p>
+          <h2 className="h3" style={{ marginTop: 8 }}>{x.r("stock.h2")}</h2>
           <table className="t num">
             <thead><tr><th>Где</th><th>Шт</th><th>Когда можно забрать</th></tr></thead>
             <tbody>{t.stock.filter((s) => (s.pointId === "supplier" ? stockWords(s.qty) : s.qty > 0)).map((s) => (
               <tr key={s.pointId}><td>{s.pointId === "supplier" ? "Склад" : pName(s.pointId)}</td><td>{s.pointId === "supplier" ? stockWords(s.qty) : s.qty}</td><td>{s.pointId === "supplier" ? `через ${SUPPLIER_DAYS} на любой точке` : "сегодня"}</td></tr>
             ))}</tbody>
           </table>
-          <p className="small muted">Со склада заказ готовим к выдаче {SUPPLIER_DAYS} и бесплатно привозим на выбранную точку. Когда заказ будет готов, придёт уведомление или позвонит менеджер.</p>
+          {x.p("stock.note", { className: "small muted" })}
         </div>
       </div>
 
       <section className="section-tight grid-2">
         <div>
-          <h2>Характеристики</h2>
+          <h2>{x.r("more.specs")}</h2>
           <table className="t">
             <tbody>
               <tr><th>Размер</th><td>{sizeFull(t)} ({t.width} {t.profile} {t.diameter})</td></tr>
@@ -134,27 +139,27 @@ export default async function TirePage({ params }: Props) {
           </table>
         </div>
         <div>
-          <h2>В этом размере</h2>
+          <h2>{x.r("more.size")}</h2>
           <div className="row" style={{ marginBottom: 24 }}>
             {sameSize.map((x) => <Link key={x.href} className="chip" href={x.href} rel={x.rel}>{x.label}</Link>)}
           </div>
           {sizes.length > 0 && (<>
-            <h2>Другие размеры {name}</h2>
+            <h2>{x.r("more.others")}</h2>
             <p className="small"><Link href={modelPath(t.brandSlug, t.brand, t.model)}>Все размеры и цены {t.brand} {lineName(t.brand, t.model)} →</Link></p>
             <div className="row">{sizes.map((x) => <Link key={x.id} className="chip" href={`/shina/${x.slug}/`}>{sizeFull(x)}</Link>)}</div>
           </>)}
           <div className="advice" style={{ marginTop: 24 }}>
             <span className="advice-ic" aria-hidden="true"><ShMark size={30} /></span>
-            <p className="small">{FRESH_TEXT}</p>
+            {x.p("more.fresh", { className: "small" })}
           </div>
         </div>
       </section>
 
       {others.length > 0 && (
         <section className="section-tight">
-          <h2>Похожие шины {sizeLabel(t)}</h2>
+          <h2>{x.r("more.similar")}</h2>
           <div className="grid-4">{others.map((x) => <TireCard key={x.id} t={x} names={Object.fromEntries(points.map((p) => [p.id, p.name]))} />)}</div>
-          <p style={{ marginTop: 16 }}><Link href={canonicalPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter })}>Все {SEASON_NAME[t.season].many.toLowerCase()} шины {sizeLabel(t)} →</Link></p>
+          <p style={{ marginTop: 16 }}><Link href={canonicalPath({ season: t.season, width: t.width, profile: t.profile, diameter: t.diameter })}>{x.s("more.all")}</Link></p>
         </section>
       )}
 

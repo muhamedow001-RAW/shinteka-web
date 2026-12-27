@@ -13,7 +13,7 @@ import { fitDesc, fitTitle, og } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 import type { Tire } from "@/lib/types";
 import { getActivePoints } from "@/lib/store";
-import { FRESH_TEXT, SUPPLIER_DAYS } from "@/lib/stock";
+import { pageTexts } from "@/lib/texts/render";
 
 // Страница модели /shiny/<бренд>/<модель>/: все размеры модели в наличии; /shiny/<бренд>/<модель>/r18/ — только диаметр R18
 // (m — позиции диаметра, full — вся модель). Только данные каталога TS и
@@ -43,13 +43,21 @@ const ruOf = (m: ModelLine, d?: number) => {
 /** Страница «модель + диаметр» в поиске и в ссылках — только если она не тонкая и не повторяет страницу модели */
 const diamLinked = (full: ModelLine, d: number) => modelDiamIndexable(full, d, MIN_LANDING);
 
-export function modelMetadata(m: ModelLine, full?: ModelLine, d?: number): Metadata {
-  const n = sizeCount(m);
-  const path = d ? modelDiamPath(m, d) : pathOf(m);
-  const name = d ? `${m.name} R${d}` : m.name;
+/** Подстановки, общие для заголовка в поиске и самой страницы */
+const varsOf = (m: ModelLine, d?: number) => {
+  const n = sizeCount(m), ru = ruOf(m, d), k = kind(m);
   return {
-    title: fitTitle(`Шины ${name} купить в СПб — от ${rub(m.min)}`),
-    description: fitDesc(`${name}${ruOf(m) ? ` (${ruOf(m, d)})` : ""}${m.hasSuv ? " и SUV" : ""}: ${kind(m)}, ${n} ${plural(n, "размер", "размера", "размеров")}${d ? "" : ` ${diamRange(m)}`} в наличии от ${rub(m.min)} за шину. Монтаж в день покупки на своих точках в СПб, оплата при получении.`),
+    "модель": d ? `${m.name} R${d}` : m.name, "по-русски": ru ? ` (${ru})` : "", "какая": k, "Какая": ru ? `${ru} — ${k}` : k[0].toUpperCase() + k.slice(1), "и SUV": m.hasSuv ? " и SUV" : "", "suv": m.hasSuv ? "SUV" : null,
+    "размеров": `${n} ${plural(n, "размер", "размера", "размеров")}${d ? "" : ` ${diamRange(m)}`}`, "диаметры": diamRange(m), "цена": rub(m.min), "цена до": rub(m.max),
+  };
+};
+
+export async function modelMetadata(m: ModelLine, full?: ModelLine, d?: number): Promise<Metadata> {
+  const t = await pageTexts("model", varsOf(m, d));
+  const path = d ? modelDiamPath(m, d) : pathOf(m);
+  return {
+    title: fitTitle(t.s("seo.title")),
+    description: fitDesc(t.s("seo.description")),
     alternates: { canonical: path },
     openGraph: og(path),
     robots: (d && full ? !diamLinked(full, d) : !modelIndexable(m)) ? { index: false, follow: true } : undefined,
@@ -80,13 +88,12 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
   // На странице модели — ссылки на страницы диаметров (если они есть) или якоря в таблице; на странице диаметра — соседние диаметры
   const diams = modelDiameters(all).map((x) => ({ ...x, href: diamLinked(all, x.d) ? modelDiamPath(all, x.d) : `${pathOf(all)}#r${x.d}` }));
 
-  const FAQ: [string, string][] = [
-    [`Сколько стоят шины ${name}?`, `Сейчас от ${rub(m.min)} до ${rub(m.max)} за шину${setMin ? `, комплект из 4 шин — от ${rub(setMin)}` : ""}. Цена зависит от размера; цены по каждому размеру — в списке на этой странице.`],
-    [`Какие размеры ${name} есть в наличии?`, `${n} ${plural(n, "позиция", "позиции", "позиций")}, ${d ? "диаметр" : "диаметры"} ${diamRange(m)}: ${sizes.slice(0, 8).map((t) => sizeFull(t)).join(", ")}${sizes.length > 8 ? " и другие" : ""}. Ассортимент обновляется каждую неделю.`],
-    ...(m.season === "winter" ? [[`${name} — шипованная или нет?`, m.studded === true ? `Шипованная: все размеры ${name} в нашем каталоге — с шипами.` : m.studded === false ? `Нешипованная (липучка): все размеры ${name} в нашем каталоге — без шипов.` : `В нашем каталоге есть размеры и с шипами, и без — это указано в карточке каждой шины.`] as [string, string]] : []),
-    ...(suv ? [[`Есть ли ${name} для кроссовера?`, `Да, часть размеров — версия SUV для кроссоверов и внедорожников, это указано в названии позиции. Подходящий размер — в руководстве по эксплуатации или на табличке в проёме водительской двери.`] as [string, string]] : []),
-    [`Где купить ${name} в Санкт-Петербурге?`, `Закажите на сайте — оплата при получении. Шины со склада готовим к выдаче за 1–2 дня и бесплатно привозим на выбранную точку${points.length ? ` (${points.map((p) => p.name).join(", ")})` : ""}; монтаж — в день покупки. Есть и доставка по СПб и Ленобласти.`],
-  ];
+  const base = await pageTexts("model", {
+    ...varsOf(m, d), "бренд": `${m.brand}${sameDiam.length ? ` R${d}` : ""}`, "комплект": setMin ? `, комплект из 4 шин — от ${rub(setMin)}` : "",
+    "позиций": `${n} ${plural(n, "позиция", "позиции", "позиций")}`, "слово диаметр": d ? "диаметр" : "диаметры", "размеры": `${sizes.slice(0, 8).map((x) => sizeFull(x)).join(", ")}${sizes.length > 8 ? " и другие" : ""}`,
+    "точки": points.length ? ` (${points.map((p) => p.name).join(", ")})` : "",
+  });
+  const t = base.with({ "ответ о шипах": m.season === "winter" ? base.s(m.studded === true ? "faq.yes" : m.studded === false ? "faq.no" : "faq.mix") : null });
 
   return (
     <div className="wrap">
@@ -95,8 +102,8 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
         <div className="mh-ph"><TireImage seed={m.items[0].id} season={m.season} size={300} src={photo} alt={`Шина ${m.name}`} /></div>
         <div className="mh-main">
           <div className="mh-h">
-            <h1>Шины {name}</h1>
-            <p className="lead">{ruOf(m) ? `${ruOf(m, d)} — ${kind(m)}` : kind(m)[0].toUpperCase() + kind(m).slice(1)}{suv ? ", есть версия SUV для кроссоверов" : ""}</p>
+            <h1>{t.r("head.h1")}</h1>
+            <p className="lead">{t.r("head.lead")}{suv ? t.r("head.suv") : ""}</p>
           </div>
           <div className="mh-from num"><b>от {rub(m.min)}</b> <span className="muted">за шину{setMin > 0 && <> · комплект от {rub(setMin)}</>}</span> <span className="muted">{sizes.length} {plural(sizes.length, "размер", "размера", "размеров")} {diamRange(m)}</span></div>
           {diams.length > 1 && (
@@ -106,12 +113,12 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
             </div>
           )}
           <div className="mh-act"><SizeGo options={m.items.map((t) => ({ slug: t.slug, label: `${sizeFull(t)} ${t.loadIndex}${t.speedIndex}${extraOf(t) ? ` ${extraOf(t)}` : ""} — ${rub(t.price)}` }))} /></div>
-          <p className="mh-facts">Монтаж в день покупки на своих точках, оплата при получении. Со склада готовим к выдаче {SUPPLIER_DAYS}.</p>
+          <p className="mh-facts">{t.r("head.facts")}</p>
         </div>
       </section>
 
       <section className="section-tight">
-        <h2>Размеры и цены {name}</h2>
+        <h2>{t.r("lists.h2")}</h2>
         <SizeRows label={`Размеры и цены ${name}`} rows={m.items.map((t, i) => {
           const q = Math.min(4, totalQty(t));
           return {
@@ -120,12 +127,12 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
             note: pointQty(t) > 0 ? "есть на точке" : leftText(t) ?? "", price: rub(t.price), sum: q > 1 ? `${q} шт — ${rub(q * t.price)}` : "",
           };
         })} />
-        <p className="list-note">{FRESH_TEXT}</p>
+        {t.p("lists.note", { className: "list-note" })}
       </section>
 
       {others.length > 0 && (
         <section className="section-tight">
-          <h2>Другие модели {m.brand}{sameDiam.length ? ` R${d}` : ""}</h2>
+          <h2>{t.r("lists.others")}</h2>
           <div className="brand-models">
             {others.map(({ x, href }) => (
               <Link key={x.slug} href={href} className="brand-model">
@@ -142,12 +149,12 @@ export default async function ModelView({ m, full, d }: { m: ModelLine; full?: M
         </section>
       )}
 
-      <section className="section-tight prose">
-        <h2>Частые вопросы</h2>
-        {FAQ.map(([q, a]) => <details key={q} className="faq"><summary>{q}</summary><p>{a}</p></details>)}
-        <p>Цены на монтаж — в <Link href="/shinomontazh/ceny/">прайсе шиномонтажа</Link>, адреса — на странице <Link href="/tochki/">точек</Link>.</p>
-      </section>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
+      {t.on("faq") && <section className="section-tight prose">
+        <h2>{t.r("faq.h2")}</h2>
+        {t.faq("faq.list")}
+        {t.p("faq.more")}
+        {t.faqLd("faq.list")}
+      </section>}
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "Product", name: `Шины ${name}`, ...(ruOf(m) ? { alternateName: `Шины ${ruOf(m, d)}` } : {}), ...(photo ? { image: [photo] } : {}), brand: { "@type": "Brand", name: m.brand },
         url: `${SITE.url}${path}`,

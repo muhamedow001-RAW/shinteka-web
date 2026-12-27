@@ -2,10 +2,11 @@ import Link from "@/components/Link";
 import { rub, type Filter } from "@/lib/catalog";
 import { modelRows, sizeRows } from "@/lib/landing-prices";
 import { bigCarExtra, tireKind, type Prices } from "@/lib/prices";
+import type { PageTexts } from "@/lib/texts/render";
 import type { Tire } from "@/lib/types";
 
 /** «Зимние шины 205/55 R16: цена комплекта с монтажом» — модели (страница размера) или размеры (страница диаметра) */
-export default function SetPrices({ f, title, items, prices }: { f: Filter; title: string; items: Tire[]; prices: Prices }) {
+export default function SetPrices({ f, t: page, items, prices }: { f: Filter; t: PageTexts<"katalog">; items: Tire[]; prices: Prices }) {
   const rows = f.width ? modelRows(prices, items) : sizeRows(prices, items, f);
   const sets = rows.flatMap((r) => (r.set === null ? [] : [r.set]));
   if (rows.length < 2 || !sets.length) return null;
@@ -14,14 +15,12 @@ export default function SetPrices({ f, title, items, prices }: { f: Filter; titl
   // доплата за большую машину есть только там, где считаем по легковой колонке прайса
   const car = items.find((t) => tireKind(t) === "car" && !t.lightTruck);
   const extra = car ? 4 * bigCarExtra(prices, "replace", car) : 0;
+  const winter = Number.isFinite(spikes) && Number.isFinite(friction);
+  const t = page.with({ "комплект": rub(Math.min(...sets)), "шипы": winter ? rub(spikes) : null, "липучка": winter ? rub(friction) : null, "доплата": extra > 0 ? rub(extra) : null });
   return (
     <section className="section-tight" aria-labelledby="set-prices-h">
-      <h2 id="set-prices-h">{title}: цена комплекта с монтажом</h2>
-      <p style={{ marginBottom: 12, maxWidth: "65ch" }}>
-        Четыре шины вместе с полным шиномонтажом — от {rub(Math.min(...sets))}.
-        {Number.isFinite(spikes) && Number.isFinite(friction) ? ` Шипованные стоят от ${rub(spikes)} за шину, липучка — от ${rub(friction)}.` : ""}
-        {extra > 0 ? ` Для кроссовера, внедорожника и минивэна монтаж дороже на ${rub(extra)} за комплект.` : ""}
-      </p>
+      <h2 id="set-prices-h">{t.r("sets.h2")}</h2>
+      {t.p("sets.text", { style: { marginBottom: 12, maxWidth: "65ch" } })}
       <div className="table-scroll">
         <table className="t t-fit t-set">
           <thead><tr><th scope="col">{f.width ? "Модель" : "Размер"}</th><th scope="col">За шину</th><th scope="col">4 шт с монтажом</th></tr></thead>

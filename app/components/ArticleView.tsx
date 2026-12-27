@@ -6,7 +6,8 @@ import Blocks, { faqItems } from "@/app/(site)/sovety/Blocks";
 import s from "@/app/(site)/sovety/sovety.module.css";
 import { applyFilter, canonicalPath, catalog, filterPath, pointQty, rub } from "@/lib/catalog";
 import { SCHEMES, illustration, schemeFor, shareImage } from "@/lib/illustration";
-import { CATEGORIES, SECTIONS, articlePath, listPublished, moreArticles, sectionOf, type Article } from "@/lib/content";
+import { CATEGORIES, SECTIONS, articlePath, moreArticles, sectionOf, type Article } from "@/lib/content";
+import { listPublished } from "@/lib/texts/articles";
 import { getActivePoints } from "@/lib/store";
 import { SITE } from "@/lib/site";
 

@@ -2,6 +2,7 @@ import "server-only";
 import { timingSafeEqual } from "crypto";
 import { botReply, cleanInput, type BotData, type BotReply } from "./bot";
 import { getActivePoints, getDelivery, getPrices } from "./store";
+import { contacts } from "./contacts";
 import { SITE, sitePublic } from "./site";
 
 /**
@@ -12,7 +13,7 @@ export const shopToken = () => process.env.TELEGRAM_SHOP_BOT_TOKEN || process.en
 
 export async function botData(): Promise<BotData> {
   const [points, prices, delivery] = await Promise.all([getActivePoints(), getPrices(), getDelivery()]);
-  return { points, prices, zones: delivery.zones, phone: SITE.phone, siteUrl: SITE.url, sitePublic: sitePublic() };
+  return { points, prices, zones: delivery.zones, phone: (await contacts()).phone, siteUrl: SITE.url, sitePublic: sitePublic() };
 }
 /** order — мессенджер умеет кнопки заказа */
 export async function replyFor(text: string, order = false): Promise<BotReply> {

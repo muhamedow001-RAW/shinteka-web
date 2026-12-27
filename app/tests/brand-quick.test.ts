@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { brandQuick, brandSummary, SEED_BRANDS, brandKey } from "@/lib/brands";
+import { brandVars, brandSummary, SEED_BRANDS, brandKey } from "@/lib/brands";
 import { catalog } from "@/lib/catalog";
+import { pageTexts } from "@/lib/texts/render";
 
-describe("brandQuick — короткие ответы о бренде", () => {
+describe("«Коротко о бренде»", async () => {
   const slug = catalog()[0].brandSlug;
   const bs = brandSummary(catalog(), slug)!;
   const about = SEED_BRANDS[brandKey(slug, SEED_BRANDS)]?.about;
-  const q = brandQuick(bs, about, ["Юнона", "Руставели"]);
+  const quick = async (a?: string, points: string[] = []) => (await pageTexts("brend", brandVars(bs, a, points))).qa("quick.list");
+  const q = await quick(about, ["Юнона", "Руставели"]);
 
   it("первый ответ — первое предложение описания", () => {
     expect(q[0].q).toBe(`Что за бренд ${bs.name}?`);
@@ -24,8 +26,8 @@ describe("brandQuick — короткие ответы о бренде", () => {
     expect(w).toContain("Оплата при получении");
     expect(w).not.toMatch(/лучш|самы|запиш|без очеред/i);
   });
-  it("без описания — нет вопроса «Что за бренд»", () => {
-    expect(brandQuick(bs, undefined, []).some((x) => x.q.startsWith("Что за бренд"))).toBe(false);
+  it("без описания — нет вопроса «Что за бренд»", async () => {
+    expect((await quick()).some((x) => x.q.startsWith("Что за бренд"))).toBe(false);
   });
   it("новые бренды из выгрузки TS сопоставляются", () => {
     for (const s of ["nordman", "tunga", "torero", "attar", "zeta-tyres", "pace"]) expect(SEED_BRANDS[brandKey(s, SEED_BRANDS)]).toBeTruthy();

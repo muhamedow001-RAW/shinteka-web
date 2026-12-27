@@ -293,6 +293,161 @@ test("версия сайта 2: переключение в админке, т�
   await expect(page.getByRole("status").filter({ hasText: "на сайте версия 1" })).toBeVisible();
 });
 
+const openTexts = async (id: string) => {
+  await page.goto(`/admin/teksty/${id}/`);
+  await expect(page.locator(".adm-app[data-ready]")).toHaveCount(1);
+};
+const block = (name: string) => page.locator(".hb").filter({ has: page.locator(".tx-open b", { hasText: new RegExp(`^${name}$`) }) });
+const save = async (msg: string | RegExp = "на сайте уже новый текст") => {
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.locator(".adm-toast").filter({ hasText: msg }).last()).toBeVisible();
+};
+
+test("тексты: открыл страницу → изменил → предпросмотр → увидел на сайте → вернул как было", async ({ browser }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto("/admin/teksty/");
+  await page.getByRole("link", { name: /Доставка и оплата/ }).click();
+  await expect(page).toHaveURL(/\/admin\/teksty\/dostavka\/$/);
+  await expect(page.locator(".adm-app[data-ready]")).toHaveCount(1);
+  await block("Начало страницы").getByRole("button").first().click();
+  const h1 = page.getByLabel("Главный заголовок");
+  const was = await h1.inputValue();
+  const evil = 'Доставка <img src=x onerror="window.__xss=1"> **быстро** [цены](/shinomontazh/ceny/)';
+  await h1.fill(evil);
+
+  // предпросмотр показывает правку, а сайт ещё прежний
+  const frame = page.frameLocator("iframe[title='Предпросмотр страницы']");
+  await expect(frame.locator("h1")).toContainText("быстро", { timeout: 15_000 });
+  const shop = await browser.newPage();
+  await shop.goto("/dostavka/");
+  await expect(shop.locator("h1")).toHaveText(was);
+
+  await save();
+  await shop.reload();
+  await expect(shop.locator("h1")).toContainText('<img src=x onerror="window.__xss=1">'); // HTML — просто буквы
+  await expect(shop.locator("h1 img")).toHaveCount(0);
+  await expect(shop.locator("h1 b")).toHaveText("быстро");
+  await expect(shop.locator("h1 a")).toHaveAttribute("href", "/shinomontazh/ceny/");
+  expect(await shop.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+
+  // опасная ссылка не сохраняется
+  await h1.fill("Доставка [тут](javascript:alert)");
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.locator(".tx-err")).toContainText("не подходит");
+  await shop.reload();
+  await expect(shop.locator("h1 b")).toHaveText("быстро");
+
+  // пустое обязательное поле — прежний текст, страница цела
+  await h1.fill("");
+  await save();
+  await expect(h1).toHaveValue(was);
+  await shop.reload();
+  await expect(shop.locator("h1")).toHaveText(was);
+
+  // история и возврат
+  await page.locator("[data-history] summary").click();
+  await expect(page.locator(".tx-history > li")).toHaveCount(2);
+  await expect(page.locator(".tx-diff").first()).toContainText("Начало страницы → Главный заголовок");
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".tx-history").getByRole("button", { name: "Вернуть как было" }).first().click(); // до очистки поля — был текст с «быстро»
+  await expect(h1).toHaveValue(evil);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Вернуть исходные тексты страницы" }).click();
+  await expect(h1).toHaveValue(was);
+  await shop.reload();
+  await expect(shop.locator("h1")).toHaveText(was);
+  await shop.close();
+});
+
+test("тексты главной: скрыть и переставить блок, свой блок, всё вернуть", async ({ browser }) => {
+  await openTexts("glavnaya");
+  await page.getByRole("button", { name: "Скрыть блок «Бренды»" }).click();
+  await page.getByRole("button", { name: "+ Добавить блок с текстом" }).click();
+  await page.getByLabel("Заголовок", { exact: true }).fill("Проба блока");
+  await page.getByLabel("Подпись кнопки (можно без неё)").fill("Все точки");
+  await page.getByLabel("Куда ведёт кнопка").fill("/tochki/");
+  await page.getByRole("button", { name: "Поднять блок «Проба блока»" }).click();
+  await save();
+  const shop = await browser.newPage();
+  await shop.goto("/");
+  await expect(shop.getByRole("heading", { name: "Проба блока" })).toBeVisible();
+  await expect(shop.locator(".home-text a")).toHaveAttribute("href", "/tochki/");
+  await expect(shop.locator(".brand-row")).toHaveCount(0);
+  await page.locator("[data-history] summary").click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Вернуть исходные тексты страницы" }).click();
+  await expect(page.locator(".adm-toast").filter({ hasText: "Вернули как было" })).toBeVisible();
+  await shop.reload();
+  await expect(shop.getByRole("heading", { name: "Проба блока" })).toHaveCount(0);
+  await expect(shop.locator(".brand-row")).toBeVisible();
+  await shop.close();
+});
+
+test("общий телефон меняется сразу в шапке, подвале и текстах", async ({ browser }) => {
+  await openTexts("obshee");
+  await block("Телефоны").getByRole("button").first().click();
+  const tel = page.locator("#tx-contacts-phone");
+  const was = await tel.inputValue();
+  await tel.fill("8 999 000-11-22");
+  await save();
+  const shop = await browser.newPage();
+  await shop.goto("/kontakty/");
+  await expect(shop.locator(".hdr a[href='tel:+79990001122']").first()).toBeAttached();
+  await expect(shop.locator("main a[href='tel:+79990001122']").first()).toBeVisible();
+  await expect(shop.locator(".ftr a[href='tel:+79990001122']")).toHaveCount(1);
+  await tel.fill(was);
+  await save();
+  await shop.reload();
+  await expect(shop.locator("a[href='tel:+79990001122']")).toHaveCount(0);
+  await shop.close();
+});
+
+test("статья правится в том же редакторе", async ({ browser }) => {
+  await page.goto("/admin/teksty/?q=давление");
+  await page.locator(".tx-articles a").first().click();
+  await expect(page).toHaveURL(/teksty\/stati\//);
+  await expect(page.locator(".adm-app[data-ready]")).toHaveCount(1);
+  const href = await page.getByRole("link", { name: "Открыть на сайте ↗" }).getAttribute("href");
+  await block("Заголовок и короткий ответ").getByRole("button").first().click();
+  const h1 = page.getByLabel("Главный заголовок");
+  const was = await h1.inputValue();
+  await h1.fill("Проба заголовка статьи");
+  await save();
+  const shop = await browser.newPage();
+  await shop.goto(href!);
+  await expect(shop.locator("h1")).toHaveText("Проба заголовка статьи");
+  await h1.fill(was);
+  await save();
+  await shop.reload();
+  await expect(shop.locator("h1")).toHaveText(was);
+  await shop.close();
+});
+
+test("предпросмотр открывается у каждой страницы", async () => {
+  test.setTimeout(180_000);
+  await page.goto("/admin/teksty/");
+  const ids = (await page.locator(".tx-groups a[href^='/admin/teksty/']").evaluateAll((l) => l.map((a) => a.getAttribute("href")!.split("/")[3]))).filter((x) => x !== "zakaz");
+  expect(ids.length).toBeGreaterThan(35);
+  for (const id of ids) {
+    const r = await page.request.get(`/prosmotr/${id}/`);
+    expect(r.status(), id).toBe(200);
+    expect(r.headers()["x-robots-tag"], id).toContain("noindex");
+    const html = await r.text();
+    expect(html, id).toMatch(/<h1|показать нечего/);
+  }
+});
+
+test("тексты: без входа — ни редактора, ни предпросмотра", async ({ request }) => {
+  for (const u of ["/admin/teksty/", "/admin/teksty/dostavka/", "/prosmotr/dostavka/"]) {
+    const r = await request.get(u, { maxRedirects: 0 });
+    expect([307, 302, 308], u).toContain(r.status());
+    expect(r.headers().location).toContain("/admin/vhod");
+    // поддельная кука проходит первый рубеж, но не проверку подписи
+    const f = await request.get(u, { headers: { cookie: "shk_admin=podelka" } });
+    expect(f.url(), u).toContain("/admin/vhod");
+  }
+});
+
 test("выход возвращает на страницу входа", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/admin/");

@@ -14,6 +14,8 @@ import { catalog, rub } from "@/lib/catalog";
 import PriceSetTable from "@/components/PriceSetTable";
 import { bookingDays, getActivePoints, getPoint, getPrices } from "@/lib/store";
 import { SITE, bookingOnline, ymapsUrl } from "@/lib/site";
+import { contacts } from "@/lib/contacts";
+import { pageTexts } from "@/lib/texts/render";
 
 type Props = { params: Promise<{ point: string }> };
 
@@ -28,33 +30,24 @@ function openingSpec(hours: string) {
 
 const street = (a: string) => a.replace(/\(.*?\)/g, "").replace(/^(г\.\s*)?(Санкт-Петербург|СПб|Ленинградская обл\.?|Ленобласть)\s*,\s*/i, "").trim();
 
-/** Тексты точек: район и что есть только здесь. Точка из админки без текста — общий шаблон */
-const COPY: Record<string, { title: string; h1: string; text: string }> = {
-  yunona: {
-    title: "Шиномонтаж на Маршала Казакова, 35А (Юнона) — цены", h1: "Шиномонтаж на Юноне — ул. Маршала Казакова, 35А",
-    text: "Точка в Красносельском районе. Меняем шины и выдаём заказы с сайта ежедневно с 9:00 до 20:00, в порядке живой очереди.",
-  },
-  rustaveli: {
-    title: "Шиномонтаж на Руставели, 5 к9 — цены, хранение шин", h1: "Шиномонтаж на ул. Руставели, 5 к9",
-    text: "Точка в Калининском районе. Здесь можно переобуться, забрать заказ с сайта и оставить шины на хранение. Ежедневно с 9:00 до 20:00, живая очередь.",
-  },
-  yanino: {
-    title: "Шиномонтаж в Янино-1, Шоссейная, 60 — цены", h1: "Шиномонтаж в Янино-1 — ул. Шоссейная, 60",
-    text: "Точка во Всеволожском районе. Ставим шины и выдаём заказы с сайта ежедневно с 9:00 до 20:00, в порядке живой очереди. Со своими шинами цена та же.",
-  },
-};
-const copyOf = (p: { id: string; name: string; address: string; hours: string }) => COPY[p.id] ?? {
-  title: `Шиномонтаж ${p.name}${street(p.address) ? ` — ${street(p.address)}` : ""}: адрес, цены`,
-  h1: `Шиномонтаж «Шинтека» — ${p.name}`,
-  text: `Меняем шины и выдаём заказы с сайта. ${p.hours}, живая очередь.`,
-};
+/** Свой текст есть у трёх точек (lib/texts/pages/service.ts); новая точка из админки получает общий шаблон */
+const OWN = ["yunona", "rustaveli", "yanino"] as const;
+async function pointTexts(p: { id: string; name: string; address: string; hours: string }) {
+  const prices = await getPrices();
+  const t = await pageTexts("tochka", {
+    "точка": p.name, "улица": street(p.address) || p.address, "адрес": p.address, "часы": p.hours, "монтаж R16": rub(setFull(prices, "car", 16)),
+    "литые от": rub(Math.min(...prices.rimsCast.from)), "стальные от": rub(prices.rimsSteelFrom),
+  });
+  return { t, b: OWN.find((x) => x === p.id) ?? ("other" as const) };
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPoint((await params).point);
   if (!p || !p.active) return {};
+  const { t, b } = await pointTexts(p);
   return {
-    title: fitTitle(copyOf(p).title),
-    description: fitDesc(`${copyOf(p).h1}: полный шиномонтаж R16 — ${rub(setFull(await getPrices(), "car", 16))} за 4 колеса. ${p.hours}, живая очередь, можно со своими шинами.`),
+    title: fitTitle(t.s(`${b}.title`)),
+    description: fitDesc(t.with({ "заголовок": t.s(`${b}.h1`) }).s("seo.description")),
     alternates: { canonical: `/shinomontazh/${p.slug}/` }, openGraph: og(`/shinomontazh/${p.slug}/`),
   };
 }
@@ -62,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PointPage({ params }: Props) {
   const p = await getPoint((await params).point);
   if (!p || !p.active) notFound();
-  const [prices, points] = await Promise.all([getPrices(), getActivePoints()]);
+  const [prices, points, { t, b }, { phone }] = await Promise.all([getPrices(), getActivePoints(), pointTexts(p), contacts()]);
   const names = Object.fromEntries(points.map((x) => [x.id, x.name]));
   // то, что можно забрать и поставить сегодня; сначала комплекты
   const qty = (t: { stock: { pointId: string; qty: number }[] }) => t.stock.find((s) => s.pointId === p.id)?.qty ?? 0;
@@ -72,16 +65,16 @@ export default async function PointPage({ params }: Props) {
     <div className="wrap">
       <Crumbs items={[{ name: "Шиномонтаж", href: "/shinomontazh/" }, { name: p.name }]} />
       <section className="section-tight">
-        <h1>{copyOf(p).h1}</h1>
-        <p className="lead">{copyOf(p).text}</p>
-        <p>{p.address} · {p.hours} · <a href={ymapsUrl(p.address)} target="_blank" rel="noopener">Открыть в Яндекс Картах</a></p>
+        <h1>{t.r(`${b}.h1`)}</h1>
+        {t.p(`${b}.text`, { className: "lead" })}
+        <p>{p.address} · {p.hours} · <a href={ymapsUrl(p.address)} target="_blank" rel="noopener">{t.s("prices.map")}</a></p>
       </section>
       <div className="grid-2">
         <YandexMap apiKey={SITE.ymapsKey} points={[{ ...p }]} height={360} />
         <div>
-          <h2>Цены за комплект</h2>
+          <h2>{t.r("prices.h2")}</h2>
           <PriceSetTable prices={prices} limit={6} />
-          <p style={{ marginTop: 12 }}><Link href="/shinomontazh/">Все цены и вопросы →</Link></p>
+          <p style={{ marginTop: 12 }}><Link href="/shinomontazh/">{t.s("prices.link")}</Link></p>
         </div>
       </div>
       {bookingOnline() ? (
@@ -89,26 +82,26 @@ export default async function PointPage({ params }: Props) {
           <h2>Записаться на {p.name}</h2>
           <BookingForm points={[{ id: p.id, name: p.name, address: p.address, hours: p.hours }]} initialPoint={p.id} {...bookingDays()} />
         </section>
-      ) : (
+      ) : t.on("how") && (
         <section className="section-tight">
-          <h2>Как попасть на монтаж</h2>
-          <p>Приезжайте в часы работы: {p.hours}. Машины обслуживаем в порядке живой очереди.</p>
+          <h2>{t.r("how.h2")}</h2>
+          {t.p("how.text")}
           <CallButton />
           <CallbackButton />
         </section>
       )}
-      {here.length > 0 && (
+      {here.length > 0 && t.on("here") && (
         <section className="section-tight">
-          <h2>Шины на этой точке сегодня</h2>
+          <h2>{t.r("here.h2")}</h2>
           <div className="grid-4">{here.slice(0, 8).map((t) => <TireCard key={t.id} t={t} names={names} />)}</div>
-          <p style={{ marginTop: 12 }}><Link href={`/shiny/?tochka=${p.id}`} rel="nofollow">Все шины на точке: {here.length} →</Link></p>
+          <p style={{ marginTop: 12 }}><Link href={`/shiny/?tochka=${p.id}`} rel="nofollow">{t.s("here.link")}: {here.length} →</Link></p>
         </section>
       )}
-      <section className="section-tight prose">
-        <h2>Что ещё делаем</h2>
-        <p><Link href="/shinomontazh/remont-shin/">Ремонт шин и проколов</Link>. <Link href="/shinomontazh/remont-diskov/">Правка дисков</Link> — литые от {rub(Math.min(...prices.rimsCast.from))}, стальные от {rub(prices.rimsSteelFrom)}.{p.id === prices.storage.pointId && <> <Link href="/shinomontazh/ceny/#hranenie">Хранение шин</Link> — только на этой точке.</>}</p>
-        {others.length > 0 && <p>Другие точки: {others.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/shinomontazh/${x.slug}/`}>{x.name}</Link></span>)}.</p>}
-      </section>
+      {t.on("more") && <section className="section-tight prose">
+        <h2>{t.r("more.h2")}</h2>
+        <p>{t.r("more.text")}{p.id === prices.storage.pointId && <> {t.r("more.storage")}</>}</p>
+        {others.length > 0 && <p>{t.r("more.others")}: {others.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/shinomontazh/${x.slug}/`}>{x.name}</Link></span>)}.</p>}
+      </section>}
       <JsonLd data={{
         "@context": "https://schema.org",
         "@type": ["TireShop", "AutoRepair"],
@@ -119,7 +112,7 @@ export default async function PointPage({ params }: Props) {
         name: `Шинтека — ${p.name}`,
         address: { "@type": "PostalAddress", streetAddress: p.address, ...(/Санкт-Петербург|СПб/i.test(p.address) ? { addressLocality: "Санкт-Петербург" } : /Ленинградская|Ленобл/i.test(p.address) ? { addressRegion: "Ленинградская область" } : {}), addressCountry: "RU" },
         geo: { "@type": "GeoCoordinates", latitude: p.lat, longitude: p.lng },
-        telephone: SITE.phone,
+        telephone: phone,
         hasMap: ymapsUrl(p.address),
         openingHoursSpecification: openingSpec(p.hours),
         url: `${SITE.url}/shinomontazh/${p.slug}/`,
