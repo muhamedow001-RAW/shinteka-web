@@ -13,6 +13,7 @@ import TireCard from "@/components/TireCard";
 import { catalog, rub } from "@/lib/catalog";
 import PriceSetTable from "@/components/PriceSetTable";
 import { bookingDays, getActivePoints, getPoint, getPrices } from "@/lib/store";
+import { nearText } from "@/lib/near";
 import { SITE, bookingOnline, ymapsUrl } from "@/lib/site";
 import { contacts } from "@/lib/contacts";
 import { pageTexts } from "@/lib/texts/render";
@@ -35,7 +36,7 @@ const OWN = ["yunona", "rustaveli", "yanino"] as const;
 async function pointTexts(p: { id: string; name: string; address: string; hours: string }) {
   const prices = await getPrices();
   const t = await pageTexts("tochka", {
-    "точка": p.name, "улица": street(p.address) || p.address, "адрес": p.address, "часы": p.hours, "монтаж R16": rub(setFull(prices, "car", 16)),
+    "точка": p.name, "улица": street(p.address) || p.address, "адрес": p.address, "часы": p.hours, "рядом": nearText(p.id) ?? null, "монтаж R16": rub(setFull(prices, "car", 16)),
     "литые от": rub(Math.min(...prices.rimsCast.from)), "стальные от": rub(prices.rimsSteelFrom),
   });
   return { t, b: OWN.find((x) => x === p.id) ?? ("other" as const) };
@@ -86,6 +87,7 @@ export default async function PointPage({ params }: Props) {
         <section className="section-tight">
           <h2>{t.r("how.h2")}</h2>
           {t.p("how.text")}
+          {nearText(p.id) && <p>{t.r("how.near")} <a href={ymapsUrl(p.address)} target="_blank" rel="noopener">{t.s("how.nearMap")}</a>.</p>}
           <CallButton />
           <CallbackButton />
         </section>

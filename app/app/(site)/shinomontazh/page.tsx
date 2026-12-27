@@ -1,3 +1,4 @@
+import { NEAR } from "@/lib/near";
 import Link from "@/components/Link";
 import { Crumbs } from "@/components/JsonLd";
 import PriceSetTable from "@/components/PriceSetTable";
@@ -42,7 +43,7 @@ export default async function Shinomontazh() {
         </div>
         <div>
           <h2>{t.r("prices.points")}</h2>
-          <div className="stack">{points.map((p) => <div key={p.id} className="card"><Link href={`/shinomontazh/${p.slug}/`}><b>{p.name}</b></Link><div className="small muted">{p.address} · {p.hours}</div></div>)}</div>
+          <div className="stack">{points.map((p) => <div key={p.id} className="card"><Link href={`/shinomontazh/${p.slug}/`}><b>{p.name}</b></Link><div className="small muted">{p.address} · {p.hours}</div>{NEAR[p.id] && <div className="small muted">{NEAR[p.id].title}</div>}</div>)}</div>
         </div>
       </div>
         ),
