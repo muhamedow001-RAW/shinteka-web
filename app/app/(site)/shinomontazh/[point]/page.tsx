@@ -13,6 +13,7 @@ import TireCard from "@/components/TireCard";
 import { catalog, rub } from "@/lib/catalog";
 import PriceSetTable from "@/components/PriceSetTable";
 import { bookingDays, getActivePoints, getPoint, getPrices } from "@/lib/store";
+import { nearText } from "@/lib/near";
 import { SITE, bookingOnline, ymapsUrl } from "@/lib/site";
 
 type Props = { params: Promise<{ point: string }> };
@@ -36,11 +37,11 @@ const COPY: Record<string, { title: string; h1: string; text: string }> = {
   },
   rustaveli: {
     title: "Шиномонтаж на Руставели, 5 к9 — цены, хранение шин", h1: "Шиномонтаж на ул. Руставели, 5 к9",
-    text: "Точка в Калининском районе. Здесь можно переобуться, забрать заказ с сайта и оставить шины на хранение. Ежедневно с 9:00 до 20:00, живая очередь.",
+    text: "Точка в Калининском районе, недалеко от Мурино. Здесь можно переобуться, забрать заказ с сайта и оставить шины на хранение. Ежедневно с 9:00 до 20:00, живая очередь.",
   },
   yanino: {
-    title: "Шиномонтаж в Янино-1, Шоссейная, 60 — цены", h1: "Шиномонтаж в Янино-1 — ул. Шоссейная, 60",
-    text: "Точка во Всеволожском районе. Ставим шины и выдаём заказы с сайта ежедневно с 9:00 до 20:00, в порядке живой очереди. Со своими шинами цена та же.",
+    title: "Шиномонтаж в Янино-1 рядом с Кудрово — цены и адрес", h1: "Шиномонтаж в Янино-1 — ул. Шоссейная, 60",
+    text: "Точка во Всеволожском районе, ближайшая наша для Кудрово, Колтушей и Всеволожска. Ставим шины и выдаём заказы с сайта ежедневно с 9:00 до 20:00, в порядке живой очереди. Со своими шинами цена та же.",
   },
 };
 const copyOf = (p: { id: string; name: string; address: string; hours: string }) => COPY[p.id] ?? {
@@ -93,6 +94,7 @@ export default async function PointPage({ params }: Props) {
         <section className="section-tight">
           <h2>Как попасть на монтаж</h2>
           <p>Приезжайте в часы работы: {p.hours}. Машины обслуживаем в порядке живой очереди.</p>
+          {nearText(p.id) && <p>Что рядом, по прямой: {nearText(p.id)}. Дорогу с учётом пробок покажут <a href={ymapsUrl(p.address)} target="_blank" rel="noopener">Яндекс Карты</a>.</p>}
           <CallButton />
           <CallbackButton />
         </section>

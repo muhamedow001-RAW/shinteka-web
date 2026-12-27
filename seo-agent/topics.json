@@ -3133,6 +3133,219 @@
       "questions": [
         "Что возить с собой в машине зимой?"
       ]
+    },
+    {
+      "slug": "skripit-koleso-prichiny",
+      "keyword": "скрипит колесо",
+      "title": "Почему скрипит колесо при движении и повороте?",
+      "angle": "когда скрип связан с колесом (гайки, колпак, камень, балансировочный груз), а когда с тормозами и подвеской — в автосервис; тормоза мы не чиним; без диагнозов по звуку как истины",
+      "section": "voprosy",
+      "category": "shinomontazh",
+      "priority": 2,
+      "links": [
+        "/voprosy/chto-takoe-stupitsa-kolesa/",
+        "/shinomontazh/"
+      ],
+      "demand": {
+        "spb": 289,
+        "peak": [],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Почему скрипит колесо при движении?",
+        "Почему скрипит колесо при повороте?",
+        "Можно ли ездить, если скрипит колесо?"
+      ]
+    },
+    {
+      "slug": "klinit-koleso-chto-delat",
+      "keyword": "клинит колесо",
+      "title": "Клинит колесо: причины и можно ли ехать дальше?",
+      "angle": "примёрзшие колодки зимой, стояночный тормоз, суппорт, подшипник; ехать нельзя; что проверить самому, а что только автосервис; тормоза мы не чиним",
+      "section": "voprosy",
+      "category": "shinomontazh",
+      "priority": 2,
+      "links": [
+        "/voprosy/chto-takoe-stupitsa-kolesa/",
+        "/blog/kak-ezdit-zimoy/"
+      ],
+      "demand": {
+        "spb": 291,
+        "peak": [],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Почему клинит колесо?",
+        "Что делать, если примёрзли колодки?",
+        "Почему клинит заднее колесо?"
+      ]
+    },
+    {
+      "slug": "zamena-shpilki-kolesa",
+      "keyword": "замена шпильки колеса",
+      "title": "Сломалась шпилька колеса: можно ли ехать и как её меняют?",
+      "angle": "Перечень неисправностей: отсутствие болта или гайки крепления колёс; почему срывает (перетяжка, резьба); цену замены не обещать — в прайсе её нет",
+      "section": "voprosy",
+      "category": "shinomontazh",
+      "priority": 2,
+      "links": [
+        "/voprosy/moment-zatyazhki-kolesnyh-boltov/",
+        "/voprosy/kakie-kolesnye-bolty-nuzhny/"
+      ],
+      "demand": {
+        "spb": 268,
+        "peak": [
+          3,
+          4,
+          10,
+          11
+        ],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Можно ли ездить без одной шпильки?",
+        "Как меняют шпильку колеса?",
+        "Почему ломаются шпильки?"
+      ]
+    },
+    {
+      "slug": "chestnyy-znak-na-shinah",
+      "keyword": "шины честный знак",
+      "title": "Честный знак на шинах: как проверить код и что он показывает?",
+      "angle": "обязательная маркировка шин, где код, как проверить приложением, что он говорит и чего не говорит (качество); нормы — постановление Правительства, проверить действующую редакцию; не обещать, что показываем код на сайте",
+      "section": "voprosy",
+      "category": "shiny",
+      "priority": 2,
+      "links": [
+        "/voprosy/kak-uznat-god-vypuska-shiny/",
+        "/blog/oshibki-pri-pokupke-shin/"
+      ],
+      "demand": {
+        "spb": 127,
+        "peak": [],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Какие шины подлежат маркировке Честный знак?",
+        "Как проверить шины на подлинность?"
+      ]
+    },
+    {
+      "slug": "na-uchet-na-letney-rezine",
+      "keyword": "на учет на летней резине",
+      "title": "Можно ли поставить машину на учёт на летней резине зимой?",
+      "angle": "что осматривает инспектор при регистрации (правила регистрации), требование о зимних шинах отдельно; только по тексту норм, без «друзья рассказали»",
+      "section": "voprosy",
+      "category": "shiny",
+      "priority": 2,
+      "links": [
+        "/voprosy/mozhno-li-ezdit-na-letney-rezine-zimoy/",
+        "/voprosy/shtraf-za-rezinu-ne-po-sezonu/"
+      ],
+      "demand": {
+        "spb": 111,
+        "peak": [
+          12,
+          1,
+          2
+        ],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Поставят ли на учёт на летней резине зимой?",
+        "Что смотрят в ГИБДД при постановке на учёт?"
+      ]
+    },
+    {
+      "slug": "vidy-shin-chem-otlichayutsya",
+      "keyword": "виды шин",
+      "title": "Виды шин для легкового автомобиля: чем отличаются и как выбрать",
+      "angle": "обзорная страница-путеводитель: по сезону, по рисунку, по конструкции, по назначению (SUV, C, RunFlat); таблица и ссылки на подробные статьи; всесезонные — одной строкой, не продвигать",
+      "section": "blog",
+      "category": "shiny",
+      "priority": 2,
+      "links": [
+        "/shiny/zimnie/",
+        "/shiny/letnie/",
+        "/voprosy/rezina-at-i-mt-raznica/",
+        "/voprosy/shiny-lipuchka-chto-eto/"
+      ],
+      "demand": {
+        "spb": 390,
+        "peak": [],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Какие бывают виды шин?",
+        "Какие виды зимних шин бывают?",
+        "Какие бывают рисунки протектора?"
+      ]
+    },
+    {
+      "slug": "formula-kto-proizvoditel",
+      "keyword": "шины formula кто производитель",
+      "title": "Шины Formula: кто производитель и чем связаны с Pirelli",
+      "angle": "бренд группы Pirelli; линейки Ice и Energy; завод — только по источнику; страна — на боковине; без «лучше/хуже Pirelli»",
+      "section": "blog",
+      "category": "shiny",
+      "priority": 2,
+      "links": [
+        "/brendy/",
+        "/voprosy/pirelli-kto-proizvoditel/"
+      ],
+      "demand": {
+        "spb": 1478,
+        "peak": [],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Кто производит шины Formula Ice?",
+        "Formula и Pirelli — это одно и то же?"
+      ]
+    },
+    {
+      "slug": "sailun-kto-proizvoditel",
+      "keyword": "шины sailun",
+      "title": "Sailun (Сайлун): кто производитель и какие шины делает",
+      "angle": "компания, заводы, линейки Ice Blazer и Atrezzo; без отзывов и рейтингов; наличия не обещать",
+      "section": "blog",
+      "category": "shiny",
+      "priority": 2,
+      "links": [
+        "/brendy/",
+        "/blog/kitayskie-shiny/"
+      ],
+      "demand": {
+        "spb": 2666,
+        "peak": [],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Чьи шины Sailun?",
+        "Sailun — какая страна производитель?"
+      ]
+    },
+    {
+      "slug": "kak-ubrat-tsarapiny-na-diske",
+      "keyword": "царапины на диске",
+      "title": "Как убрать царапины на литом диске и когда лучше в мастерскую",
+      "angle": "мелкая царапина, задир о бордюр, трещина — разное; что делать самому, что опасно (нагрев, сварка); окраски у нас нет в прайсе — не обещать",
+      "section": "blog",
+      "category": "diski",
+      "priority": 3,
+      "links": [
+        "/voprosy/pokraska-diskov-poroshkom/",
+        "/shinomontazh/remont-diskov/"
+      ],
+      "demand": {
+        "spb": 108,
+        "peak": [],
+        "checked": "2026-12-27"
+      },
+      "questions": [
+        "Как убрать глубокую царапину на диске?",
+        "Можно ли ездить с задиром на диске?"
+      ]
     }
   ]
 }
