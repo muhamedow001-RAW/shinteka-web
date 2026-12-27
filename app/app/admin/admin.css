@@ -258,6 +258,7 @@ a.adm-kpi:hover { border-color: var(--c-subtle); box-shadow: var(--shadow-1); }
 .tx-tabs { display: none; }
 .tx .hb-head { padding: 6px 12px; gap: 8px; }
 .tx-open { flex: 1; min-width: 180px; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 4px 0; border: 0; background: none; color: inherit; font: 500 15px/22px var(--font); text-align: left; cursor: pointer; }
+.tx-open b { max-width: calc(100% - 24px); }
 .tx-caret { color: var(--c-muted); width: 14px; }
 .tx-move { display: flex; gap: 4px; }
 .tx fieldset { border: 0; margin: 0; min-width: 0; }
@@ -268,7 +269,7 @@ a.adm-kpi:hover { border-color: var(--c-subtle); box-shadow: var(--shadow-1); }
 .tx-f textarea:focus { outline: 2px solid var(--c-ink); outline-offset: 1px; }
 .tx-f.err textarea { border-color: var(--c-error); }
 .tx-err { color: var(--c-error); }
-.tx-tools { display: flex; gap: 4px; }
+.tx-tools { display: flex; gap: 4px; margin-bottom: 4px; }
 .tx-tools button, .tx-item-btns button { min-width: 36px; min-height: 32px; padding: 0 8px; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: #fff; color: var(--c-ink); font: 500 13px/20px var(--font); cursor: pointer; }
 .tx-tools button:hover, .tx-item-btns button:hover:not(:disabled) { border-color: var(--c-ink); }
 .tx-item-btns button:disabled { color: var(--c-subtle); cursor: not-allowed; }
