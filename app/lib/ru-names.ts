@@ -7,7 +7,7 @@
 /** slug бренда → русские написания, первое — основное (его показываем) */
 export const RU_BRANDS: Record<string, string[]> = {
   ikon: ["Айкон", "Икон"], gislaved: ["Гиславед"], pirelli: ["Пирелли"], cordiant: ["Кордиант"], viatti: ["Виатти"], kumho: ["Кумхо"],
-  yokohama: ["Йокогама", "Йокохама"], hankook: ["Ханкук"], bridgestone: ["Бриджстоун"], goodyear: ["Гудиер"], nexen: ["Нексен"],
+  yokohama: ["Йокогама", "Йокохама", "Якохама", "Екохама"], hankook: ["Ханкук"], bridgestone: ["Бриджстоун"], goodyear: ["Гудиер"], nexen: ["Нексен"],
   tunga: ["Тунга"], formula: ["Формула"], triangle: ["Триангл"], nordman: ["Нордман"],
 };
 
@@ -15,10 +15,12 @@ export const RU_BRANDS: Record<string, string[]> = {
 const RU_WORDS: Record<string, string[]> = {
   autograph: ["Автограф"], character: ["Характер"], ice: ["Айс"], snow: ["Сноу"], zero: ["Зеро", "Зиро"], winter: ["Винтер"], scorpion: ["Скорпион"],
   friction: ["Фрикшн", "Фрикцион"], fr: ["ФР"], nord: ["Норд"], soft: ["Софт"], frost: ["Фрост"], spike: ["Спайк"], arctic: ["Арктик"],
-  control: ["Контрол", "Контроль"], tyres: ["Тайерс", "Тайрес", "Тайрс", "Турес"],
+  control: ["Контрол", "Контроль"], eco: ["Эко"], aqua: ["Аква"], ultra: ["Ультра"], verde: ["Верде"], cinturato: ["Чинтурато"], energy: ["Энерджи"],
+  rosso: ["Россо"], geolandar: ["Геолендер", "Геолендар"], guard: ["Гуард", "Гард"], advan: ["Адван"], parada: ["Парада"], sport: ["Спорт"], premium: ["Премиум"],
+  tyres: ["Тайерс", "Тайрес", "Тайрс", "Турес"],
 };
 /** Части названия, которые в речи не произносят: «W-Ice ZERO» → «Айс Зеро», «NORD FROST 200 ID» → «Норд Фрост 200» */
-const SILENT = new Set(["w", "id"]);
+const SILENT = new Set(["w", "id", "p"]);
 
 export const ruBrand = (slug: string): string | null => RU_BRANDS[slug]?.[0] ?? null;
 

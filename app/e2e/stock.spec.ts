@@ -12,7 +12,7 @@ test("«забрать сегодня на точке»: только шины �
   await page.locator("summary", { hasText: "Забрать сегодня" }).click();
   await page.locator("main").getByRole("link", { name: "Юнона", exact: true }).click();
   await expect(page).toHaveURL(/\?tochka=yunona$/);
-  expect(await robots(page)).toContain("noindex");
+  await expect.poll(() => robots(page)).toContain("noindex"); // после перехода метка приходит чуть позже адреса
   const cards = page.locator("article.tc");
   const n = await cards.count();
   expect(n).toBeGreaterThan(0);

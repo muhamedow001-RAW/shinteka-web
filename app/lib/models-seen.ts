@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { catalog, MIN_LANDING, sizeFull, slugify } from "./catalog";
+import { fullModelName } from "./model-names";
 import { brandModels, modelSlug, type ModelLine } from "./models";
 import type { Season, Tire } from "./types";
 
@@ -36,13 +37,29 @@ const file = () => path.join(path.resolve(/*turbopackIgnore: true*/ process.cwd(
 const cardPrefix = (t: Pick<Tire, "brand" | "model">) => `${slugify(t.brand)}-${slugify(t.model)}`;
 const uniq = (a: string[]) => [...new Set(a)];
 
+/** Записи под сокращением поставщика («sc-verde») — под полное название модели: иначе осталась бы вторая страница «нет в наличии» */
+function renameSeen(prev: SeenFile): SeenFile {
+  const out: SeenFile = {};
+  for (const [key, m] of Object.entries(prev)) {
+    const line = fullModelName(m.brandSlug, m.line);
+    const slug = line === m.line ? m.slug : modelSlug(m.brand, line);
+    const to = line === m.line ? key : `${m.brandSlug}/${slug}`;
+    const x = out[to];
+    out[to] = {
+      ...m, ...(line === m.line ? {} : { slug, line, name: `${m.brand} ${line}` }),
+      ...(x ? { sizes: uniq([...x.sizes, ...m.sizes]).sort(), cards: uniq([...x.cards, ...m.cards]).sort(), count: Math.max(x.count, m.count), hasSuv: x.hasSuv || m.hasSuv, seenAt: x.seenAt > m.seenAt ? x.seenAt : m.seenAt } : {}),
+    };
+  }
+  return out;
+}
+
 /** Добавить к памяти модели из каталога (чистая функция) */
 export function mergeSeen(prev: SeenFile, list: Tire[], today: string): SeenFile {
-  const out: SeenFile = { ...prev };
+  const out = renameSeen(prev);
   for (const brandSlug of new Set(list.map((t) => t.brandSlug))) {
     for (const m of brandModels(list, brandSlug)) {
       const key = `${brandSlug}/${m.slug}`;
-      const old = prev[key];
+      const old = out[key];
       out[key] = {
         brandSlug, slug: m.slug, brand: m.brand, line: m.line, name: m.name, season: m.season, studded: m.studded,
         hasSuv: m.hasSuv || !!old?.hasSuv,

@@ -1,6 +1,7 @@
 import { sitePhoto } from "../photo-url";
 import { STOCK_MIN_SHOW } from "../stock";
 import { canonicalBrandSlug } from "../brands-seed";
+import { fullModelName } from "../model-names";
 // Маппинг Tires Sync → типы сайта. Чистые функции без ввода-вывода (тесты — дорожка D).
 import type { Season, StockLine, Tire } from "../types";
 import type { CartLineInput, CreateOrderRequest } from "../tires-sync/contract";
@@ -67,13 +68,14 @@ export function mapOffer(t: TsTire, points: Record<number, string>, today: strin
   // меньше STOCK_MIN_SHOW штук всего — не показываем (тот же порог — в настройках выгрузки на сайт в TS)
   if (stock.reduce((a, x) => a + x.qty, 0) < STOCK_MIN_SHOW) return null;
   const brand = t.brand.trim() || "Без бренда";
-  const model = t.model.trim() || t.title.replace(new RegExp(`^${escapeRe(brand)}\\s*`, "i"), "").trim() || t.article;
+  const brandSlug = canonicalBrandSlug(slugify(brand));
+  const model = fullModelName(brandSlug, t.model.trim()) || t.title.replace(new RegExp(`^${escapeRe(brand)}\\s*`, "i"), "").trim() || t.article;
   const diameter = t.diameter;
   return {
     id: t.id,
     slug: tireSlug(brand, model, t.width, t.profile, diameter, t.loadIndex, t.speedIndex, t.id),
     brand,
-    brandSlug: canonicalBrandSlug(slugify(brand)),
+    brandSlug,
     model,
     width: t.width,
     profile: t.profile,

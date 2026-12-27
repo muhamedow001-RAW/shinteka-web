@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshStore } from "./helpers";
@@ -84,5 +84,19 @@ describe("фото шин со своего адреса", () => {
     expect(await photos.warmPhotos()).toEqual({ loaded: 1, missing: 0 });
     expect(readdirSync(dir).sort()).toEqual(["2-bbbbbbbbbb.jpg", name].sort());
     expect(existsSync(path.join(dir, "1-aaaaaaaaaa.jpg"))).toBe(false);
+  });
+
+  it("один сервер лежит — фото с другого всё равно скачиваются", async () => {
+    vi.stubEnv("IMAGE_HOSTS", "https://pics.example.ru, https://live.example.org");
+    const file = path.join(ctx.dataDir, "ts-catalog.json");
+    const base = JSON.parse(readFileSync(file, "utf8")).items[77];
+    const items: Record<string, unknown> = {};
+    for (let i = 0; i < 12; i++) items[`d${i}`] = { ...base, id: `d${i}`, offer: { ...base.offer, id: `d${i}` }, images: [`https://pics.example.ru/${i}.jpg`] };
+    items.z1 = { ...base, id: "z1", offer: { ...base.offer, id: "z1" }, images: ["https://live.example.org/z1.jpg"] };
+    writeFileSync(file, JSON.stringify({ items }));
+    const f = vi.fn(async (u: string) => { if (u.includes("pics.")) throw new Error("нет связи"); return new Response(JPG); });
+    vi.stubGlobal("fetch", f);
+    expect(await photos.warmPhotos()).toEqual({ loaded: 1, missing: 12 });
+    expect(f.mock.calls.filter(([u]) => u.includes("pics.")).length).toBeLessThanOrEqual(6); // лежащий сервер не мучаем
   });
 });

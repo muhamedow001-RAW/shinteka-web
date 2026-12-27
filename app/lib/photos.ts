@@ -95,10 +95,14 @@ export async function warmPhotos(limit = 500, now = Date.now()): Promise<{ loade
   const have = new Set(files);
   const queue = [...want.keys()].filter((n) => !have.has(n));
   const todo = queue.slice(0, limit);
-  let loaded = 0, misses = 0;
+  let loaded = 0;
+  const misses = new Map<string, number>(); // по серверам: один лежит — с остальных всё равно скачиваем
+  const hostOf = (n: string) => { try { return new URL(want.get(n)!).host; } catch { return ""; } };
   const worker = async () => {
-    for (let n = todo.shift(); n && misses < 5; n = todo.shift()) { // источник лежит — не мучаем его всем списком
-      if (await getPhoto(n)) { loaded++; misses = 0; } else misses++;
+    for (let n = todo.shift(); n; n = todo.shift()) {
+      const host = hostOf(n);
+      if ((misses.get(host) ?? 0) >= 5) continue; // источник лежит — не мучаем его всем списком
+      if (await getPhoto(n)) { loaded++; misses.set(host, 0); } else misses.set(host, (misses.get(host) ?? 0) + 1);
     }
   };
   await Promise.all([worker(), worker()]);

@@ -12,9 +12,12 @@ describe("русские названия моделей", () => {
     ["ikon", "Autograph Snow C4", "Айкон Автограф Сноу C4"],
     ["gislaved", "NORD FROST 200 ID", "Гиславед Норд Фрост 200"],
     ["gislaved", "SpikeControl", "Гиславед Спайк Контрол"],
+    ["pirelli", "Scorpion Verde", "Пирелли Скорпион Верде"],
+    ["ikon", "Autograph Eco 3", "Айкон Автограф Эко 3"],
   ])("%s %s → %s", (b, m, ru) => expect(ruModelName(b, m)).toBe(ru));
   it("незнакомое слово или бренд — без русского названия, не выдумываем", () => {
     expect(ruModelName("pirelli", "WSZ s3")).toBeNull();
+    expect(ruModelName("yokohama", "Geolandar A/T G015")).toBeNull();
     expect(ruModelName("gislaved", "One W")).toBeNull();
     expect(ruModelName("unknown", "Ice 7")).toBeNull();
   });

@@ -91,3 +91,17 @@ describe("неполный размер: «шины 215», «215 r16», «225 17
     expect(landingFor("175 r16")).toMatch(/r16\/$/);
   });
 });
+
+describe("летние модели: полное название, русские написания, «all season»", () => {
+  const extra = [
+    { ...mk("v1", "pirelli", "Pirelli", "Scorpion Verde All-Season SUV", 18, false), season: "summer" } as Tire,
+    { ...mk("v2", "pirelli", "Pirelli", "Scorpion Verde SUV", 17, false), season: "summer" } as Tire,
+  ];
+  beforeAll(() => { LIST.push(...extra); });
+  afterAll(() => { LIST.splice(-extra.length); });
+  it("находит", () => {
+    expect(ids("скорпион верде")).toEqual(["v1", "v2"]);
+    expect(ids("pirelli scorpion verde all season")).toEqual(["v1"]);
+    expect(ids("пирелли скорпион летние")).toEqual(["v1", "v2"]);
+  });
+});

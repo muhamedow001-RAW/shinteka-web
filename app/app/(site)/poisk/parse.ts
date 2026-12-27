@@ -135,7 +135,8 @@ export function searchText(q: string): Tire[] {
   const studded = /нешип|липуч/.test(text) ? false : /шип/.test(text) ? true : undefined;
   const find = (list: string[]) => catalog().filter((t) => {
     if (brand && t.brandSlug !== brand) return false;
-    if (season && t.season !== season) return false;
+    // «scorpion verde all season»: у поставщика такая шина может числиться летней — верим названию модели
+    if (season && t.season !== season && !(season === "allseason" && /all[- ]?season/i.test(t.model))) return false;
     if (studded !== undefined && t.studded !== studded) return false;
     if (part && (t.width !== part.width || (part.profile && t.profile !== part.profile) || (part.diameter && t.diameter !== part.diameter))) return false;
     const hay = words(`${t.brand} ${t.model}`);
