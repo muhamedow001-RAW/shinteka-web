@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { clean } from "@/lib/security";
-import { getPrices, savePrices } from "@/lib/store";
+import { getPrices, saveCheckedPrices, savePrices } from "@/lib/store";
+import { staleArticlePrices } from "@/lib/stale-prices";
 import type { Prices } from "@/lib/prices";
 
 export type PriceState = { ok: boolean; message: string };
@@ -40,5 +41,14 @@ export async function savePriceList(_: PriceState, fd: FormData): Promise<PriceS
   if (bad.length) return { ok: false, message: `Проверьте числа (${bad.length} полей): только цифры, без «₽»` };
   await savePrices(next);
   revalidatePath("/", "layout");
-  return { ok: true, message: "Прайс сохранён — цены на сайте и в корзине обновлены" };
+  const stale = new Set((await staleArticlePrices()).map((h) => h.slug)).size;
+  return { ok: true, message: `Прайс сохранён — цены на сайте и в корзине обновлены${stale ? `. Статей с прежней ценой: ${stale}, список под прайсом` : ""}` };
+}
+
+/** «Проверил»: суммы в статьях сверены с нынешним прайсом — список начинается заново */
+export async function markArticlesChecked(): Promise<PriceState> {
+  await requireAdmin();
+  await saveCheckedPrices(await getPrices());
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Отмечено: суммы в статьях проверены" };
 }

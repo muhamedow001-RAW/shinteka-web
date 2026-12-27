@@ -115,6 +115,11 @@ test("цены: сумма операций на лету, расхождени�
   await page.reload();
   await expect(page.locator("form[data-ready]")).toHaveCount(1);
   await expect(total).toHaveValue(String(was + 100));
+  // суммы в статьях за прайсом не меняются — админка показывает, где осталась прежняя
+  const stale = page.locator("#stati");
+  await expect(stale).toContainText("В статьях осталась прежняя цена");
+  await expect(stale.locator('a[href^="/admin/teksty/stati/"]').first()).toBeVisible();
+  await expect(stale).toContainText(`${was} ₽ → ${was + 100} ₽`);
   await page.locator(".adm-versions summary").click();
   const rows = page.locator(".adm-versions tbody tr");
   await expect(rows.first()).toContainText("значени");
@@ -125,6 +130,7 @@ test("цены: сумма операций на лету, расхождени�
   await expect(total).toHaveValue(String(was));
   await expect(cell).toHaveValue(String(v));
   await expect(page.locator(".adm-mis")).toHaveCount(before);
+  await expect(page.locator("#stati")).toHaveCount(0); // прайс прежний — список пуст
 });
 
 test("сводка и заказы: новый заказ в «Требует внимания», фильтр, поиск по телефону, следующий шаг в один клик", async ({ browser }) => {

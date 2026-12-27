@@ -203,6 +203,9 @@ export const savePoints = (p: Point[]) => write("points.json", p);
 
 export const getPrices = () => read<Prices>("prices.json", SEED_PRICES);
 export const savePrices = (p: Prices) => write("prices.json", p);
+/** Прайс, по которому проверены суммы в статьях (lib/article-prices.ts); кнопка «Проверил» в «Ценах» ставит сюда нынешний */
+export const getCheckedPrices = () => readIfExists<Prices>("prices-checked.json").then((p) => p ?? SEED_PRICES);
+export const saveCheckedPrices = (p: Prices) => write("prices-checked.json", p);
 export const getDelivery = () => read<Delivery>("delivery.json", SEED_DELIVERY);
 export const saveDelivery = (d: Delivery) => write("delivery.json", d);
 /** Сохранённое в админке важнее описаний по умолчанию; новые бренды из SEED_BRANDS подхватываются сами */

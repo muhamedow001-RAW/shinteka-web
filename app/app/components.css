@@ -561,4 +561,4 @@ a.sr-only:focus-visible { position: fixed; top: 8px; left: 8px; z-index: 1000; w
 .trade-line p { margin: 0; max-width: 65ch; }
 .trade-line a { font-weight: 600; padding: 10px 0; }
 /* пока корзина грузится, подвал остаётся за экраном: иначе страница прыгает */
-.cart-wait { min-height: 100vh; min-height: 100svh; }
+.cart-wait { min-height: 100dvh; min-height: 100svh; }
