@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isAdmin } from "@/lib/auth";
-import { fitEdit, normalizeEdit, orphansOf, type EditErrors } from "@/lib/texts/edit";
+import { fitEdit, isStale, normalizeEdit, orphansOf, type EditErrors } from "@/lib/texts/edit";
 import { defOf } from "@/lib/texts/find";
 import { openPageFile, putDraft, revOf, savePageEdit } from "@/lib/texts/store";
 import { EMPTY_EDIT, type HistoryEntry, type PageDef, type PageEdit } from "@/lib/texts/types";
@@ -14,6 +14,12 @@ const OUT: TextsResult = { ok: false, message: "Вход закончился. �
 
 const Id = z.string().min(1).max(200);
 const Rev = z.string().max(40);
+
+/** Введённое → поля страницы, какой она стала сейчас (подзаголовок статьи мог смениться, пока её правили) */
+const fitInput = (def: PageDef, input: unknown): PageEdit => {
+  const x = (input && typeof input === "object" ? input : {}) as PageEdit;
+  return fitEdit(def, { ...x, texts: x.texts && typeof x.texts === "object" ? x.texts : {} });
+};
 
 async function store(def: PageDef, edit: PageEdit, rev: string, done: string): Promise<TextsResult> {
   const r = await savePageEdit(def, edit, rev);
@@ -31,7 +37,9 @@ export async function saveTexts(id: string, input: unknown, rev: string): Promis
   const def = await defOf(id);
   if (!def) return { ok: false, message: "Страница не найдена" };
   const cur = fitEdit(def, (await openPageFile(id)).edit);
-  const { edit, errors } = normalizeEdit(def, input, cur);
+  const mine = fitInput(def, input);
+  if (isStale(def, mine, cur)) return { ok: false, message: "Пока вы правили, исходный текст этой страницы обновили. Не сохранено, ваш текст на экране: скопируйте его, обновите страницу и внесите правку заново" };
+  const { edit, errors } = normalizeEdit(def, mine, cur);
   if (Object.keys(errors).length) return { ok: false, message: "Не сохранено: исправьте отмеченные поля", errors };
   edit.texts = { ...orphansOf(def, cur), ...edit.texts };
   return store(def, edit, rev, "Сохранено — на сайте уже новый текст");
@@ -58,7 +66,7 @@ export async function draftTexts(id: string, input: unknown, token?: string): Pr
   if (!(await isAdmin()) || !Id.safeParse(id).success) return null;
   const def = await defOf(id);
   if (!def) return null;
-  const { edit, errors } = normalizeEdit(def, input, fitEdit(def, (await openPageFile(id)).edit));
+  const { edit, errors } = normalizeEdit(def, fitInput(def, input), fitEdit(def, (await openPageFile(id)).edit));
   for (const k of Object.keys(errors)) delete edit.texts[k]; // недописанная ссылка — пока прежний текст
   return putDraft(id, edit, typeof token === "string" ? token : undefined);
 }

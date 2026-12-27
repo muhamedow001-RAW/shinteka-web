@@ -83,7 +83,7 @@ export async function readIfExists<T>(name: string): Promise<T | null> {
 }
 
 /** Копия повреждённого файла рядом — перед тем как записать поверх него новый */
-export const setAside = (name: string) => fs.copyFile(path.join(DIR, name), path.join(DIR, `${name}.broken-${Date.now()}`));
+export const setAside = (name: string) => fs.copyFile(path.join(DIR, name), path.join(DIR, `${name}.broken-${Date.now()}`)).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; });
 
 /** Имена файлов в папке данных; папки нет — пусто */
 export const listDataDir = (dir: string) => fs.readdir(path.join(DIR, dir)).catch(() => [] as string[]);

@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { MAX_CUSTOM, MAX_ITEMS, blockVars, canHide, fieldsOf, orderOf, orphansOf, sameValue, show, valueOf, type EditErrors } from "@/lib/texts/edit";
+import { MAX_CUSTOM, MAX_ITEMS, blockVars, canHide, fieldsOf, onlyChanged, orderOf, orphansOf, sameValue, show, valueOf, type EditErrors } from "@/lib/texts/edit";
 import { GLOBAL_VARS as COMMON, type CustomBlock, type HistoryEntry, type PageDef, type PageEdit, type Value } from "@/lib/texts/types";
 import SaveBar from "../../_shell/SaveBar";
 import { useToast } from "../../_shell/toast";
@@ -43,8 +43,17 @@ export default function Editor({ def, edit, rev: rev0, history: history0, previe
       if (!sameValue(t, was) && !sameValue(t, mine)) clash[k] = `В другой вкладке здесь уже сохранили: «${show(t)}». Если сохраните, останется ваш текст`;
       return [k, mine];
     }));
-    const layout = (s: State) => ({ order: s.order, hidden: s.hidden, custom: s.custom });
-    setSt({ texts, ...(JSON.stringify(layout(st)) === JSON.stringify(layout(base)) ? layout(theirs) : layout(st)) });
+    // порядок, скрытие и свои блоки — по отдельности; блок, добавленный в другой вкладке, остаётся
+    const pick = <T,>(mine: T, was: T, t: T) => (JSON.stringify(mine) === JSON.stringify(was) ? t : mine);
+    const fresh = theirs.custom.filter((c) => !base.custom.some((x) => x.id === c.id));
+    const rename = new Map<string, string>(); // новые блоки в двух вкладках могли получить один номер
+    const ownIds = [...theirs.custom, ...st.custom].map((c) => Number(c.id.slice(1)));
+    for (const c of st.custom) if (fresh.some((x) => x.id === c.id)) { const n = Math.max(0, ...ownIds) + 1; ownIds.push(n); rename.set(c.id, `t${n}`); }
+    const to = (id: string) => rename.get(id) ?? id;
+    const custom = JSON.stringify(st.custom) === JSON.stringify(base.custom) ? theirs.custom : [...st.custom.map((c) => ({ ...c, id: to(c.id) })), ...fresh];
+    const known = [...theirs.order.filter((x) => !/^t\d/.test(x)), ...custom.map((c) => c.id)];
+    const order = pick(st.order, base.order, theirs.order).map(to).filter((x) => known.includes(x));
+    setSt({ texts, custom, hidden: pick(st.hidden, base.hidden, theirs.hidden), order: [...order, ...known.filter((x) => !order.includes(x))] });
     setSaved(JSON.stringify(theirs)); setRev(r.rev ?? "0"); setHistory(r.history ?? []); setErrors(clash);
     setOpen((o) => ({ ...o, ...Object.fromEntries(Object.keys(clash).map((k) => [k.slice(0, k.indexOf(".")), true])) }));
   };
@@ -65,7 +74,7 @@ export default function Editor({ def, edit, rev: rev0, history: history0, previe
         setSt(next); setSaved(JSON.stringify(next)); setRev(r.rev ?? "0"); setHistory(r.history ?? []);
       }
     } catch {
-      toast("Нет связи или закончился вход. Текст остался на экране: скопируйте его, обновите страницу и попробуйте ещё раз", "error");
+      toast("Нет связи или закончился вход. Текст остался на экране: войдите в управление в новой вкладке и нажмите «Сохранить» ещё раз", "error");
     }
   });
   const restore = (id: string, q: string) => { if (confirm(dirty ? `${q}\n\nНесохранённые правки на экране пропадут.` : q)) run(() => restoreTexts(def.id, id, rev)); };
@@ -168,7 +177,7 @@ export default function Editor({ def, edit, rev: rev0, history: history0, previe
             {lost.map((x, i) => <p key={i} className="small" style={{ whiteSpace: "pre-line", marginTop: 8 }}>{show(x)}</p>)}
           </details>
         )}
-        <SaveBar dirty={dirty} pending={pending} onSave={() => run(() => saveTexts(def.id, st, rev))}>
+        <SaveBar dirty={dirty} pending={pending} onSave={() => run(() => saveTexts(def.id, { ...st, texts: onlyChanged(def, st.texts) }, rev))}>
           {dirty && <button type="button" className="btn btn-quiet btn-sm" disabled={pending} onClick={() => { if (confirm("Отменить несохранённые правки?")) { setSt(JSON.parse(saved) as State); setErrors({}); } }}>Отменить правки</button>}
         </SaveBar>
 

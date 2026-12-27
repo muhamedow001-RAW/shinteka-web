@@ -435,14 +435,19 @@ test("тексты: две вкладки и закончившийся вход
   await expect(other.locator(".adm-app[data-ready]")).toHaveCount(1);
   await other.locator(".hb", { hasText: "Начало страницы" }).getByRole("button").first().click();
   await other.getByRole("textbox", { name: "Главный заголовок", exact: true }).fill("Из другой вкладки");
+  await other.getByRole("button", { name: "+ Добавить блок с текстом" }).click();
+  await other.getByRole("textbox", { name: "Заголовок", exact: true }).fill("Чужой блок");
   await other.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(other.locator(".adm-toast").last()).toContainText("уже новый текст");
   await ctx.close();
 
   await h1.fill("Из этой вкладки");
+  await page.getByRole("button", { name: "+ Добавить блок с текстом" }).click();
+  await page.getByRole("textbox", { name: "Заголовок", exact: true }).fill("Мой блок");
   await page.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(page.locator(".tx-err")).toContainText("Из другой вкладки");
   await expect(h1).toHaveValue("Из этой вкладки");
+  await expect(page.locator(".tx-open b", { hasText: /^(Мой|Чужой) блок$/ })).toHaveCount(2); // оба целы
 
   // вход закончился: кука пропала, затем — кука есть, но недействительна
   const cookies = await page.context().cookies();
@@ -458,8 +463,11 @@ test("тексты: две вкладки и закончившийся вход
   await page.context().clearCookies();
   await page.context().addCookies(cookies);
   await save();
-  await h1.fill(was);
-  await save();
+  await expect(page.locator(".tx-open b", { hasText: /^(Мой|Чужой) блок$/ })).toHaveCount(2);
+  await page.locator("[data-history] summary").click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Вернуть исходные тексты страницы" }).click();
+  await expect(h1).toHaveValue(was);
 });
 
 test("предпросмотр открывается у каждой страницы", async () => {

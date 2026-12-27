@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listPublished, type Article } from "@/lib/content";
 import { applyEdit, articleDef } from "@/lib/texts/articles";
-import { fieldsOf, fitEdit, normalizeEdit, orphansOf } from "@/lib/texts/edit";
+import { fieldsOf, fitEdit, isStale, normalizeEdit, onlyChanged, orphansOf } from "@/lib/texts/edit";
 
 const A = {
   slug: "proba", section: "blog", title: "Заголовок", description: "Описание", h1: "Главный", answer: "Коротко", keywords: [], relatedLinks: [], status: "published", checks: [], author: "agent", createdAt: "", publishedAt: "", reviewNote: "",
@@ -40,6 +40,14 @@ describe("правка статьи", () => {
     expect([b.h1, b.answer]).toEqual(["Агент", "Ответ агента"]);
     const d = articleDef(next);
     expect(Object.values(orphansOf(d, fitEdit(d, edit)))).toEqual(["Мой", "Мой ответ"]);
+  });
+  it("статью обновили при открытом редакторе: сменился подзаголовок — набранное находит своё место, сменился абзац — сохранять нельзя", () => {
+    const typed = { texts: onlyChanged(articleDef(A), { ...Object.fromEntries(fieldsOf(articleDef(A)).map(({ key: k, field }) => [k, field.def])), [key("Список")]: ["в"] }) };
+    const h2 = articleDef({ ...A, blocks: A.blocks.map((b) => (b.type === "h2" ? { ...b, text: "Новый раздел" } : b)) } as Article);
+    expect(isStale(h2, fitEdit(h2, typed), { texts: {} })).toBe(false);
+    const p = articleDef({ ...A, blocks: A.blocks.map((b) => (b.type === "ul" ? { ...b, items: ["новый"] } : b)) } as Article);
+    expect(isStale(p, fitEdit(p, typed), { texts: {} })).toBe(true);
+    expect(isStale(p, fitEdit(p, typed), typed)).toBe(false); // это прежняя сохранённая правка, её никто не трогал
   });
   it("все опубликованные статьи открываются в редакторе и не меняются сами", async () => {
     const all = await listPublished();

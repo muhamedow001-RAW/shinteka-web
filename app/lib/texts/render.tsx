@@ -45,6 +45,8 @@ export class Texts<K extends string = string, B extends string = string> {
   /** Текст со ссылками и жирным */
   r(key: K): ReactNode { return this.rich(this.str(key)); }
   rich(s: string): ReactNode { return <Rich tokens={trimStart(parse(s, this.vars))} />; }
+  /** Без предложений, для которых сейчас нет данных */
+  known(s: string): string { return dropUnknown(s, this.vars); }
   plain(s: string): string { return plain(s, this.vars).trimStart(); }
   /** Абзацы: пустая строка в тексте начинает новый */
   p(key: K, props: React.HTMLAttributes<HTMLParagraphElement> = {}): ReactNode {
@@ -89,13 +91,13 @@ export class Texts<K extends string = string, B extends string = string> {
 }
 
 function OwnBlock({ t, c, wrap }: { t: Texts; c: NonNullable<PageEdit["custom"]>[number]; wrap: string }) {
-  const href = safeHref(c.href);
+  const href = safeHref(c.href), title = t.known(c.title), text = t.known(c.text), label = t.known(c.label);
   return (
     <section className={wrap}>
       <div className="panel home-text">
-        {c.title && <h2>{t.rich(c.title)}</h2>}
-        {c.text && c.text.split(/\n{2,}/).map((p, i) => <p key={i} className="muted">{t.rich(p)}</p>)}
-        {href && c.label && <a className="btn btn-primary" href={href} {...(href.startsWith("https:") ? { rel: "noopener" } : {})}>{t.plain(c.label)}</a>}
+        {title && <h2>{t.rich(title)}</h2>}
+        {text && text.split(/\n{2,}/).map((p, i) => <p key={i} className="muted">{t.rich(p)}</p>)}
+        {href && label && <a className="btn btn-primary" href={href} {...(href.startsWith("https:") ? { rel: "noopener" } : {})}>{t.plain(label)}</a>}
       </div>
     </section>
   );

@@ -57,6 +57,11 @@ export function orphansOf(d: PageDef, e: PageEdit): Record<string, Value> {
   return Object.fromEntries(Object.entries(e.texts).filter(([k]) => !known.has(k)));
 }
 
+/** Поля, которых на странице уже нет: пока редактор был открыт, статью переписали. Сохранять нельзя — набранное потерялось бы молча */
+export const isStale = (d: PageDef, input: PageEdit, saved: PageEdit) => Object.entries(orphansOf(d, input)).some(([k, v]) => !Object.hasOwn(saved.texts, k) || !sameValue(saved.texts[k], v));
+/** Из редактора уходит только то, что отличается от исходного: нетронутые поля не мешают, когда статью переписали */
+export const onlyChanged = (d: PageDef, texts: Record<string, Value>) => Object.fromEntries(fieldsOf(d).filter((f) => !sameValue(texts[f.key], f.field.def)).map((f) => [f.key, texts[f.key]]));
+
 function fieldError(d: PageDef, block: string, f: Field, v: Value): string | null {
   const one = (s: string, max: number, o: { plain?: boolean; href?: boolean; phone?: boolean } = {}): string | null => {
     if (s.length > max) return `Слишком длинно: ${s.length} знаков, можно до ${max}`;
