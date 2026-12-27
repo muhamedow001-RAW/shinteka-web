@@ -310,7 +310,7 @@ test("тексты: открыл страницу → изменил → пре�
   await expect(page).toHaveURL(/\/admin\/teksty\/dostavka\/$/);
   await expect(page.locator(".adm-app[data-ready]")).toHaveCount(1);
   await block("Начало страницы").getByRole("button").first().click();
-  const h1 = page.getByLabel("Главный заголовок");
+  const h1 = page.getByRole("textbox", { name: "Главный заголовок", exact: true });
   const was = await h1.inputValue();
   const evil = 'Доставка <img src=x onerror="window.__xss=1"> **быстро** [цены](/shinomontazh/ceny/)';
   await h1.fill(evil);
@@ -363,9 +363,9 @@ test("тексты главной: скрыть и переставить бло
   await openTexts("glavnaya");
   await page.getByRole("button", { name: "Скрыть блок «Бренды»" }).click();
   await page.getByRole("button", { name: "+ Добавить блок с текстом" }).click();
-  await page.getByLabel("Заголовок", { exact: true }).fill("Проба блока");
-  await page.getByLabel("Подпись кнопки (можно без неё)").fill("Все точки");
-  await page.getByLabel("Куда ведёт кнопка").fill("/tochki/");
+  await page.getByRole("textbox", { name: "Заголовок", exact: true }).fill("Проба блока");
+  await page.getByRole("textbox", { name: "Подпись кнопки (можно без неё)", exact: true }).fill("Все точки");
+  await page.getByRole("textbox", { name: "Куда ведёт кнопка", exact: true }).fill("/tochki/");
   await page.getByRole("button", { name: "Поднять блок «Проба блока»" }).click();
   await save();
   const shop = await browser.newPage();
@@ -409,7 +409,7 @@ test("статья правится в том же редакторе", async ({
   await expect(page.locator(".adm-app[data-ready]")).toHaveCount(1);
   const href = await page.getByRole("link", { name: "Открыть на сайте ↗" }).getAttribute("href");
   await block("Заголовок и короткий ответ").getByRole("button").first().click();
-  const h1 = page.getByLabel("Главный заголовок");
+  const h1 = page.getByRole("textbox", { name: "Главный заголовок", exact: true });
   const was = await h1.inputValue();
   await h1.fill("Проба заголовка статьи");
   await save();
