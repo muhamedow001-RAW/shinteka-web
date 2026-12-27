@@ -46,14 +46,16 @@ export default function Editor({ def, edit, rev: rev0, history: history0, previe
     // порядок, скрытие и свои блоки — по отдельности; блок, добавленный в другой вкладке, остаётся
     const pick = <T,>(mine: T, was: T, t: T) => (JSON.stringify(mine) === JSON.stringify(was) ? t : mine);
     const fresh = theirs.custom.filter((c) => !base.custom.some((x) => x.id === c.id));
+    // удалён в другой вкладке, а здесь не менялся — удалён
+    const gone = (c: CustomBlock) => !theirs.custom.some((x) => x.id === c.id) && base.custom.some((x) => JSON.stringify(x) === JSON.stringify(c));
     const rename = new Map<string, string>(); // новые блоки в двух вкладках могли получить один номер
     const ownIds = [...theirs.custom, ...st.custom].map((c) => Number(c.id.slice(1)));
     for (const c of st.custom) if (fresh.some((x) => x.id === c.id)) { const n = Math.max(0, ...ownIds) + 1; ownIds.push(n); rename.set(c.id, `t${n}`); }
     const to = (id: string) => rename.get(id) ?? id;
-    const custom = JSON.stringify(st.custom) === JSON.stringify(base.custom) ? theirs.custom : [...st.custom.map((c) => ({ ...c, id: to(c.id) })), ...fresh];
+    const custom = JSON.stringify(st.custom) === JSON.stringify(base.custom) ? theirs.custom : [...st.custom.filter((c) => !gone(c)).map((c) => ({ ...c, id: to(c.id) })), ...fresh];
     const known = [...theirs.order.filter((x) => !/^t\d/.test(x)), ...custom.map((c) => c.id)];
     const order = pick(st.order, base.order, theirs.order).map(to).filter((x) => known.includes(x));
-    setSt({ texts, custom, hidden: pick(st.hidden, base.hidden, theirs.hidden), order: [...order, ...known.filter((x) => !order.includes(x))] });
+    setSt({ texts, custom, hidden: pick(st.hidden, base.hidden, theirs.hidden).map(to), order: [...order, ...known.filter((x) => !order.includes(x))] });
     setSaved(JSON.stringify(theirs)); setRev(r.rev ?? "0"); setHistory(r.history ?? []); setErrors(clash);
     setOpen((o) => ({ ...o, ...Object.fromEntries(Object.keys(clash).map((k) => [k.slice(0, k.indexOf(".")), true])) }));
   };
